@@ -13,7 +13,7 @@
         <key>key</key><string>Animations</string><key>default</key><true/></dict>
     <dict><key>cell</key><string>PSStaticTextCell</string><key>cellClass</key><string>RTFactorCell</string>
         <key>label</key><string>动画加速等级</string>
-        <key>key</key><string>AnimationAcceleration</string></dict>
+        <key>key</key><string>AnimationAcceleration</string><key>default</key><real>3.0</real></dict>
     <dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>动画屏蔽名单</string>
         <key>action</key><string>rtEditAnimationExclusions:</string></dict>
     <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>ProMotion 120Hz（重启生效）</string>

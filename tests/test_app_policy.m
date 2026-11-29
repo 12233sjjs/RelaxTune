@@ -17,9 +17,12 @@ static void testAccelerationPreferences(void) {
         // Old duration ratios must not be reinterpreted as acceleration levels.
         CFPreferencesSetAppValue(CFSTR("AnimationFactor"), (__bridge CFPropertyListRef)@10, domain);
         RTLoadSettings();
-        assert(atomic_load(&RTAnimationFactor) == 0.0);
+        assert(atomic_load(&RTAnimationFactor) == 3.0);
         assert(atomic_load(&RTWakeAcceleration) == 0.0 && !atomic_load(&RTWakeAnimations));
         assert(atomic_load(&RTUnlockAcceleration) == 0.0 && !atomic_load(&RTUnlockAnimations));
+        CFPreferencesSetAppValue(CFSTR("AnimationAcceleration"), (__bridge CFPropertyListRef)@0, domain);
+        RTLoadSettings();
+        assert(atomic_load(&RTAnimationFactor) == 0.0);
         CFPreferencesSetAppValue(CFSTR("AnimationAcceleration"), (__bridge CFPropertyListRef)@0.96, domain);
         CFPreferencesSetAppValue(CFSTR("WakeAcceleration"), (__bridge CFPropertyListRef)@2.34, domain);
         CFPreferencesSetAppValue(CFSTR("UnlockAcceleration"), (__bridge CFPropertyListRef)@20, domain);
@@ -32,7 +35,7 @@ static void testAccelerationPreferences(void) {
         assert(atomic_load(&RTWakeAnimations) && !atomic_load(&RTUnlockAnimations));
         CFPreferencesSetAppValue(CFSTR("AnimationAcceleration"), (__bridge CFPropertyListRef)@"invalid", domain);
         RTLoadSettings();
-        assert(atomic_load(&RTAnimationFactor) == 0.0);
+        assert(atomic_load(&RTAnimationFactor) == 3.0);
     } @finally {
         for (NSString *key in keys) {
             id value = original[key];

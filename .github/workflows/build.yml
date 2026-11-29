@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129]
   workflow_dispatch:
 
 permissions:

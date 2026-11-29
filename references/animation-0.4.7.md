@@ -8,9 +8,7 @@ preserves source speed, level 10 is the maximum 10x. The main module retains
 its existing non-spring ease-out curve even at level 0; lock-specific modules
 pass through at level 0 or when their independent switches are off.
 
-The old AnimationFactor duration ratio is not read. New levels default to 0
-so an old value of 0 (previously immediate) cannot become an unintended mode.
-The three level keys and two new toggles are stored independently.
+The old duration-ratio preference is ignored. If the new main acceleration key is absent or invalid, it defaults to level 3 (about 3.7x); wake and unlock continue to default to level 0 with their toggles off. Existing valid user values are retained.
 
 ## Open Source And Headers
 

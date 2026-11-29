@@ -11,7 +11,7 @@ atomic_bool RTTCPNoDelay = false;
 atomic_bool RTHighRefresh = true;
 atomic_bool RTAudio = false;
 atomic_bool RTZombieReap = false;
-_Atomic(double) RTAnimationFactor = 0.0;
+_Atomic(double) RTAnimationFactor = 3.0;
 _Atomic(double) RTWakeAcceleration = 0.0;
 _Atomic(double) RTUnlockAcceleration = 0.0;
 
@@ -23,10 +23,10 @@ static BOOL RTRead(NSString *key, BOOL fallback) {
     return [object isKindOfClass:NSNumber.class] ? [object boolValue] : fallback;
 }
 
-static double RTReadAcceleration(NSString *key) {
+static double RTReadAcceleration(NSString *key, double fallback) {
     id value = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key,
         CFSTR("com.12233sjjs.relaxtune")));
-    return [value isKindOfClass:NSNumber.class] ? RTClampFactor([value doubleValue]) : 0.0;
+    return [value isKindOfClass:NSNumber.class] ? RTClampFactor([value doubleValue]) : fallback;
 }
 
 void RTLoadSettings(void) {
@@ -43,9 +43,9 @@ void RTLoadSettings(void) {
     atomic_store(&RTHighRefresh, RTRead(@"HighRefresh", YES));
     atomic_store(&RTAudio, RTRead(@"Audio", NO));
     atomic_store(&RTZombieReap, RTRead(@"ZombieReap", NO));
-    atomic_store(&RTAnimationFactor, RTReadAcceleration(@"AnimationAcceleration"));
-    atomic_store(&RTWakeAcceleration, RTReadAcceleration(@"WakeAcceleration"));
-    atomic_store(&RTUnlockAcceleration, RTReadAcceleration(@"UnlockAcceleration"));
+    atomic_store(&RTAnimationFactor, RTReadAcceleration(@"AnimationAcceleration", 3.0));
+    atomic_store(&RTWakeAcceleration, RTReadAcceleration(@"WakeAcceleration", 0.0));
+    atomic_store(&RTUnlockAcceleration, RTReadAcceleration(@"UnlockAcceleration", 0.0));
     atomic_store(&RTEnabled, RTRead(@"Enabled", YES));
 }
 

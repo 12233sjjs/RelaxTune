@@ -40,7 +40,8 @@ static void RTWritePreference(NSString *key, id value) {
         _settingTitle = [specifier propertyForKey:@"label"];
         _factorStepper.accessibilityLabel = _settingTitle;
         id saved = RTReadPreference(_preferenceKey);
-        double factor = [saved isKindOfClass:NSNumber.class] ? [saved doubleValue] : 0.0;
+        double factor = [saved isKindOfClass:NSNumber.class]
+            ? [saved doubleValue] : [[specifier propertyForKey:@"default"] doubleValue];
         _factorStepper.value = RTClampFactor(factor);
         [_factorStepper addTarget:self action:@selector(factorChanged:) forControlEvents:UIControlEventValueChanged];
         self.accessoryView = _factorStepper;

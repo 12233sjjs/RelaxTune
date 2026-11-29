@@ -64,6 +64,8 @@ assert switches["WakeAnimations"]["default"] is False
 assert switches["UnlockAnimations"]["default"] is False
 levels = {item["key"]: item for item in settings if item.get("cellClass") == "RTFactorCell"}
 assert set(levels) == {"AnimationAcceleration", "WakeAcceleration", "UnlockAcceleration"}
+assert levels["AnimationAcceleration"]["default"] == 3.0
+assert "default" not in levels["WakeAcceleration"] and "default" not in levels["UnlockAcceleration"]
 assert any(item.get("action") == "rtEditAnimationExclusions:" and "detail" not in item
            for item in settings)
 assert not any("音效" in item.get("label", "") or item.get("key") == "Audio"
@@ -73,6 +75,7 @@ if len(sys.argv) == 1:
     assert "rtEditAnimationExclusions:(PSSpecifier *)specifier" in controller_source
     assert "RTAnimationExclusionController" not in controller_source
     assert "_factorStepper.stepValue = 0.1;" in controller_source
+    assert 'propertyForKey:@"default"] doubleValue' in controller_source
     tweak_source = (root / "src/Animation.x").read_text(encoding="utf-8")
     # The existing 0.5 implementation preserves the caller's curve/options.
     assert "RTSmoothOptions" not in tweak_source

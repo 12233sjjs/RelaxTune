@@ -1,5 +1,6 @@
 # 0.5.1 — ProMotion120 integration (2026-11-26)
 
+- (2026-11-29 follow-up) Default the main animation level to 3 (about 3.7x) only when its new preference is absent or invalid; preserve any valid saved numeric value, including 0. Wake and unlock defaults remain 0 with their switches off. Hook coverage and timing math are unchanged.
 - Replace both legacy 120Hz paths with the supplied ProMotion120 1.0.14-1 module. The provider binary is byte-for-byte preserved (SHA-256 `ed0d0d483735bf0157cc848f5704a3925f2206c40a5ecea4f9b70b96611dddeb`).
 - Keep existing `Enabled` and `HighRefresh` preferences and defaults. Both must be enabled at process startup; changing either requires restarting SpringBoard and target apps. Never dlclose active Substrate hooks.
 - Deliberately union the main injection filter with the provider's full bundle coverage, including UserNotificationsUIServer and SpringBoardOutofCallUI. Per the 2026-11-26 follow-up, existing non-refresh features may also cover the added eligible processes under their original guards, switches and animation exclusions; this does not force-enable features or bypass injector policy.
