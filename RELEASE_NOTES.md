@@ -1,3 +1,11 @@
+# 0.5.3 — animation phase consistency fix (2026-11-30)
+
+- Scale independent `UIViewPropertyAnimator` instances created while another UIKit animation block is being evaluated. Previously, the shared nested-animation depth guard left these independent animators at native duration while the enclosing eligible animation was shortened, producing mismatched phase timing.
+- Honor `UIViewAnimationOptionOverrideInheritedDuration` for nested UIKit animation blocks: explicit independent durations and their delays follow the configured acceleration. Ordinary nested blocks continue inheriting UIKit's parent duration unchanged.
+- Keep the existing acceleration range, duration eligibility bounds, spring settings, curves, accessibility/exclusion gates, folders, wake/unlock defaults, high-refresh provider and all non-animation features unchanged.
+- Regression evidence: the macOS Logos/Objective-C fixture fails on the b334a44 baseline for the explicit nested-duration override, then passes after the fix. The fixture also checks nested independent property animators and a native-inherited-duration negative case.
+- No iPhone/iOS device trace or frame-time A/B was available. This fixes reproducible code-level phase mismatches; it does not establish that the reported device stutter had only this cause or prove real-device smoothness.
+
 # 0.5.1 — ProMotion120 integration (2026-11-26)
 
 - (2026-11-29 follow-up) Default the main animation level to 3 (about 3.7x) only when its new preference is absent or invalid; preserve any valid saved numeric value, including 0. Wake and unlock defaults remain 0 with their switches off. Hook coverage and timing math are unchanged.

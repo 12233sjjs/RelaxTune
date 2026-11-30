@@ -283,11 +283,20 @@ static void testUIKit(void) {
         options:springOptions animations:^{
             assert(lastOptions == springOptions); near(lastDelay, 0.2 / 1.9);
             [UIView animateWithDuration:0.3 animations:^{}];
+            [UIView animateWithDuration:0.3 delay:0.1
+                options:UIViewAnimationOptionOverrideInheritedDuration | UIViewAnimationOptionCurveEaseIn
+                animations:^{} completion:nil];
+            near(durations.lastObject.doubleValue, 0.3 / 1.9);
+            near(lastDelay, 0.1 / 1.9);
+            UIViewPropertyAnimator *nestedProperty = [[UIViewPropertyAnimator alloc]
+                initWithDuration:0.3 curve:UIViewAnimationCurveLinear animations:^{}];
+            near(nestedProperty.duration, 0.3 / 1.9);
         } completion:^(BOOL done) { assert(done); completionCount++; }];
     assert(originalSpring && completionCount == 2);
     near(lastDamping, 0.4); near(lastVelocity, 1);
-    near(durations[durations.count - 2].doubleValue, 0.5 / 1.9);
-    near(durations.lastObject.doubleValue, 0.3); // nested call is not scaled twice
+    near(durations[durations.count - 3].doubleValue, 0.5 / 1.9);
+    near(durations[durations.count - 2].doubleValue, 0.3);
+    near(durations.lastObject.doubleValue, 0.3 / 1.9); // one independently overridden child is scaled once
     [UIView animateWithDuration:0.5 delay:0.2 options:UIViewAnimationOptionAllowUserInteraction animations:^{} completion:nil];
     near(lastDelay, 0.2 / 1.9);
     assert(lastOptions == UIViewAnimationOptionAllowUserInteraction);
@@ -452,6 +461,7 @@ static void testPhaseTiming(void) {
             animations:^{} completion:nil];
         near(durations.lastObject.doubleValue, 0.3 / 1.9);
         near(lastDelay, 0.1 / 1.9);
+        assert((lastOptions & (3 << 16)) == UIViewAnimationOptionCurveEaseIn);
         UIViewPropertyAnimator *nested = [[UIViewPropertyAnimator alloc] initWithDuration:0.3
             curve:UIViewAnimationCurveLinear animations:^{}];
         nestedPropertyDuration = nested.duration;
@@ -465,7 +475,6 @@ static void testPhaseTiming(void) {
     near(durations[durations.count - 2].doubleValue, 0.3); near(lastDelay, 0.1 / 1.9);
     near(nestedPropertyDuration, 0.3 / 1.9);
     near(nestedRunningDuration, 0.3 / 1.9); near(nestedRunningDelay, 0.1 / 1.9);
-    assert((lastOptions & (3 << 16)) == UIViewAnimationOptionCurveEaseIn);
     [UIView animateWithDuration:5 delay:0.2 options:0 animations:^{} completion:nil];
     near(durations.lastObject.doubleValue, 5); near(lastDelay, 0.2);
     [UIView animateWithDuration:0.5 delay:0.2 usingSpringWithDamping:0.4 initialSpringVelocity:1

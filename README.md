@@ -1,8 +1,16 @@
 # cc优化系统
 
 为 iPhone 13 Pro / iOS 16.6.1 / Relaxin v0.5.6 制作的实验性插件。
-提供历史标准 rootless 和 RootHide 构建。**当前 0.5.1 ProMotion 集成分支仅提供 RootHide / iphoneos-arm64e 包**，
+提供历史标准 rootless 和 RootHide 构建。**当前 0.5.3 动画修复构建仅提供 RootHide / iphoneos-arm64e 包**，
 因为用户提供的 ProMotion120 模块是 arm64e RootHide 二进制；不把它冒充标准 rootless 模块。
+
+## 0.5.3：动画阶段时长一致性修复
+
+- 外层 UIKit 动画 block 内新建的独立 `UIViewPropertyAnimator` 现在使用设置的加速倍率；旧逻辑将它与继承外层时长的普通嵌套动画一并挡在深度守卫外，造成两阶段的目标时长不一致。
+- 嵌套 UIView block 只有显式指定 `UIViewAnimationOptionOverrideInheritedDuration` 时才独立缩放其时长和 delay；普通嵌套 block 继续由 UIKit 继承父级时长。
+- 不改变加速等级换算、0.12–1.0 秒资格范围、文件夹原速、曲线/弹簧参数、唤醒/解锁开关、高刷模块或其它功能。
+- macOS Logos Objective-C 夹具在基线对显式嵌套时长覆盖用例失败，修复后将重跑确认；另验证普通继承式嵌套不被错误二次缩放。
+- 未取得 iPhone 帧时间 trace、录屏 A/B 或实机运行结果；此改动修正代码中可复现的阶段计时不一致，不代表已证明该设备卡顿只由此引起或保证实机流畅。
 
 ## 0.5.1：120Hz 更换为 ProMotion120 1.0.14-1
 
@@ -135,7 +143,7 @@ AVPlayer、AudioQueue、音频单元图连接、系统音效、DRM/卸载渲染�
 
 从本仓库 Releases 下载，不要同时安装两个格式。
 
-- 本 0.5.1 分支仅交付 Relaxin / RootHide：文件名含 `iphoneos-arm64e`，按包管理器支持情况安装。
+- 本 0.5.3 分支仅交付 Relaxin / RootHide：文件名含 `iphoneos-arm64e`，按包管理器支持情况安装。
 - 旧版本的标准 rootless 包不代表此集成版也支持；当前导入模块只有 arm64e RootHide 格式。
   这里的包架构名称不能用来判断手机 CPU 架构。
 - 依赖 PreferenceLoader 和兼容的插件注入环境。
