@@ -440,12 +440,31 @@ static void testFolderAnimations(void) {
 
 static void testPhaseTiming(void) {
     atomic_store(&RTAnimationFactor, 1);
+    __block double nestedPropertyDuration = 0.0;
+    __block double nestedRunningDuration = 0.0;
+    __block double nestedRunningDelay = 0.0;
     [UIView animateWithDuration:0.5 delay:0.2 options:UIViewAnimationOptionCurveLinear animations:^{
         [UIView animateWithDuration:0.3 delay:0.1 options:UIViewAnimationOptionCurveEaseIn
             animations:^{} completion:nil];
+        near(durations.lastObject.doubleValue, 0.3); // inherits the outer duration on iOS
+        [UIView animateWithDuration:0.3 delay:0.1
+            options:UIViewAnimationOptionOverrideInheritedDuration | UIViewAnimationOptionCurveEaseIn
+            animations:^{} completion:nil];
+        near(durations.lastObject.doubleValue, 0.3 / 1.9);
+        near(lastDelay, 0.1 / 1.9);
+        UIViewPropertyAnimator *nested = [[UIViewPropertyAnimator alloc] initWithDuration:0.3
+            curve:UIViewAnimationCurveLinear animations:^{}];
+        nestedPropertyDuration = nested.duration;
+        UIViewPropertyAnimator *running = [UIViewPropertyAnimator
+            runningPropertyAnimatorWithDuration:0.3 delay:0.1 options:UIViewAnimationOptionCurveLinear
+            animations:^{} completion:nil];
+        nestedRunningDuration = running.duration;
+        nestedRunningDelay = lastDelay;
     } completion:nil];
-    near(durations[durations.count - 2].doubleValue, 0.5 / 1.9);
-    near(durations.lastObject.doubleValue, 0.3); near(lastDelay, 0.1);
+    near(durations[durations.count - 3].doubleValue, 0.5 / 1.9);
+    near(durations[durations.count - 2].doubleValue, 0.3); near(lastDelay, 0.1 / 1.9);
+    near(nestedPropertyDuration, 0.3 / 1.9);
+    near(nestedRunningDuration, 0.3 / 1.9); near(nestedRunningDelay, 0.1 / 1.9);
     assert((lastOptions & (3 << 16)) == UIViewAnimationOptionCurveEaseIn);
     [UIView animateWithDuration:5 delay:0.2 options:0 animations:^{} completion:nil];
     near(durations.lastObject.doubleValue, 5); near(lastDelay, 0.2);
