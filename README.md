@@ -7,7 +7,7 @@
 ## 0.5.3：动画阶段时长一致性修复
 
 - 外层 UIKit 动画 block 内新建的独立 `UIViewPropertyAnimator` 现在使用设置的加速倍率；旧逻辑将它与继承外层时长的普通嵌套动画一并挡在深度守卫外，造成两阶段的目标时长不一致。
-- 嵌套 UIView block 只有显式指定 `UIViewAnimationOptionOverrideInheritedDuration` 时才独立缩放其时长和 delay；普通嵌套 block 继续由 UIKit 继承父级时长。
+- 嵌套 UIView 或 spring block 只有显式指定 `UIViewAnimationOptionOverrideInheritedDuration` 时才独立缩放时长和 delay；普通嵌套 block 继续由 UIKit 继承父级时长。running `UIViewPropertyAnimator` 工厂在回调期间恢复用户代码的独立动画缩放上下文，同时避免工厂内部指定初始化器重复缩放。
 - 不改变加速等级换算、0.12–1.0 秒资格范围、文件夹原速、曲线/弹簧参数、唤醒/解锁开关、高刷模块或其它功能。
 - macOS Logos Objective-C 夹具在基线对显式嵌套时长覆盖用例失败，修复后将重跑确认；另验证普通继承式嵌套不被错误二次缩放。
 - 未取得 iPhone 帧时间 trace、录屏 A/B 或实机运行结果；此改动修正代码中可复现的阶段计时不一致，不代表已证明该设备卡顿只由此引起或保证实机流畅。

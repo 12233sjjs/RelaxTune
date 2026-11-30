@@ -16,6 +16,7 @@ static BOOL raiseDuringUnlock;
 static BOOL raiseDuringFolder;
 static BOOL lockScreenVisible = YES;
 static BOOL useWakeFallback;
+static BOOL executeRunningAnimations;
 static CGPoint lastP1, lastP2;
 static CGFloat lastDamping, lastVelocity, lastDampingRatio;
 BOOL UIAccessibilityIsReduceMotionEnabled(void) { return reducedMotion; }
@@ -81,6 +82,7 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) { return reducedMotion; }
                                         animations:(void (^)(void))a completion:(void (^)(UIViewAnimatingPosition))c {
     lastDelay = delay; lastOptions = o;
     UIViewPropertyAnimator *animator = [[self alloc] initWithDuration:d curve:(o >> 16) & 3 animations:a];
+    if (executeRunningAnimations && a) a();
     if (c) c(UIViewAnimatingPositionEnd);
     return animator;
 }
@@ -291,12 +293,25 @@ static void testUIKit(void) {
             UIViewPropertyAnimator *nestedProperty = [[UIViewPropertyAnimator alloc]
                 initWithDuration:0.3 curve:UIViewAnimationCurveLinear animations:^{}];
             near(nestedProperty.duration, 0.3 / 1.9);
+            UIViewAnimationOptions inheritedSpringOptions = UIViewAnimationOptionCurveLinear;
+            [UIView animateWithDuration:0.3 delay:0.1 usingSpringWithDamping:0.4
+                initialSpringVelocity:1 options:inheritedSpringOptions animations:^{} completion:nil];
+            near(durations.lastObject.doubleValue, 0.3);
+            near(lastDelay, 0.1);
+            UIViewAnimationOptions nestedSpringOptions = UIViewAnimationOptionOverrideInheritedDuration |
+                UIViewAnimationOptionCurveLinear;
+            [UIView animateWithDuration:0.3 delay:0.1 usingSpringWithDamping:0.4
+                initialSpringVelocity:1 options:nestedSpringOptions animations:^{} completion:nil];
+            near(durations.lastObject.doubleValue, 0.3 / 1.9);
+            near(lastDelay, 0.1 / 1.9);
         } completion:^(BOOL done) { assert(done); completionCount++; }];
     assert(originalSpring && completionCount == 2);
     near(lastDamping, 0.4); near(lastVelocity, 1);
-    near(durations[durations.count - 3].doubleValue, 0.5 / 1.9);
+    near(durations[durations.count - 5].doubleValue, 0.5 / 1.9);
+    near(durations[durations.count - 4].doubleValue, 0.3);
+    near(durations[durations.count - 3].doubleValue, 0.3 / 1.9);
     near(durations[durations.count - 2].doubleValue, 0.3);
-    near(durations.lastObject.doubleValue, 0.3 / 1.9); // one independently overridden child is scaled once
+    near(durations.lastObject.doubleValue, 0.3 / 1.9); // regular and spring override children scale once
     [UIView animateWithDuration:0.5 delay:0.2 options:UIViewAnimationOptionAllowUserInteraction animations:^{} completion:nil];
     near(lastDelay, 0.2 / 1.9);
     assert(lastOptions == UIViewAnimationOptionAllowUserInteraction);
@@ -452,6 +467,7 @@ static void testPhaseTiming(void) {
     __block double nestedPropertyDuration = 0.0;
     __block double nestedRunningDuration = 0.0;
     __block double nestedRunningDelay = 0.0;
+    __block double runningCallbackPropertyDuration = 0.0;
     [UIView animateWithDuration:0.5 delay:0.2 options:UIViewAnimationOptionCurveLinear animations:^{
         [UIView animateWithDuration:0.3 delay:0.1 options:UIViewAnimationOptionCurveEaseIn
             animations:^{} completion:nil];
@@ -465,9 +481,15 @@ static void testPhaseTiming(void) {
         UIViewPropertyAnimator *nested = [[UIViewPropertyAnimator alloc] initWithDuration:0.3
             curve:UIViewAnimationCurveLinear animations:^{}];
         nestedPropertyDuration = nested.duration;
+        executeRunningAnimations = YES;
         UIViewPropertyAnimator *running = [UIViewPropertyAnimator
             runningPropertyAnimatorWithDuration:0.3 delay:0.1 options:UIViewAnimationOptionCurveLinear
-            animations:^{} completion:nil];
+            animations:^{
+                UIViewPropertyAnimator *callbackAnimator = [[UIViewPropertyAnimator alloc]
+                    initWithDuration:0.3 curve:UIViewAnimationCurveLinear animations:^{}];
+                runningCallbackPropertyDuration = callbackAnimator.duration;
+            } completion:nil];
+        executeRunningAnimations = NO;
         nestedRunningDuration = running.duration;
         nestedRunningDelay = lastDelay;
     } completion:nil];
@@ -475,6 +497,7 @@ static void testPhaseTiming(void) {
     near(durations[durations.count - 2].doubleValue, 0.3); near(lastDelay, 0.1 / 1.9);
     near(nestedPropertyDuration, 0.3 / 1.9);
     near(nestedRunningDuration, 0.3 / 1.9); near(nestedRunningDelay, 0.1 / 1.9);
+    near(runningCallbackPropertyDuration, 0.3 / 1.9);
     [UIView animateWithDuration:5 delay:0.2 options:0 animations:^{} completion:nil];
     near(durations.lastObject.doubleValue, 5); near(lastDelay, 0.2);
     [UIView animateWithDuration:0.5 delay:0.2 usingSpringWithDamping:0.4 initialSpringVelocity:1
