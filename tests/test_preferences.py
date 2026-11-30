@@ -53,7 +53,7 @@ assert entry["detail"] == info["NSPrincipalClass"] == "RTRootController"
 switches = {item["key"]: item for item in settings if item["cell"] == "PSSwitchCell"}
 assert set(switches) == {"Enabled", "Animations", "Network", "TCPNoDelay",
                          "HighRefresh", "ZombieReap",
-                         "WakeAnimations", "UnlockAnimations"}
+                         "WakeAnimations", "UnlockAnimations", "ReduceHomeScreenFade"}
 for key, item in switches.items():
     assert item["defaults"] == "com.12233sjjs.relaxtune", key
     assert type(item["default"]) is bool, key
@@ -62,6 +62,7 @@ assert switches["HighRefresh"]["default"] is True
 assert switches["ZombieReap"]["default"] is False
 assert switches["WakeAnimations"]["default"] is False
 assert switches["UnlockAnimations"]["default"] is False
+assert switches["ReduceHomeScreenFade"]["default"] is False
 levels = {item["key"]: item for item in settings if item.get("cellClass") == "RTFactorCell"}
 assert set(levels) == {"AnimationAcceleration", "WakeAcceleration", "UnlockAcceleration"}
 assert levels["AnimationAcceleration"]["default"] == 3.0

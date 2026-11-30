@@ -70,6 +70,7 @@ static void RTUpdateZombieReaping(void) {
             RTSettingsChanged, CFSTR("com.12233sjjs.relaxtune.changed"), NULL,
             CFNotificationSuspensionBehaviorDeliverImmediately);
         RTInstallAnimationHooks(RTSpringBoard);
+        RTInstallVisualDimmingHooks(RTSpringBoard);
         if (RTSpringBoard) {
             notify_register_dispatch("com.12233sjjs.relaxtune.respring", &RTRespringToken,
                                       dispatch_get_main_queue(), ^(int token) { exit(0); });

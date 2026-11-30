@@ -1,3 +1,11 @@
+# 0.5.4 — optional experimental home-screen fade policy (2026-11-30)
+
+- Add a separate `ReduceHomeScreenFade` preference, OFF by default. Only attempt to suppress the native home-screen fade for recognized SpringBoard App-icon zoom animators; this is a Boolean policy, not a calibrated opacity percentage.
+- Gate by the master switch, process animation exclusion and Reduce Motion. Require recognized dynamic animator and App-icon classes, compatible method signatures and all three lock/unlock states to be known false; unknown interfaces and exceptions preserve native behavior.
+- Do not hook global UIView alpha, CALayer opacity, App snapshot crossfades, backlight or all black overlays. Do not change the existing acceleration formula, animation source, target-app exclusion semantics, high-refresh provider or manual kernel script. Do not resume the cancelled per-App launch-transition exclusion research.
+- Add isolated macOS Objective-C fixtures with invalid-ABI, missing-interface, inherited-method, lock-state and non-SpringBoard negative modes. CI must actually execute these and build/inspect the RootHide package before an artifact is handed off; source checks alone are not runtime verification.
+- Experimental and NOT validated on iOS 16.6.1 hardware. No device install, visual A/B or guarantee of removing all dimming. Use the Actions result and the delivered package checksum as the build evidence; no tag/Release or main update is implied.
+
 # 0.5.3 — animation phase consistency fix (2026-11-30)
 
 - Scale independent `UIViewPropertyAnimator` instances created while another UIKit animation block is being evaluated. Previously, the shared nested-animation depth guard left these independent animators at native duration while the enclosing eligible animation was shortened, producing mismatched phase timing.

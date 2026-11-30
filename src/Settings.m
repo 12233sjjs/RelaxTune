@@ -3,6 +3,7 @@
 
 atomic_bool RTEnabled = true;
 atomic_bool RTAnimations = true;
+atomic_bool RTReduceHomeScreenFade = false;
 atomic_bool RTWakeAnimations = false;
 atomic_bool RTUnlockAnimations = false;
 atomic_bool RTAnimationExcluded = false;
@@ -36,6 +37,7 @@ void RTLoadSettings(void) {
     atomic_store(&RTAnimationExcluded,
         RTIsAnimationExcluded(NSBundle.mainBundle.bundleIdentifier, excluded));
     atomic_store(&RTAnimations, RTRead(@"Animations", YES));
+    atomic_store(&RTReduceHomeScreenFade, RTRead(@"ReduceHomeScreenFade", NO));
     atomic_store(&RTWakeAnimations, RTRead(@"WakeAnimations", NO));
     atomic_store(&RTUnlockAnimations, RTRead(@"UnlockAnimations", NO));
     atomic_store(&RTNetwork, RTRead(@"Network", YES));

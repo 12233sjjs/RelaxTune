@@ -19,6 +19,11 @@
     <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>ProMotion 120Hz（重启生效）</string>
         <key>defaults</key><string>com.12233sjjs.relaxtune</string>
         <key>key</key><string>HighRefresh</string><key>default</key><true/></dict>
+    <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>视觉效果</string>
+        <key>footerText</key><string>实验功能，默认关闭。仅尝试减少受支持的App缩放转场中的桌面淡出；不改屏幕亮度、App快照交叉淡化或遮罩透明度。检测到锁屏或解锁中、文件夹开合及未知接口时不启用此实验。iOS 16实机效果待验证；首次安装后重载SpringBoard。</string></dict>
+    <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>减少桌面淡化（实验）</string>
+        <key>defaults</key><string>com.12233sjjs.relaxtune</string>
+        <key>key</key><string>ReduceHomeScreenFade</string><key>default</key><false/></dict>
     <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>锁屏动画</string></dict>
     <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>锁屏唤醒加速</string>
         <key>defaults</key><string>com.12233sjjs.relaxtune</string>

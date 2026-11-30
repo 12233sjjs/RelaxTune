@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,7 @@ jobs:
           python3 tests/test_preferences.py
           python3 tests/test_promotion_adapter.py
           python3 tests/test_animation_fixture_namespace.py
+          python3 tests/test_visual_dimming.py
           python3 - <<'PY'
           import pathlib, plistlib
           for path in pathlib.Path(".").rglob("*.plist"):
@@ -83,6 +84,17 @@ jobs:
             work/Animation-test.m tests/test_animation_hooks.m src/Settings.m -o work/test_animation_hooks
           ./work/test_animation_hooks
           ./work/test_animation_hooks --wake-fallback
+      - name: Test experimental desktop fade hooks against Objective-C fixtures
+        run: |
+          perl "$THEOS/bin/logos.pl" -c generator=internal src/VisualDimming.x > work/VisualDimming-test.m
+          clang -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-function -fobjc-arc \
+            -include tests/visual_dimming_fixture_namespace.h \
+            -framework Foundation -Itests/stubs -Isrc \
+            work/VisualDimming-test.m tests/test_visual_dimming.m src/Settings.m -o work/test_visual_dimming
+          ./work/test_visual_dimming
+          for mode in --bad-fade-abi --bad-target-abi --missing-manager --bad-lock-abi --missing-app-class --app-process --subclass-abi-drift --inherited-crossfade --partial-lock-state; do
+            ./work/test_visual_dimming "$mode"
+          done
       - name: Build ${{ matrix.scheme }}
         run: |
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }} -j2

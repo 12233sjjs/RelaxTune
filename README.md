@@ -1,8 +1,12 @@
 # cc优化系统
 
 为 iPhone 13 Pro / iOS 16.6.1 / Relaxin v0.5.6 制作的实验性插件。
-提供历史标准 rootless 和 RootHide 构建。**当前 0.5.3 动画修复构建仅提供 RootHide / iphoneos-arm64e 包**，
+提供历史标准 rootless 和 RootHide 构建。**当前 0.5.4 桌面淡化实验构建仅提供 RootHide / iphoneos-arm64e 包**，
 因为用户提供的 ProMotion120 模块是 arm64e RootHide 二进制；不把它冒充标准 rootless 模块。
+
+## 0.5.4：减少桌面淡化（默认关闭的实验功能）
+
+新增“减少桌面淡化（实验）”独立开关，位于“设置 → cc优化系统 → 视觉效果”。首次安装后重新载入 SpringBoard，再手动开启以测试受支持 App 图标缩放转场的桌面淡化；关闭开关恢复原策略。不修改现有速度、目标 App 名单或屏幕亮度，也不处理全部黑色遮罩。此为待实机验证的实验实现，构建/夹具执行状态请核对对应 Actions 和交付记录；详见 [实验范围与验证记录](docs/REDUCE-HOME-SCREEN-FADE.md)。
 
 ## 0.5.3：动画阶段时长一致性修复
 
@@ -141,9 +145,9 @@ AVPlayer、AudioQueue、音频单元图连接、系统音效、DRM/卸载渲染�
 
 ## 安装
 
-从本仓库 Releases 下载，不要同时安装两个格式。
+本分支实验包从对应 Actions 构建产物或交付链接下载；历史 Releases 不包含本轮修改。不要同时安装两种格式。
 
-- 本 0.5.3 分支仅交付 Relaxin / RootHide：文件名含 `iphoneos-arm64e`，按包管理器支持情况安装。
+- 本 0.5.4 分支仅交付 Relaxin / RootHide：文件名含 `iphoneos-arm64e`，按包管理器支持情况安装。
 - 旧版本的标准 rootless 包不代表此集成版也支持；当前导入模块只有 arm64e RootHide 格式。
   这里的包架构名称不能用来判断手机 CPU 架构。
 - 依赖 PreferenceLoader 和兼容的插件注入环境。

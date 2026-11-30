@@ -3,6 +3,7 @@
 
 extern atomic_bool RTEnabled;
 extern atomic_bool RTAnimations;
+extern atomic_bool RTReduceHomeScreenFade;
 extern atomic_bool RTWakeAnimations;
 extern atomic_bool RTUnlockAnimations;
 extern atomic_bool RTAnimationExcluded;
@@ -20,3 +21,4 @@ BOOL RTShouldLoadMainTweak(NSString *bundleIdentifier, BOOL isApplicationBundle)
 BOOL RTIsAnimationExcluded(NSString *identifier, NSArray *excludedIdentifiers);
 void RTRefreshRateDidChange(void);
 void RTInstallAnimationHooks(BOOL springboard);
+void RTInstallVisualDimmingHooks(BOOL springboard);
