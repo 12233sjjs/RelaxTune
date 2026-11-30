@@ -64,6 +64,17 @@ static NSTimeInterval RTPropertyDelay(NSTimeInterval delay, NSTimeInterval durat
     return RTPropertyAnimationDepth == 0 ? RTIndependentDelay(delay, duration) : delay;
 }
 
+static NSTimeInterval RTDuration(NSTimeInterval duration) {
+    return RTAnimationDepth == 1 && RTAnimationHooksActive()
+        ? RTScaledDuration(duration, RTCurrentAcceleration()) : duration;
+}
+
+static NSTimeInterval RTDelay(NSTimeInterval delay, NSTimeInterval duration) {
+    return RTAnimationDepth == 1 && RTAnimationHooksActive() &&
+           duration >= 0.12 && duration <= 1.0
+        ? RTScaledDelay(delay, RTCurrentAcceleration()) : delay;
+}
+
 static double RTNumberForKey(id object, NSString *key) {
     if (![object respondsToSelector:NSSelectorFromString(key)]) return 0.0;
     id value = [object valueForKey:key];
