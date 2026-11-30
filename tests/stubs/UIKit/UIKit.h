@@ -10,6 +10,7 @@ typedef NSUInteger UIViewAnimationOptions;
 enum {
     UIViewAnimationOptionBeginFromCurrentState = 1 << 2,
     UIViewAnimationOptionAllowUserInteraction = 1 << 1,
+    UIViewAnimationOptionOverrideInheritedDuration = 1 << 5,
     UIViewAnimationOptionCurveEaseIn = 1 << 16,
     UIViewAnimationOptionCurveEaseOut = 2 << 16,
     UIViewAnimationOptionCurveLinear = 3 << 16
