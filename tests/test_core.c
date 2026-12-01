@@ -20,6 +20,24 @@ static void testAnimation(void) {
         previousDuration = uiDuration;
         assert(fabs(RTSmoothPlaybackSpeed(0.5, value) - 0.5 * expectedSpeed) < 1e-12);
     }
+    for (unsigned i = 0; i <= 100; i++) {
+        double level = i / 10.0;
+        const double durations[] = {-1, 0, 0.05, 0.119, 0.12, 0.3, 0.5, 1, 1.001, 5, INFINITY, NAN};
+        const double delays[] = {-1, 0, 0.1, 0.2, INFINITY, NAN};
+        for (unsigned d = 0; d < sizeof(durations) / sizeof(*durations); d++) {
+            for (unsigned w = 0; w < sizeof(delays) / sizeof(*delays); w++) {
+                double duration = durations[d], delay = delays[w];
+                RTAnimationTiming timing = RTScaledTiming(duration, delay, level);
+                double expectedDuration = RTScaledDuration(duration, level);
+                double expectedDelay = duration >= 0.12 && duration <= 1.0
+                    ? RTScaledDelay(delay, level) : delay;
+                assert(timing.duration == expectedDuration ||
+                    (isnan(timing.duration) && isnan(expectedDuration)));
+                assert(timing.delay == expectedDelay ||
+                    (isnan(timing.delay) && isnan(expectedDelay)));
+            }
+        }
+    }
     assert(RTClampFactor(-1.0) == 0.0);
     assert(RTClampFactor(11.0) == 10.0);
     assert(RTClampFactor(NAN) == 0.0);

@@ -17,9 +17,20 @@ static BOOL raiseDuringFolder;
 static BOOL lockScreenVisible = YES;
 static BOOL useWakeFallback;
 static BOOL executeRunningAnimations;
+static BOOL directSpringTiming;
+static unsigned reduceMotionQueries;
+static BOOL changeFactorOnQuery;
+static id lastNativeSettings;
 static CGPoint lastP1, lastP2;
 static CGFloat lastDamping, lastVelocity, lastDampingRatio;
-BOOL UIAccessibilityIsReduceMotionEnabled(void) { return reducedMotion; }
+BOOL UIAccessibilityIsReduceMotionEnabled(void) {
+    reduceMotionQueries++;
+    if (changeFactorOnQuery) {
+        changeFactorOnQuery = NO;
+        atomic_store(&RTAnimationFactor, 3.0);
+    }
+    return reducedMotion;
+}
 
 @implementation UIScreen
 + (instancetype)mainScreen {
@@ -52,6 +63,14 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) { return reducedMotion; }
                 animations:(void (^)(void))a completion:(void (^)(BOOL))c {
     originalSpring = YES;
     lastDamping = damping; lastVelocity = v;
+    if (directSpringTiming) {
+        // A valid public implementation need not delegate to the other hooked
+        // UIView entry. Do not let a fixture-only delegation hide lost scaling.
+        [durations addObject:@(d)]; lastDelay = delay; lastOptions = o;
+        if (a) a();
+        if (c) c(YES);
+        return;
+    }
     [self animateWithDuration:d delay:delay options:o animations:a completion:c];
 }
 + (void)_animateUsingSpringWithTension:(double)t friction:(double)f interactive:(BOOL)i
@@ -118,7 +137,8 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) { return reducedMotion; }
 @end
 @implementation SBFAnimationSettings
 - (id)BSAnimationSettings {
-    return [RTTestAnimationSettings settingsWithDuration:self.duration delay:self.delay timingFunction:self.timingFunction];
+    lastNativeSettings = [RTTestAnimationSettings settingsWithDuration:self.duration delay:self.delay timingFunction:self.timingFunction];
+    return lastNativeSettings;
 }
 @end
 
@@ -597,16 +617,112 @@ static void testLockAnimations(void) {
     atomic_store(&RTWakeAnimations, false); atomic_store(&RTUnlockAnimations, false);
     atomic_store(&RTAnimationFactor, 1);
 }
+static void testTimingSnapshot(void) {
+    atomic_store(&RTAnimationFactor, 1);
+    reduceMotionQueries = 0;
+    [UIView animateWithDuration:0.5 delay:0.2 options:0 animations:^{} completion:nil];
+    near(durations.lastObject.doubleValue, 0.5 / 1.9); near(lastDelay, 0.2 / 1.9);
+    assert(reduceMotionQueries == 1);
+    reduceMotionQueries = 0;
+    [UIView animateWithDuration:0.5 delay:0.2 usingSpringWithDamping:0.4
+        initialSpringVelocity:1 options:0 animations:^{} completion:nil];
+    near(durations.lastObject.doubleValue, 0.5 / 1.9); near(lastDelay, 0.2 / 1.9);
+    assert(reduceMotionQueries == 1);
+    reduceMotionQueries = 0;
+    UIViewPropertyAnimator *a = [UIViewPropertyAnimator runningPropertyAnimatorWithDuration:0.5
+        delay:0.2 options:0 animations:^{} completion:nil];
+    near(a.duration, 0.5 / 1.9); near(lastDelay, 0.2 / 1.9);
+    assert(reduceMotionQueries == 1);
+    // A preference update during the accessibility query must not split a pair.
+    changeFactorOnQuery = YES;
+    [UIView animateWithDuration:0.5 delay:0.2 options:0 animations:^{} completion:nil];
+    near(durations.lastObject.doubleValue, 0.5 / 1.9); near(lastDelay, 0.2 / 1.9);
+    [UIView animateWithDuration:0.5 delay:0.2 options:0 animations:^{} completion:nil];
+    near(durations.lastObject.doubleValue, 0.5 / 3.7); near(lastDelay, 0.2 / 3.7);
+    reducedMotion = YES;
+    [UIView animateWithDuration:0.5 delay:0.2 options:0 animations:^{} completion:nil];
+    near(durations.lastObject.doubleValue, 0.5); near(lastDelay, 0.2);
+    reducedMotion = NO;
+    atomic_store(&RTAnimationFactor, 0);
+    reduceMotionQueries = 0;
+    SBFAnimationSettings *source = [SBFAnimationSettings new];
+    source.duration = 0.5; source.delay = 0.2; source.speed = 2;
+    id nativeResult = [source BSAnimationSettings];
+    assert(nativeResult == lastNativeSettings);
+    [UIView animateWithDuration:0.5 delay:0.2 options:0 animations:^{} completion:nil];
+    near(durations.lastObject.doubleValue, 0.5); near(lastDelay, 0.2);
+    assert(reduceMotionQueries == 0);
+    atomic_store(&RTAnimationFactor, 1);
+    for (NSNumber *duration in @[@0.05, @5.0]) {
+        reduceMotionQueries = 0;
+        [UIView animateWithDuration:duration.doubleValue delay:0.2 options:0 animations:^{} completion:nil];
+        near(durations.lastObject.doubleValue, duration.doubleValue); near(lastDelay, 0.2);
+        assert(reduceMotionQueries == 0);
+    }
+}
+
+static void testSpringScope(void) {
+    atomic_store(&RTAnimationFactor, 1);
+    for (NSNumber *duration in @[@0.05, @5.0]) {
+        [UIView animateWithDuration:duration.doubleValue delay:0.2 usingSpringWithDamping:0.4
+            initialSpringVelocity:1 options:0 animations:^{
+                near(durations.lastObject.doubleValue, duration.doubleValue); near(lastDelay, 0.2);
+                [UIView animateWithDuration:0.3 delay:0.1 options:0 animations:^{} completion:nil];
+                near(durations.lastObject.doubleValue, 0.3); near(lastDelay, 0.1);
+                [UIView animateWithDuration:0.3 delay:0.1
+                    options:UIViewAnimationOptionOverrideInheritedDuration animations:^{} completion:nil];
+                near(durations.lastObject.doubleValue, 0.3 / 1.9); near(lastDelay, 0.1 / 1.9);
+            } completion:nil];
+    }
+    for (NSNumber *duration in @[@0.5, @5.0]) {
+        BOOL caught = NO;
+        @try {
+            [UIView animateWithDuration:duration.doubleValue delay:0.2 usingSpringWithDamping:0.4
+                initialSpringVelocity:1 options:0 animations:^{
+                    [NSException raise:@"spring fixture" format:@"failure"];
+                } completion:nil];
+        } @catch (NSException *exception) {
+            assert([exception.name isEqualToString:@"spring fixture"]); caught = YES;
+        }
+        assert(caught);
+        [UIView animateWithDuration:0.5 delay:0.2 options:0 animations:^{} completion:nil];
+        near(durations.lastObject.doubleValue, 0.5 / 1.9); near(lastDelay, 0.2 / 1.9);
+    }
+}
+
+static int probeDirectSpring(void) {
+    [UIView animateWithDuration:0.5 delay:0 options:0 animations:^{
+        [UIView animateWithDuration:0.3 delay:0.1 usingSpringWithDamping:0.4
+            initialSpringVelocity:1 options:UIViewAnimationOptionOverrideInheritedDuration
+            animations:^{} completion:nil];
+    } completion:nil];
+    double actual = durations.lastObject.doubleValue;
+    double delay = lastDelay;
+    BOOL pass = fabs(actual - 0.3 / 1.9) < 1e-9 && fabs(delay - 0.1 / 1.9) < 1e-9;
+    printf("direct-spring timing: duration=%.9f delay=%.9f expected=%.9f/%.9f %s\n",
+        actual, delay, 0.3 / 1.9, 0.1 / 1.9, pass ? "PASS" : "REPRODUCED_MISMATCH");
+    return pass ? 0 : 42;
+}
+
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         useWakeFallback = argc > 1 && strcmp(argv[1], "--wake-fallback") == 0;
+        BOOL probe = argc > 1 && strcmp(argv[1], "--probe-spring-direct") == 0;
+        BOOL appProcess = argc > 1 && strcmp(argv[1], "--app-process") == 0;
+        directSpringTiming = probe || appProcess || (argc > 1 && strcmp(argv[1], "--spring-direct") == 0);
         durations = [NSMutableArray array];
         atomic_store(&RTHighRefresh, false);
         atomic_store(&RTAnimationFactor, 1);
         testFixtureClasses();
-        RTInstallAnimationHooks(YES);
+        RTInstallAnimationHooks(!appProcess);
+        if (probe) return probeDirectSpring();
+        if (appProcess) {
+            testUIKit(); testPropertyAnimator(); testPhaseTiming(); testSpringScope();
+            puts("PASS: app-process public animation timing, direct springs and scope recovery");
+            return 0;
+        }
         testUIKit(); testPropertyAnimator(); testSpringBoard();
-        testAccelerationDirection(); testPhaseTiming(); testFolderAnimations(); testLockAnimations();
+        testAccelerationDirection(); testPhaseTiming(); testTimingSnapshot(); testSpringScope(); testFolderAnimations(); testLockAnimations();
         for (unsigned reason = 0; reason < 4; reason++) {
             atomic_store(&RTEnabled, reason != 0);
             atomic_store(&RTAnimations, reason != 1);

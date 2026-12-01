@@ -19,60 +19,41 @@ static double RTCurrentAcceleration(void) {
     return atomic_load(RTUnlockTransition ? &RTUnlockAcceleration : &RTAnimationFactor);
 }
 
+// One decision per timing pair; never cache accessibility or preference state
+// across calls. A zero level takes the original path, including SBF object identity.
+static double RTActiveAnimationAcceleration(void) {
+    if (RTWakeTransition || RTFolderAnimationDepth || !atomic_load(&RTEnabled) ||
+        atomic_load(&RTAnimationExcluded)) return 0.0;
+    if (RTUnlockTransition ? !atomic_load(&RTUnlockAnimations) : !atomic_load(&RTAnimations))
+        return 0.0;
+    double acceleration = RTCurrentAcceleration();
+    if (!isfinite(acceleration) || acceleration <= 0.0 ||
+        UIAccessibilityIsReduceMotionEnabled()) return 0.0;
+    return acceleration;
+}
+
 static BOOL RTAnimationHooksActive(void) {
-    if (RTWakeTransition || RTFolderAnimationDepth) return NO;
-    BOOL enabled = RTUnlockTransition
-        ? atomic_load(&RTUnlockAnimations) && RTCurrentAcceleration() > 0.0
-        : atomic_load(&RTAnimations);
-    return atomic_load(&RTEnabled) && enabled &&
-           !atomic_load(&RTAnimationExcluded) && !UIAccessibilityIsReduceMotionEnabled();
+    return RTActiveAnimationAcceleration() > 0.0;
 }
 
-static BOOL RTShouldScaleUIKitTiming(UIViewAnimationOptions options) {
-    if (RTBypassingNestedDuration || !RTAnimationHooksActive()) return NO;
-    if (RTAnimationDepth == 1) return YES;
-    return RTAnimationDepth > 1 &&
-        (options & UIViewAnimationOptionOverrideInheritedDuration) != 0;
+static RTAnimationTiming RTResolvedTiming(NSTimeInterval duration, NSTimeInterval delay,
+                                          BOOL ownsTiming) {
+    RTAnimationTiming original = { duration, delay };
+    if (!ownsTiming || !(duration >= 0.12 && duration <= 1.0)) return original;
+    double acceleration = RTActiveAnimationAcceleration();
+    return acceleration > 0.0 ? RTScaledTiming(duration, delay, acceleration) : original;
 }
 
-static NSTimeInterval RTUIKitDuration(NSTimeInterval duration, UIViewAnimationOptions options) {
-    return RTShouldScaleUIKitTiming(options)
-        ? RTScaledDuration(duration, RTCurrentAcceleration()) : duration;
-}
-
-static NSTimeInterval RTUIKitDelay(NSTimeInterval delay, NSTimeInterval duration,
-                                   UIViewAnimationOptions options) {
-    return RTShouldScaleUIKitTiming(options) && duration >= 0.12 && duration <= 1.0
-        ? RTScaledDelay(delay, RTCurrentAcceleration()) : delay;
-}
-
-static NSTimeInterval RTIndependentDuration(NSTimeInterval duration) {
-    return RTAnimationHooksActive()
-        ? RTScaledDuration(duration, RTCurrentAcceleration()) : duration;
-}
-
-static NSTimeInterval RTIndependentDelay(NSTimeInterval delay, NSTimeInterval duration) {
-    return RTAnimationHooksActive() && duration >= 0.12 && duration <= 1.0
-        ? RTScaledDelay(delay, RTCurrentAcceleration()) : delay;
+static RTAnimationTiming RTUIKitTiming(NSTimeInterval duration, NSTimeInterval delay,
+                                      UIViewAnimationOptions options) {
+    BOOL ownsTiming = !RTBypassingNestedDuration &&
+        (RTAnimationDepth == 1 || (RTAnimationDepth > 1 &&
+         (options & UIViewAnimationOptionOverrideInheritedDuration) != 0));
+    return RTResolvedTiming(duration, delay, ownsTiming);
 }
 
 static NSTimeInterval RTPropertyDuration(NSTimeInterval duration) {
-    return RTPropertyAnimationDepth == 0 ? RTIndependentDuration(duration) : duration;
-}
-
-static NSTimeInterval RTPropertyDelay(NSTimeInterval delay, NSTimeInterval duration) {
-    return RTPropertyAnimationDepth == 0 ? RTIndependentDelay(delay, duration) : delay;
-}
-
-static NSTimeInterval RTDuration(NSTimeInterval duration) {
-    return RTAnimationDepth == 1 && RTAnimationHooksActive()
-        ? RTScaledDuration(duration, RTCurrentAcceleration()) : duration;
-}
-
-static NSTimeInterval RTDelay(NSTimeInterval delay, NSTimeInterval duration) {
-    return RTAnimationDepth == 1 && RTAnimationHooksActive() &&
-           duration >= 0.12 && duration <= 1.0
-        ? RTScaledDelay(delay, RTCurrentAcceleration()) : delay;
+    return RTResolvedTiming(duration, 0.0, RTPropertyAnimationDepth == 0).duration;
 }
 
 static double RTNumberForKey(id object, NSString *key) {
@@ -96,14 +77,15 @@ static id RTObjectForKey(id object, NSString *key) {
     }
 }
 
-static id RTSmoothBSAnimationSettings(double duration, double delay, double speed, id timing) {
+static id RTSmoothBSAnimationSettings(double duration, double delay, double speed,
+                                      double acceleration, id timing) {
     static Class factoryClass;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         factoryClass = NSClassFromString(@"BSAnimationSettings");
     });
     id settings = RTCreateAnimationSettings(factoryClass, duration, delay, speed,
-                                            RTCurrentAcceleration(), timing);
+                                            acceleration, timing);
     RTApply120FrameRate(settings);
     return settings;
 }
@@ -132,8 +114,9 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
                 completion:(void (^)(BOOL))completion {
     RTAnimationDepth++;
     @try {
-        NSTimeInterval value = RTUIKitDuration(duration, options);
-        NSTimeInterval wait = RTUIKitDelay(delay, duration, options);
+        RTAnimationTiming timing = RTUIKitTiming(duration, delay, options);
+        NSTimeInterval value = timing.duration;
+        NSTimeInterval wait = timing.delay;
         %orig(value, wait, options, animations, completion);
     } @finally { RTAnimationDepth--; }
 }
@@ -141,24 +124,27 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
     usingSpringWithDamping:(CGFloat)damping initialSpringVelocity:(CGFloat)velocity
                    options:(UIViewAnimationOptions)options animations:(void (^)(void))animations
                 completion:(void (^)(BOOL))completion {
-    if (RTAnimationDepth || !RTAnimationHooksActive()) {
-        %orig(duration, delay, damping, velocity, options, animations, completion);
-        return;
-    }
     RTAnimationDepth++;
     BOOL wasBypassingNestedDuration = RTBypassingNestedDuration;
-    void (^forwardedAnimations)(void) = animations;
-    if (animations) {
-        forwardedAnimations = ^{
-            BOOL bypass = RTBypassingNestedDuration;
-            RTBypassingNestedDuration = wasBypassingNestedDuration;
-            @try { animations(); }
-            @finally { RTBypassingNestedDuration = bypass; }
-        };
-    }
     @try {
+        RTAnimationTiming timing = RTUIKitTiming(duration, delay, options);
+        if (timing.duration == duration && timing.delay == delay) {
+            // Native timing still owns a nesting scope. In particular, a short
+            // or long parent must not turn inherited children into top-level calls.
+            %orig(duration, delay, damping, velocity, options, animations, completion);
+            return;
+        }
+        void (^forwardedAnimations)(void) = animations;
+        if (animations) {
+            forwardedAnimations = ^{
+                BOOL bypass = RTBypassingNestedDuration;
+                RTBypassingNestedDuration = wasBypassingNestedDuration;
+                @try { animations(); }
+                @finally { RTBypassingNestedDuration = bypass; }
+            };
+        }
         RTBypassingNestedDuration = YES;
-        %orig(RTDuration(duration), RTDelay(delay, duration), damping, velocity,
+        %orig(timing.duration, timing.delay, damping, velocity,
               options, forwardedAnimations, completion);
     } @finally {
         RTBypassingNestedDuration = wasBypassingNestedDuration;
@@ -233,8 +219,9 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
                                  options:(UIViewAnimationOptions)options
                               animations:(void (^)(void))animations
                               completion:(void (^)(UIViewAnimatingPosition))completion {
-    NSTimeInterval value = RTPropertyDuration(duration);
-    NSTimeInterval wait = RTPropertyDelay(delay, duration);
+    RTAnimationTiming timing = RTResolvedTiming(duration, delay, RTPropertyAnimationDepth == 0);
+    NSTimeInterval value = timing.duration;
+    NSTimeInterval wait = timing.delay;
     unsigned wasPropertyAnimationDepth = RTPropertyAnimationDepth;
     void (^forwardedAnimations)(void) = animations;
     if (animations) {
@@ -268,7 +255,8 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
     BOOL previous = RTUnlockTransition;
     if (kind.integerValue == RTUnlockSettings) RTUnlockTransition = YES;
     @try {
-        if (RTAnimationHooksActive()) {
+        double acceleration = RTActiveAnimationAcceleration();
+        if (acceleration > 0.0) {
             double duration = RTNumberForKey(self, @"duration");
             double speed = RTNumberForKey(self, @"speed");
             if (!isfinite(duration) || duration <= 0.0) {
@@ -276,7 +264,7 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
                 speed = 1.0;
             }
             id settings = RTSmoothBSAnimationSettings(duration, RTNumberForKey(self, @"delay"), speed,
-                                                      RTObjectForKey(original, @"timingFunction"));
+                                                      acceleration, RTObjectForKey(original, @"timingFunction"));
             if (settings) return settings;
         }
     } @finally { RTUnlockTransition = previous; }

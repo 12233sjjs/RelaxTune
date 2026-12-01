@@ -1,3 +1,12 @@
+# 0.5.5 — transition timing ownership and hot-path work (2026-12-01)
+
+- Resolve duration and delay together from one local activation/Reduce Motion/acceleration decision, with one speed calculation. Do not cache accessibility, lock state or preferences across calls. Keep all timing bounds, curves, spring parameters and stored levels.
+- Make nested public springs with OverrideInheritedDuration own their timing even when the native spring implementation does not re-enter the hooked regular UIView selector. Preserve ordinary inherited nesting and the internal-forwarding bypass; test both direct and delegating native implementations.
+- Add an old-source probe for commit 5009d01: expect a controlled timing-mismatch result from the direct native spring fixture, while the current implementation must pass. Run actual Logos-generated Objective-C fixtures; source assertions alone are insufficient.
+- Treat main level 0 as native passthrough, preserving the original SBF export object and skipping extra conversion. This deliberately tightens zero-level semantics; it is not claimed identical to the old source-speed normalization/object identity for every private original implementation. Do not rewrite user preferences.
+- Reuse the current acceleration decision in the SBF factory. Leave the high-refresh provider, injection filter, network/manual kernel modules, folder exceptions, independent wake/unlock defaults and default-OFF desktop fade experiment untouched.
+- No iPhone device installation, frame-time trace, hitch measurement or visual A/B has been performed. Reduced fixture query counts and corrected code-level timing are not proof that the reported device stutter is fixed. CI/package completion must be checked in the corresponding Actions run and delivery manifest; no main merge, tag or GitHub Release is implied.
+
 # 0.5.4 — optional experimental home-screen fade policy (2026-11-30)
 
 - Add a separate `ReduceHomeScreenFade` preference, OFF by default. Only attempt to suppress the native home-screen fade for recognized SpringBoard App-icon zoom animators; this is a Boolean policy, not a calibrated opacity percentage.

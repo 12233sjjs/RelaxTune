@@ -28,7 +28,7 @@ expected["UITimingCurveProvider"] = PREFIX + "UITimingCurveProvider"
 assert aliases == expected
 assert "#define BSAnimationSettings " not in header  # also a selector, NOT a type alias
 assert '#error "Force-include tests/animation_fixture_namespace.h' in fixture
-assert fixture.index("testFixtureClasses();") < fixture.index("RTInstallAnimationHooks(YES);")
+assert fixture.index("testFixtureClasses();") < fixture.index("RTInstallAnimationHooks(!appProcess);")
 
 compiler = shutil.which("clang") or shutil.which("cc")
 assert compiler, "A C preprocessor (clang or cc) is required"

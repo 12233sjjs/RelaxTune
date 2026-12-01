@@ -1,6 +1,6 @@
 Package: com.12233sjjs.relaxtune
 Name: cc优化系统
-Version: 0.5.4
+Version: 0.5.5
 Architecture: iphoneos-arm64
 Description: Independent animation controls, connection waiting and optional TCP_NODELAY for Relaxin; ProMotion120 1.0.14-1 refresh-policy integration.
 Maintainer: 12233sjjs

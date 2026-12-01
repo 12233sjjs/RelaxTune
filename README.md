@@ -1,8 +1,17 @@
 # cc优化系统
 
 为 iPhone 13 Pro / iOS 16.6.1 / Relaxin v0.5.6 制作的实验性插件。
-提供历史标准 rootless 和 RootHide 构建。**当前 0.5.4 桌面淡化实验构建仅提供 RootHide / iphoneos-arm64e 包**，
+提供历史标准 rootless 和 RootHide 构建。**当前 0.5.5 转场优化实验构建仅提供 RootHide / iphoneos-arm64e 包**，
 因为用户提供的 ProMotion120 模块是 arm64e RootHide 二进制；不把它冒充标准 rootless 模块。
+
+## 0.5.5：桌面 / App 转场计时与热路径优化
+
+- 嵌套 public spring 明确覆盖继承时长时，在自身 Hook 中完成时长与 delay 缩放，不再依赖 UIKit 原实现转发到另一被 Hook 的入口。保留普通嵌套继承语义，并在内部转发时防止二次缩放。
+- 同一次 UIKit / running PropertyAnimator 调用使用局部 timing pair，一次解析启用状态、Reduce Motion 与倍率，一次计算速度；不跨动画缓存状态。SpringBoard 导出也向工厂传入本次已读取的倍率。
+- 主动画等级 0 现在直接沿用系统原生路径和 SBF 导出对象，不额外重建设置。这是明确的零档 passthrough 语义收敛，不宣称与旧版所有源 speed 归一化和对象身份完全等价；不改用户保存值。
+- 保留倍率公式、0.12–1.0 秒范围、曲线 / spring 参数、文件夹例外、唤醒 / 解锁默认值、桌面淡化实验开关及高刷 / 网络 / 手动内核模块。
+- 验证包含不转发与转发两种 spring 原实现、旧版定点复现、101 档位数学、同调用配对快照与查询计数。构建和原生夹具的实际状态以对应 Actions / 交付记录为准。
+- **未获得 iPhone 真机帧时间、录屏 A/B 或安装结果，不能保证解决用户设备的轻微卡顿。** 不把代码级重复查询减少宣传成已测得的掉帧改善。
 
 ## 0.5.4：减少桌面淡化（默认关闭的实验功能）
 
@@ -147,7 +156,7 @@ AVPlayer、AudioQueue、音频单元图连接、系统音效、DRM/卸载渲染�
 
 本分支实验包从对应 Actions 构建产物或交付链接下载；历史 Releases 不包含本轮修改。不要同时安装两种格式。
 
-- 本 0.5.4 分支仅交付 Relaxin / RootHide：文件名含 `iphoneos-arm64e`，按包管理器支持情况安装。
+- 本 0.5.5 分支仅交付 Relaxin / RootHide：文件名含 `iphoneos-arm64e`，按包管理器支持情况安装。
 - 旧版本的标准 rootless 包不代表此集成版也支持；当前导入模块只有 arm64e RootHide 格式。
   这里的包架构名称不能用来判断手机 CPU 架构。
 - 依赖 PreferenceLoader 和兼容的插件注入环境。
