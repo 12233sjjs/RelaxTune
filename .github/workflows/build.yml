@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204]
   workflow_dispatch:
 
 permissions:
@@ -102,6 +102,8 @@ jobs:
           assert result.returncode == 42, f'Expected old timing mismatch 42; got {result.returncode}'
           print('PASS: old source reproduces the independent spring timing mismatch; current source passes')
           PY
+      - name: Test completion-stage handoff with native Logos fixtures
+        run: sh tests/run_completion_handoff_native.sh
       - name: Test experimental desktop fade hooks against Objective-C fixtures
         run: |
           perl "$THEOS/bin/logos.pl" -c generator=internal src/VisualDimming.x > work/VisualDimming-test.m

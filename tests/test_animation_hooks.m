@@ -23,6 +23,57 @@ static BOOL changeFactorOnQuery;
 static id lastNativeSettings;
 static CGPoint lastP1, lastP2;
 static CGFloat lastDamping, lastVelocity, lastDampingRatio;
+
+// Deterministic delayed delivery: retain a native callback, return to the caller,
+// then explicitly deliver it later on this thread (including inside a new scope).
+// No wall-clock sleeps or production callback scheduling are involved.
+static BOOL deferFixtureCompletions;
+static BOOL fixtureFinished = YES;
+static UIViewAnimatingPosition fixturePosition = UIViewAnimatingPositionEnd;
+static NSMutableArray *deferredFixtureCompletions;
+static NSUInteger nativeUIKitCompletions, nativePropertyCompletions;
+static BOOL lastUIKitCompletionWasNil, lastPropertyCompletionWasNil;
+static void (^afterUIKitCompletion)(void);
+static void (^afterPropertyCompletion)(void);
+static void (^wakeFixtureAnimations)(void);
+static double nativeRunningPropertyDuration;
+
+static void fixtureCompleteUIKit(void (^completion)(BOOL)) {
+    lastUIKitCompletionWasNil = completion == nil;
+    if (!completion) return;
+    BOOL finished = fixtureFinished;
+    void (^tail)(void) = afterUIKitCompletion;
+    void (^delivery)(void) = ^{
+        nativeUIKitCompletions++;
+        completion(finished);
+        if (tail) tail();
+    };
+    if (deferFixtureCompletions) {
+        if (!deferredFixtureCompletions) deferredFixtureCompletions = [NSMutableArray array];
+        [deferredFixtureCompletions addObject:[delivery copy]];
+    } else delivery();
+}
+static void fixtureCompleteProperty(void (^completion)(UIViewAnimatingPosition)) {
+    lastPropertyCompletionWasNil = completion == nil;
+    if (!completion) return;
+    UIViewAnimatingPosition position = fixturePosition;
+    void (^tail)(void) = afterPropertyCompletion;
+    void (^delivery)(void) = ^{
+        nativePropertyCompletions++;
+        completion(position);
+        if (tail) tail();
+    };
+    if (deferFixtureCompletions) {
+        if (!deferredFixtureCompletions) deferredFixtureCompletions = [NSMutableArray array];
+        [deferredFixtureCompletions addObject:[delivery copy]];
+    } else delivery();
+}
+static void deliverOneFixtureCompletion(void) {
+    assert(deferredFixtureCompletions.count == 1);
+    void (^delivery)(void) = deferredFixtureCompletions.firstObject;
+    [deferredFixtureCompletions removeObjectAtIndex:0];
+    delivery();
+}
 BOOL UIAccessibilityIsReduceMotionEnabled(void) {
     reduceMotionQueries++;
     if (changeFactorOnQuery) {
@@ -56,7 +107,7 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) {
                 animations:(void (^)(void))a completion:(void (^)(BOOL))c {
     [durations addObject:@(d)]; lastDelay = delay; lastOptions = o;
     if (a) a();
-    if (c) c(YES);
+    if (c) fixtureCompleteUIKit(c); else lastUIKitCompletionWasNil = YES;
 }
 + (void)animateWithDuration:(double)d delay:(double)delay usingSpringWithDamping:(CGFloat)damping
      initialSpringVelocity:(CGFloat)v options:(UIViewAnimationOptions)o
@@ -68,7 +119,7 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) {
         // UIView entry. Do not let a fixture-only delegation hide lost scaling.
         [durations addObject:@(d)]; lastDelay = delay; lastOptions = o;
         if (a) a();
-        if (c) c(YES);
+        if (c) fixtureCompleteUIKit(c); else lastUIKitCompletionWasNil = YES;
         return;
     }
     [self animateWithDuration:d delay:delay options:o animations:a completion:c];
@@ -78,7 +129,7 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) {
     originalSpring = YES;
     [durations addObject:@0.5];
     if (a) a();
-    if (c) c(YES);
+    if (c) fixtureCompleteUIKit(c); else lastUIKitCompletionWasNil = YES;
 }
 @end
 @implementation UIViewPropertyAnimator
@@ -101,8 +152,9 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) {
                                         animations:(void (^)(void))a completion:(void (^)(UIViewAnimatingPosition))c {
     lastDelay = delay; lastOptions = o;
     UIViewPropertyAnimator *animator = [[self alloc] initWithDuration:d curve:(o >> 16) & 3 animations:a];
+    nativeRunningPropertyDuration = animator.duration;
     if (executeRunningAnimations && a) a();
-    if (c) c(UIViewAnimatingPositionEnd);
+    if (c) fixtureCompleteProperty(c); else lastPropertyCompletionWasNil = YES;
     return animator;
 }
 @end
@@ -240,6 +292,7 @@ static void folderFixtureAnimation(void) {
 }
 - (void)_startWakeAnimationsForWaking:(BOOL)wake animationSettings:(id)settings {
     [UIView animateWithDuration:0.5 animations:^{}];
+    if (wakeFixtureAnimations) wakeFixtureAnimations();
 }
 @end
 
@@ -690,6 +743,347 @@ static void testSpringScope(void) {
     }
 }
 
+// Completion-stage tests deliberately use 1.5 (2.35x), not the default level.
+typedef NS_ENUM(NSUInteger, RTHandoffParent) {
+    RTHandoffRegular, RTHandoffSimple, RTHandoffSpringForward,
+    RTHandoffSpringDirect, RTHandoffProperty, RTHandoffParentCount
+};
+static void resetHandoffFixture(void) {
+    assert(deferredFixtureCompletions.count == 0);
+    deferFixtureCompletions = NO;
+    fixtureFinished = YES; fixturePosition = UIViewAnimatingPositionEnd;
+    afterUIKitCompletion = nil; afterPropertyCompletion = nil;
+    atomic_store(&RTEnabled, true); atomic_store(&RTAnimations, true);
+    atomic_store(&RTAnimationExcluded, false); atomic_store(&RTAnimationFactor, 1.5);
+    reducedMotion = NO;
+}
+static NSUInteger nativeCompletionCount(void) {
+    return nativeUIKitCompletions + nativePropertyCompletions;
+}
+static void startHandoffParent(RTHandoffParent kind, double duration,
+        void (^animations)(void), void (^completion)(NSInteger)) {
+    void (^uikit)(BOOL) = nil;
+    void (^property)(UIViewAnimatingPosition) = nil;
+    if (completion) {
+        uikit = ^(BOOL done) { completion(done); };
+        property = ^(UIViewAnimatingPosition position) { completion(position); };
+    }
+    BOOL wasDirect = directSpringTiming;
+    @try {
+        switch (kind) {
+            case RTHandoffRegular:
+                [UIView animateWithDuration:duration delay:0.2 options:UIViewAnimationOptionCurveLinear
+                    animations:animations completion:uikit]; break;
+            case RTHandoffSimple:
+                [UIView animateWithDuration:duration animations:animations completion:uikit]; break;
+            case RTHandoffSpringForward:
+            case RTHandoffSpringDirect:
+                directSpringTiming = kind == RTHandoffSpringDirect;
+                [UIView animateWithDuration:duration delay:0.2 usingSpringWithDamping:0.4
+                    initialSpringVelocity:1 options:UIViewAnimationOptionCurveLinear
+                    animations:animations completion:uikit]; break;
+            case RTHandoffProperty:
+                [UIViewPropertyAnimator runningPropertyAnimatorWithDuration:duration delay:0.2
+                    options:UIViewAnimationOptionCurveLinear animations:animations completion:property]; break;
+            default: assert(!"invalid handoff parent");
+        }
+    } @finally { directSpringTiming = wasDirect; }
+}
+// Check both directions across the UIKit/property boundary, not just same-API chains.
+static void expectIndependentHandoffChildren(double speed) {
+    [UIView animateWithDuration:0.3 delay:0.1 options:UIViewAnimationOptionCurveLinear
+        animations:^{} completion:nil];
+    near(durations.lastObject.doubleValue, 0.3 / speed); near(lastDelay, 0.1 / speed);
+    assert(lastOptions == UIViewAnimationOptionCurveLinear);
+    [UIView animateWithDuration:0.3 animations:^{}];
+    near(durations.lastObject.doubleValue, 0.3 / speed);
+    UIViewPropertyAnimator *a = [[UIViewPropertyAnimator alloc] initWithDuration:0.3
+        curve:UIViewAnimationCurveLinear animations:^{}];
+    near(a.duration, 0.3 / speed);
+    a = [UIViewPropertyAnimator runningPropertyAnimatorWithDuration:0.3 delay:0.1
+        options:UIViewAnimationOptionCurveLinear animations:^{} completion:nil];
+    near(a.duration, 0.3 / speed); near(lastDelay, 0.1 / speed);
+    BOOL wasDirect = directSpringTiming;
+    @try {
+        for (unsigned direct = 0; direct < 2; direct++) {
+            directSpringTiming = direct;
+            [UIView animateWithDuration:0.3 delay:0.1 usingSpringWithDamping:0.4 initialSpringVelocity:1
+                options:UIViewAnimationOptionCurveLinear animations:^{} completion:nil];
+            near(durations.lastObject.doubleValue, 0.3 / speed); near(lastDelay, 0.1 / speed);
+            near(lastDamping, 0.4); near(lastVelocity, 1);
+        }
+    } @finally { directSpringTiming = wasDirect; }
+}
+static void testHandoffMatrix(void) {
+    for (NSUInteger kind = 0; kind < RTHandoffParentCount; kind++) {
+        for (NSNumber *duration in @[@0.5, @0.0, @0.05, @0.119999, @0.12, @1.0, @1.000001, @5.0]) {
+            for (unsigned delayed = 0; delayed < 2; delayed++) {
+                for (unsigned value = 0; value < 3; value++) {
+                    resetHandoffFixture();
+                    fixtureFinished = value != 0; fixturePosition = (UIViewAnimatingPosition)value;
+                    NSInteger expected = kind == RTHandoffProperty ? (NSInteger)fixturePosition : fixtureFinished;
+                    deferFixtureCompletions = delayed;
+                    __block BOOL returned = NO;
+                    __block unsigned calls = 0, animationCalls = 0;
+                    NSUInteger before = nativeCompletionCount();
+                    startHandoffParent((RTHandoffParent)kind, duration.doubleValue, ^{
+                        animationCalls++;
+                        double speed = duration.doubleValue >= 0.12 && duration.doubleValue <= 1.0 ? 2.35 : 1.0;
+                        double nativeDuration = kind == RTHandoffProperty ? nativeRunningPropertyDuration : durations.lastObject.doubleValue;
+                        near(nativeDuration, duration.doubleValue / speed);
+                        near(lastDelay, (kind == RTHandoffSimple ? 0.0 : 0.2) / speed);
+                        assert(lastOptions == (kind == RTHandoffSimple ? 0 : UIViewAnimationOptionCurveLinear));
+                    }, ^(NSInteger actual) {
+                        assert(animationCalls == 1);
+                        assert(returned == (BOOL)delayed);
+                        assert(actual == expected); calls++;
+                        expectIndependentHandoffChildren(2.35);
+                    });
+                    returned = YES;
+                    if (delayed) {
+                        assert(calls == 0 && nativeCompletionCount() == before);
+                        // The fake native call captured its arguments at registration.
+                        fixtureFinished = !fixtureFinished;
+                        fixturePosition = UIViewAnimatingPositionEnd;
+                        deferFixtureCompletions = NO;
+                        deliverOneFixtureCompletion();
+                    }
+                    assert(calls == 1 && nativeCompletionCount() == before + 1);
+                    assert(deferredFixtureCompletions.count == 0);
+                }
+            }
+        }
+        resetHandoffFixture();
+        NSUInteger before = nativeCompletionCount();
+        startHandoffParent((RTHandoffParent)kind, 0.5, nil, nil);
+        assert(nativeCompletionCount() == before && deferredFixtureCompletions.count == 0);
+        assert(kind == RTHandoffProperty ? lastPropertyCompletionWasNil : lastUIKitCompletionWasNil);
+        deferFixtureCompletions = YES;
+        startHandoffParent((RTHandoffParent)kind, 0.5, nil, nil);
+        assert(nativeCompletionCount() == before && deferredFixtureCompletions.count == 0);
+    }
+    resetHandoffFixture();
+}
+
+static void testHandoffGates(void) {
+    for (NSUInteger kind = 0; kind < RTHandoffParentCount; kind++) {
+        for (unsigned gate = 0; gate < 5; gate++) {
+            for (unsigned delayed = 0; delayed < 2; delayed++) {
+                resetHandoffFixture();
+                atomic_store(&RTEnabled, gate != 0);
+                atomic_store(&RTAnimations, gate != 1);
+                atomic_store(&RTAnimationFactor, gate == 2 ? 0 : 1.5);
+                atomic_store(&RTAnimationExcluded, gate == 3); reducedMotion = gate == 4;
+                deferFixtureCompletions = delayed;
+                __block unsigned calls = 0;
+                startHandoffParent((RTHandoffParent)kind, 0.5, ^{}, ^(NSInteger value) {
+                    assert(value == (kind == RTHandoffProperty ? UIViewAnimatingPositionEnd : YES));
+                    calls++;
+                    expectIndependentHandoffChildren(1.0);
+                    // No activation/acceleration snapshot may be cached by the wrapper.
+                    atomic_store(&RTEnabled, true); atomic_store(&RTAnimations, true);
+                    atomic_store(&RTAnimationExcluded, false); atomic_store(&RTAnimationFactor, 1.5);
+                    reducedMotion = NO;
+                    expectIndependentHandoffChildren(2.35);
+                });
+                if (delayed) {
+                    assert(calls == 0); deferFixtureCompletions = NO;
+                    deliverOneFixtureCompletion();
+                }
+                assert(calls == 1);
+            }
+        }
+    }
+    resetHandoffFixture();
+}
+static void testHandoffInheritance(void) {
+    for (NSNumber *kind in @[@(RTHandoffRegular), @(RTHandoffSimple),
+                            @(RTHandoffSpringForward), @(RTHandoffSpringDirect)]) {
+        resetHandoffFixture();
+        startHandoffParent((RTHandoffParent)kind.unsignedIntegerValue, 0.5, ^{
+            [UIView animateWithDuration:0.3 delay:0.1 options:0 animations:^{} completion:nil];
+            near(durations.lastObject.doubleValue, 0.3); near(lastDelay, 0.1);
+            startHandoffParent(RTHandoffRegular, 0.5, nil, ^(NSInteger value) {
+                assert(value == YES); expectIndependentHandoffChildren(2.35);
+            });
+            // Completion isolation must restore the *outer* animations scope.
+            [UIView animateWithDuration:0.3 delay:0.1 options:0 animations:^{} completion:nil];
+            near(durations.lastObject.doubleValue, 0.3); near(lastDelay, 0.1);
+            [UIView animateWithDuration:0.3 delay:0.1 options:UIViewAnimationOptionOverrideInheritedDuration
+                animations:^{} completion:nil];
+            near(durations.lastObject.doubleValue, 0.3 / 2.35); near(lastDelay, 0.1 / 2.35);
+        }, nil);
+    }
+}
+// Deliver an old callback while a DIFFERENT live scope is active. This detects
+// registration-time snapshots as well as restore-to-zero and lost bypass bugs.
+static void testHandoffDeferredContexts(void) {
+    for (NSUInteger kind = 0; kind < RTHandoffParentCount; kind++) {
+        for (unsigned scope = 0; scope < 3; scope++) {
+            for (unsigned raises = 0; raises < 2; raises++) {
+                resetHandoffFixture();
+                fixtureFinished = NO; fixturePosition = UIViewAnimatingPositionCurrent;
+                NSException *failure = [NSException exceptionWithName:@"handoff deferred"
+                    reason:@"expected completion exception" userInfo:nil];
+                __block unsigned calls = 0;
+                deferFixtureCompletions = YES;
+                startHandoffParent((RTHandoffParent)kind, 0.5, nil, ^(NSInteger value) {
+                    assert(value == (kind == RTHandoffProperty ? UIViewAnimatingPositionCurrent : NO));
+                    calls++; expectIndependentHandoffChildren(2.35);
+                    if (raises) [failure raise];
+                });
+                assert(calls == 0 && deferredFixtureCompletions.count == 1);
+                deferFixtureCompletions = NO;
+                void (^deliverInScope)(void) = ^{
+                    BOOL caught = NO;
+                    @try { deliverOneFixtureCompletion(); }
+                    @catch (NSException *exception) { assert(exception == failure); caught = YES; }
+                    assert(caught == (BOOL)raises && calls == 1);
+                    assert(deferredFixtureCompletions.count == 0);
+                    UIViewAnimationOptions options = scope == 2 ? UIViewAnimationOptionOverrideInheritedDuration : 0;
+                    [UIView animateWithDuration:0.3 delay:0.1 options:options animations:^{} completion:nil];
+                    double uiSpeed = scope == 1 ? 2.35 : 1.0;
+                    near(durations.lastObject.doubleValue, 0.3 / uiSpeed); near(lastDelay, 0.1 / uiSpeed);
+                    UIViewPropertyAnimator *a = [[UIViewPropertyAnimator alloc] initWithDuration:0.3
+                        curve:UIViewAnimationCurveLinear animations:^{}];
+                    near(a.duration, scope == 1 ? 0.3 : 0.3 / 2.35);
+                };
+                if (scope == 0) {
+                    startHandoffParent(RTHandoffRegular, 0.5, deliverInScope, nil);
+                } else if (scope == 1) {
+                    afterPropertyCompletion = deliverInScope;
+                    startHandoffParent(RTHandoffProperty, 0.5, nil, ^(NSInteger value) { (void)value; });
+                } else {
+                    afterUIKitCompletion = deliverInScope;
+                    startHandoffParent(RTHandoffSpringDirect, 0.5, nil, ^(NSInteger value) { (void)value; });
+                }
+                afterUIKitCompletion = nil; afterPropertyCompletion = nil;
+                assert(calls == 1);
+                expectIndependentHandoffChildren(2.35);
+            }
+        }
+    }
+}
+static void testHandoffExceptions(void) {
+    for (NSUInteger kind = 0; kind < RTHandoffParentCount; kind++) {
+        resetHandoffFixture();
+        NSException *failure = [NSException exceptionWithName:@"handoff synchronous"
+            reason:@"must propagate unchanged" userInfo:nil];
+        __block unsigned calls = 0;
+        NSUInteger before = nativeCompletionCount();
+        BOOL caught = NO;
+        @try {
+            startHandoffParent((RTHandoffParent)kind, 0.5, nil, ^(NSInteger value) {
+                assert(value == (kind == RTHandoffProperty ? UIViewAnimatingPositionEnd : YES));
+                calls++; expectIndependentHandoffChildren(2.35); [failure raise];
+            });
+        } @catch (NSException *exception) { assert(exception == failure); caught = YES; }
+        assert(caught && calls == 1 && nativeCompletionCount() == before + 1);
+        expectIndependentHandoffChildren(2.35);
+        caught = NO; before = nativeCompletionCount();
+        @try {
+            startHandoffParent((RTHandoffParent)kind, 0.5, ^{ [failure raise]; }, nil);
+        } @catch (NSException *exception) { assert(exception == failure); caught = YES; }
+        assert(caught && nativeCompletionCount() == before);
+        expectIndependentHandoffChildren(2.35);
+    }
+}
+static void testHandoffDeferredLifetimeAndPolicy(void) {
+    for (NSUInteger kind = 0; kind < RTHandoffParentCount; kind++) {
+        resetHandoffFixture();
+        __weak NSObject *weakToken;
+        __block unsigned calls = 0;
+        deferFixtureCompletions = YES;
+        @autoreleasepool {
+            NSObject *token = [NSObject new];
+            weakToken = token;
+            startHandoffParent((RTHandoffParent)kind, 0.5, nil, ^(NSInteger value) {
+                assert(value == (kind == RTHandoffProperty ? UIViewAnimatingPositionEnd : YES));
+                assert(token == weakToken); calls++;
+                // Configuration changed AFTER registration must be read at delivery.
+                expectIndependentHandoffChildren(3.7);
+                atomic_store(&RTAnimations, false);
+                expectIndependentHandoffChildren(1.0);
+            });
+        }
+        assert(weakToken != nil && calls == 0 && deferredFixtureCompletions.count == 1);
+        atomic_store(&RTAnimationFactor, 3.0);
+        deferFixtureCompletions = NO;
+        @autoreleasepool { deliverOneFixtureCompletion(); }
+        assert(calls == 1 && deferredFixtureCompletions.count == 0);
+        assert(weakToken == nil); // native retention must not outlive delivery
+    }
+    resetHandoffFixture();
+}
+static void testHandoffProtectedContexts(void) {
+    resetHandoffFixture();
+    SBFolderIconZoomAnimator *folder = [SBFolderIconZoomAnimator new];
+    for (NSUInteger kind = 0; kind < RTHandoffParentCount; kind++) {
+        [folder _performAnimationToFraction:1 withCentralAnimationSettings:lockAnimation()
+            delay:0 alreadyAnimating:NO sharedCompletion:^{
+                startHandoffParent((RTHandoffParent)kind, 0.5, nil, ^(NSInteger value) {
+                    assert(value == (kind == RTHandoffProperty ? UIViewAnimatingPositionEnd : YES));
+                    expectIndependentHandoffChildren(1.0);
+                });
+            }];
+        wakeFixtureAnimations = ^{
+            startHandoffParent((RTHandoffParent)kind, 0.5, nil, ^(NSInteger value) {
+                assert(value == (kind == RTHandoffProperty ? UIViewAnimatingPositionEnd : YES));
+                expectIndependentHandoffChildren(1.0);
+            });
+        };
+        [[SBScreenWakeAnimationController new] _startWakeAnimationsForWaking:YES animationSettings:nil];
+        wakeFixtureAnimations = nil;
+        expectIndependentHandoffChildren(2.35);
+    }
+    BOOL wasVisible = lockScreenVisible;
+    lockScreenVisible = YES;
+    atomic_store(&RTUnlockAnimations, true); atomic_store(&RTUnlockAcceleration, 2);
+    [[SBCoverSheetSlidingViewController new] _finishTransitionToPresented:NO animated:YES
+        withCompletion:^(BOOL done) { assert(done); expectIndependentHandoffChildren(2.8); }];
+    atomic_store(&RTUnlockAnimations, false); atomic_store(&RTUnlockAcceleration, 0);
+    lockScreenVisible = wasVisible;
+    expectIndependentHandoffChildren(2.35);
+}
+static void testCompletionHandoff(BOOL springboard) {
+    BOOL wasDirect = directSpringTiming, wasRunning = executeRunningAnimations;
+    executeRunningAnimations = YES;
+    testHandoffMatrix(); testHandoffGates(); testHandoffInheritance();
+    testHandoffDeferredContexts(); testHandoffExceptions();
+    testHandoffDeferredLifetimeAndPolicy();
+    if (springboard) testHandoffProtectedContexts();
+    resetHandoffFixture(); atomic_store(&RTAnimationFactor, 1);
+    directSpringTiming = wasDirect; executeRunningAnimations = wasRunning;
+    puts("PASS: completion handoff; level 1.5 = 2.35x timing, native args/nil/exceptions, deferred execution scopes, inheritance and gates");
+}
+static int probeCompletionHandoff(void) {
+    resetHandoffFixture();
+    __block unsigned calls = 0;
+    __block NSInteger actualValue = -1;
+    __block double parentDuration = NAN, parentDelay = NAN;
+    __block double actualDuration = NAN, actualDelay = NAN;
+    startHandoffParent(RTHandoffRegular, 0.5, ^{
+        parentDuration = durations.lastObject.doubleValue; parentDelay = lastDelay;
+    }, ^(NSInteger value) {
+        actualValue = value; calls++;
+        [UIView animateWithDuration:0.3 delay:0.1 options:0 animations:^{} completion:nil];
+        actualDuration = durations.lastObject.doubleValue; actualDelay = lastDelay;
+    });
+    BOOL valid = calls == 1 && actualValue == YES &&
+        fabs(parentDuration - 0.5 / 2.35) < 1e-9 && fabs(parentDelay - 0.2 / 2.35) < 1e-9;
+    BOOL pass = valid && fabs(actualDuration - 0.3 / 2.35) < 1e-9 &&
+        fabs(actualDelay - 0.1 / 2.35) < 1e-9;
+    // Only the exact ae4a67e failure signature is a controlled reproduction.
+    // Missing callbacks, different timing, signals and crashes are NOT exit 42.
+    BOOL knownMismatch = valid && fabs(actualDuration - 0.3) < 1e-9 &&
+        fabs(actualDelay - 0.1) < 1e-9;
+    printf("completion-handoff timing: calls=%u value=%ld duration=%.12f delay=%.12f expected=%.12f/%.12f %s\n",
+        calls, (long)actualValue, actualDuration, actualDelay, 0.3 / 2.35, 0.1 / 2.35,
+        pass ? "PASS" : knownMismatch ? "REPRODUCED_MISMATCH" : "UNEXPECTED_FAILURE");
+    return pass ? 0 : knownMismatch ? 42 : 43;
+}
+
+
 static int probeDirectSpring(void) {
     [UIView animateWithDuration:0.5 delay:0 options:0 animations:^{
         [UIView animateWithDuration:0.3 delay:0.1 usingSpringWithDamping:0.4
@@ -708,6 +1102,7 @@ int main(int argc, const char *argv[]) {
     @autoreleasepool {
         useWakeFallback = argc > 1 && strcmp(argv[1], "--wake-fallback") == 0;
         BOOL probe = argc > 1 && strcmp(argv[1], "--probe-spring-direct") == 0;
+        BOOL completionProbe = argc > 1 && strcmp(argv[1], "--probe-completion-handoff") == 0;
         BOOL appProcess = argc > 1 && strcmp(argv[1], "--app-process") == 0;
         directSpringTiming = probe || appProcess || (argc > 1 && strcmp(argv[1], "--spring-direct") == 0);
         durations = [NSMutableArray array];
@@ -716,13 +1111,16 @@ int main(int argc, const char *argv[]) {
         testFixtureClasses();
         RTInstallAnimationHooks(!appProcess);
         if (probe) return probeDirectSpring();
+        if (completionProbe) return probeCompletionHandoff();
         if (appProcess) {
             testUIKit(); testPropertyAnimator(); testPhaseTiming(); testSpringScope();
+            testCompletionHandoff(NO);
             puts("PASS: app-process public animation timing, direct springs and scope recovery");
             return 0;
         }
         testUIKit(); testPropertyAnimator(); testSpringBoard();
         testAccelerationDirection(); testPhaseTiming(); testTimingSnapshot(); testSpringScope(); testFolderAnimations(); testLockAnimations();
+        testCompletionHandoff(YES);
         for (unsigned reason = 0; reason < 4; reason++) {
             atomic_store(&RTEnabled, reason != 0);
             atomic_store(&RTAnimations, reason != 1);

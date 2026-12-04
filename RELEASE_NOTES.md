@@ -1,3 +1,11 @@
+# 0.5.7 — independent completion-stage handoff (2026-12-04)
+
+- Give completion-launched animation stages their own UIKit/property timing ownership, even when the original implementation finishes synchronously. Prevent a finished parent depth or spring forwarding bypass from suppressing the next stage's existing acceleration.
+- Snapshot thread-local timing state when the completion actually executes, clear only the UIKit/property timing depths and forwarding bypass for user continuation code, then restore the invocation context in `@finally`. Preserve callback arguments, nil, exception propagation and synchronous/asynchronous delivery; add no dispatch, waiting, duration clamp or completion rescheduling.
+- Preserve animations-block inheritance, acceleration formula, 0.12–1.0 second eligibility, curves, spring parameters, folder/wake/unlock policy, all preference keys/defaults/stored values, desktop fade and exact ProMotion120 1.0.15-1 provider.
+- Add real Logos-generated Objective-C regression fixtures for chained stages and an ae4a67e old-source negative probe. Actual execution/build results belong to the corresponding Actions run and delivery manifest; a fixture is not a private SpringBoard renderer or an iPhone performance test.
+- This is a scoped timing-consistency optimization requested after user feedback, not a confirmed diagnosis of all observed stutter. No target-device installation, panel-Hz/FPS, frame-time, power, thermal, PAC/AMFI or long-term stability acceptance has been performed.
+
 # 0.5.6 — ProMotion120 1.0.15-1 update (2026-12-04)
 
 - Replace the embedded RootHide/arm64e ProMotion120 1.0.14-1 provider with the exact user-supplied 1.0.15-1 binary, without patching its code or signature. DEB SHA-256: `aeae08028cc92ff437cfd40079bd006e88a47e24b617831215ca2da086f8dfed`; provider SHA-256: `6bbf167b03ff3f89643475bb44449ac03b5a8a6498dba852cf7aa04914d1be07`.

@@ -1,8 +1,15 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin v0.5.6 制作的实验性插件。
-提供历史标准 rootless 和 RootHide 构建。**当前 0.5.6 高刷模块更新构建仅提供 RootHide / iphoneos-arm64e 包**，
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin v0.5.7 制作的实验性插件。
+提供历史标准 rootless 和 RootHide 构建。**当前 0.5.7 动画衔接优化构建仅提供 RootHide / iphoneos-arm64e 包**，
 因为用户提供的 ProMotion120 模块是 arm64e RootHide 二进制；不把它冒充标准 rootless 模块。
+
+## 0.5.7：动画完成后的阶段衔接一致性
+
+- 修正同步 completion 里继续下一段动画时，下一段可能误继承前段计时深度或 spring 转发旁路，导致同一等级出现快慢不一致的问题。普通 UIView、public spring 和 running PropertyAnimator 统一隔离完成阶段。
+- 完成回调真正执行时才保存/临时清空计时作用域，回调结束或抛异常后恢复；不增加等待、异步调度、插帧或修改 completion 参数。不改变 animations block 内的正常嵌套继承。
+- 倍率公式、0.12–1.0 秒范围、曲线、弹簧参数、文件夹与唤醒/解锁策略均保留。**不改已有偏好，不重置你保存的 1.5 等级或其他有效数值，高刷仍是原样 1.0.15-1。**
+- 详见 [动画衔接优化说明](docs/ANIMATION-HANDOFF.md)。原生夹具、旧源负对照和最终 RootHide 构建是否通过，以对应 Actions / 交付记录为准。此项是限定范围的代码优化，**不代表已确认或消除设备上全部卡顿**。
 
 ## 0.5.6：高刷模块更新至 ProMotion120 1.0.15-1
 
@@ -163,7 +170,7 @@ AVPlayer、AudioQueue、音频单元图连接、系统音效、DRM/卸载渲染�
 
 本分支实验包从对应 Actions 构建产物或交付链接下载；历史 Releases 不包含本轮修改。不要同时安装两种格式。
 
-- 本 0.5.6 分支仅交付 Relaxin / RootHide：文件名含 `iphoneos-arm64e`，按包管理器支持情况安装。
+- 本 0.5.7 分支仅交付 Relaxin / RootHide：文件名含 `iphoneos-arm64e`，按包管理器支持情况安装。
 - 旧版本的标准 rootless 包不代表此集成版也支持；当前导入模块只有 arm64e RootHide 格式。
   这里的包架构名称不能用来判断手机 CPU 架构。
 - 依赖 PreferenceLoader 和兼容的插件注入环境。

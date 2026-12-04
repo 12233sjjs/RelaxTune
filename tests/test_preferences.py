@@ -80,7 +80,12 @@ if len(sys.argv) == 1:
     tweak_source = (root / "src/Animation.x").read_text(encoding="utf-8")
     # The existing 0.5 implementation preserves the caller's curve/options.
     assert "RTSmoothOptions" not in tweak_source
-    assert "%orig(value, wait, options, animations, completion);" in tweak_source
+    assert "%orig(value, wait, options, animations, RTIndependentUIKitCompletion(completion));" in tweak_source
+    # Completion continues with the original arguments/options in a new timing
+    # scope; it is not an inherited animations block or a rescheduled callback.
+    assert "@try { completion(finished); }" in tweak_source
+    assert "@try { completion(position); }" in tweak_source
+    assert "@finally { RTRestoreCompletionStage(previous); }" in tweak_source
     lifecycle_source = (root / "src/Tweak.x").read_text(encoding="utf-8")
     # Every packaged app entry uses bundle eligibility, never external blacklists.
     settings_source = (root / "src/Settings.m").read_text(encoding="utf-8")

@@ -15,6 +15,51 @@ static char RTFolderSettingsKey;
 static Class RTFolderSettingsClass;
 typedef NS_ENUM(NSInteger, RTLockSettingsKind) { RTWakeSettings = 1, RTUnlockSettings };
 
+// A completion starts a new stage, even when UIKit finishes synchronously.
+// Save state at invocation (not registration), so deferred callbacks cannot
+// resurrect a stale forwarding scope. Leave folder/wake/unlock policy intact.
+typedef struct {
+    unsigned animationDepth;
+    unsigned propertyDepth;
+    BOOL bypassingNestedDuration;
+} RTCompletionTimingState;
+
+static RTCompletionTimingState RTBeginCompletionStage(void) {
+    RTCompletionTimingState previous = {
+        RTAnimationDepth, RTPropertyAnimationDepth, RTBypassingNestedDuration
+    };
+    RTAnimationDepth = 0;
+    RTPropertyAnimationDepth = 0;
+    RTBypassingNestedDuration = NO;
+    return previous;
+}
+
+static void RTRestoreCompletionStage(RTCompletionTimingState previous) {
+    RTAnimationDepth = previous.animationDepth;
+    RTPropertyAnimationDepth = previous.propertyDepth;
+    RTBypassingNestedDuration = previous.bypassingNestedDuration;
+}
+
+typedef void (^RTUIKitCompletion)(BOOL);
+static RTUIKitCompletion RTIndependentUIKitCompletion(RTUIKitCompletion completion) {
+    if (!completion) return nil;
+    return ^(BOOL finished) {
+        RTCompletionTimingState previous = RTBeginCompletionStage();
+        @try { completion(finished); }
+        @finally { RTRestoreCompletionStage(previous); }
+    };
+}
+
+typedef void (^RTPropertyCompletion)(UIViewAnimatingPosition);
+static RTPropertyCompletion RTIndependentPropertyCompletion(RTPropertyCompletion completion) {
+    if (!completion) return nil;
+    return ^(UIViewAnimatingPosition position) {
+        RTCompletionTimingState previous = RTBeginCompletionStage();
+        @try { completion(position); }
+        @finally { RTRestoreCompletionStage(previous); }
+    };
+}
+
 static double RTCurrentAcceleration(void) {
     return atomic_load(RTUnlockTransition ? &RTUnlockAcceleration : &RTAnimationFactor);
 }
@@ -117,7 +162,7 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
         RTAnimationTiming timing = RTUIKitTiming(duration, delay, options);
         NSTimeInterval value = timing.duration;
         NSTimeInterval wait = timing.delay;
-        %orig(value, wait, options, animations, completion);
+        %orig(value, wait, options, animations, RTIndependentUIKitCompletion(completion));
     } @finally { RTAnimationDepth--; }
 }
 + (void)animateWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay
@@ -131,7 +176,8 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
         if (timing.duration == duration && timing.delay == delay) {
             // Native timing still owns a nesting scope. In particular, a short
             // or long parent must not turn inherited children into top-level calls.
-            %orig(duration, delay, damping, velocity, options, animations, completion);
+            %orig(duration, delay, damping, velocity, options, animations,
+                  RTIndependentUIKitCompletion(completion));
             return;
         }
         void (^forwardedAnimations)(void) = animations;
@@ -145,7 +191,7 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
         }
         RTBypassingNestedDuration = YES;
         %orig(timing.duration, timing.delay, damping, velocity,
-              options, forwardedAnimations, completion);
+              options, forwardedAnimations, RTIndependentUIKitCompletion(completion));
     } @finally {
         RTBypassingNestedDuration = wasBypassingNestedDuration;
         RTAnimationDepth--;
@@ -233,7 +279,10 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
         };
     }
     RTPropertyAnimationDepth++;
-    @try { return %orig(value, wait, options, forwardedAnimations, completion); }
+    @try {
+        return %orig(value, wait, options, forwardedAnimations,
+                     RTIndependentPropertyCompletion(completion));
+    }
     @finally { RTPropertyAnimationDepth--; }
 }
 %end
