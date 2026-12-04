@@ -2,7 +2,7 @@
 #import <dlfcn.h>
 #import "Settings.h"
 
-// ProMotion120 1.0.14-1 is the unmodified, user-supplied RootHide module.
+// ProMotion120 1.0.15-1 is the unmodified, user-supplied RootHide module.
 // Its Filter targets a deliberately nonmatching bundle, avoiding ordinary
 // auto-injection (not a security boundary against an external loader). Explicit
 // loading here makes the existing master/HighRefresh preferences control hook

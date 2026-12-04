@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204]
   workflow_dispatch:
 
 permissions:

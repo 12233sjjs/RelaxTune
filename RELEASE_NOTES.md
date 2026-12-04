@@ -1,3 +1,11 @@
+# 0.5.6 — ProMotion120 1.0.15-1 update (2026-12-04)
+
+- Replace the embedded RootHide/arm64e ProMotion120 1.0.14-1 provider with the exact user-supplied 1.0.15-1 binary, without patching its code or signature. DEB SHA-256: `aeae08028cc92ff437cfd40079bd006e88a47e24b617831215ca2da086f8dfed`; provider SHA-256: `6bbf167b03ff3f89643475bb44449ac03b5a8a6498dba852cf7aa04914d1be07`.
+- Preserve the 0.5.5 animation/transition fixes and all other feature implementations, preferences and defaults. Preserve the main injection scope and deliberately nonmatching helper Filter.
+- Continue loading only when both `Enabled` and `HighRefresh` are true at process startup. Restart SpringBoard and reopen target apps after changing either switch; no live unhook/dlclose is attempted.
+- This is a Theos source rebuild with an unmodified third-party provider, not a byte reproduction of the historical 0.5.1 binary-patched DEB in `dist/`. Old `dist/` audits do not cover this new build. See `docs/PROMOTION120-1.0.15.md` and the corresponding Actions run/delivery manifest for actual validation.
+- No device install, PAC/AMFI trust-chain validation, panel-Hz/FPS, battery/thermal or game-pacing measurement has been performed. Do not infer runtime or performance guarantees from static checks or mock fixtures. RootHide only; not standard rootless.
+
 # 0.5.5 — transition timing ownership and hot-path work (2026-12-01)
 
 - Resolve duration and delay together from one local activation/Reduce Motion/acceleration decision, with one speed calculation. Do not cache accessibility, lock state or preferences across calls. Keep all timing bounds, curves, spring parameters and stored levels.

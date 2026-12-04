@@ -10,7 +10,7 @@ if len(sys.argv) > 1:
     assert len(providers) == 1, f'Expected one embedded provider, got {providers}'
     libdir = providers[0].parent
     payload = providers[0].parents[3]
-    assert hashlib.sha256(providers[0].read_bytes()).hexdigest() == 'ed0d0d483735bf0157cc848f5704a3925f2206c40a5ecea4f9b70b96611dddeb'
+    assert hashlib.sha256(providers[0].read_bytes()).hexdigest() == '6bbf167b03ff3f89643475bb44449ac03b5a8a6498dba852cf7aa04914d1be07'
     assert plistlib.loads((libdir / 'RelaxTuneProMotion120.plist').read_bytes()) == {'Filter': {'Bundles': ['com.12233sjjs.relaxtune.manual-loader-only']}}
     assert set(plistlib.loads((libdir / 'RelaxTune.plist').read_bytes())['Filter']['Bundles']) == {'com.apple.UIKit', 'com.apple.springboard', 'com.apple.UserNotificationsUIServer', 'com.apple.springboard.SpringBoardOutofCallUI'}
     packaged = plistlib.loads((payload / 'Library/PreferenceBundles/RelaxTunePrefs.bundle/Root.plist').read_bytes())
@@ -21,7 +21,7 @@ def plist(path):
     return plistlib.loads((root / path).read_bytes())
 base = 'layout/Library/MobileSubstrate/DynamicLibraries/'
 provider = (root / base / 'RelaxTuneProMotion120.dylib').read_bytes()
-assert hashlib.sha256(provider).hexdigest() == 'ed0d0d483735bf0157cc848f5704a3925f2206c40a5ecea4f9b70b96611dddeb'
+assert hashlib.sha256(provider).hexdigest() == '6bbf167b03ff3f89643475bb44449ac03b5a8a6498dba852cf7aa04914d1be07'
 assert struct.unpack_from('<III', provider) == (0xfeedfacf, 0x100000c, 0x80000002)
 assert b'@loader_path/.jbroot/usr/lib/libsubstrate.dylib' in provider
 assert plist(base + 'RelaxTuneProMotion120.plist') == {'Filter': {'Bundles': ['com.12233sjjs.relaxtune.manual-loader-only']}}
@@ -48,7 +48,7 @@ settings = {i.get('key'): i for i in items if i.get('key')}
 for key in ['Enabled', 'HighRefresh']:
     assert settings[key]['default'] is True
 assert '重启生效' in settings['HighRefresh']['label']
-assert 'Version: 0.5.5\n' in (root / 'control').read_text()
+assert 'Version: 0.5.6\n' in (root / 'control').read_text()
 assert 'Conflicts: com.doimty.promotion,' in (root / 'control').read_text()
 assert 'THEOS_PACKAGE_SCHEME ?= roothide' in (root / 'Makefile').read_text()
 print('PASS: original provider, manual filter, startup switches, old helper removal, source metadata')
