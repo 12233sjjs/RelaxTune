@@ -216,7 +216,7 @@ def check_source():
     assert (ROOT / "src/Animation.x").is_file(), "Keep the retired source archived, not compiled"
     for source in sources:
         text = (ROOT / source).read_text()
-        assert "RTInstallAnimationHooks(" not in text
+        assert not re.search(r"\bRTInstallAnimationHooks\s*\(", text), source
         assert not re.search(r'#\s*(?:include|import)\s*[<\"][^>\"]*Animation\.(?:x|m|mm)[>\"]', text)
     tweak = (ROOT / "src/Tweak.x").read_text()
     assert "RTInstallVisualDimmingHooks(RTSpringBoard);" in tweak
