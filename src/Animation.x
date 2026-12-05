@@ -81,6 +81,30 @@ static BOOL RTAnimationHooksActive(void) {
     return RTActiveAnimationAcceleration() > 0.0;
 }
 
+// FakeClockUp 1.0.0 documents a Core Animation duration hook and restores
+// repeating animations to native timing. Here direct layer additions get a
+// narrower, non-mutating treatment: only common one-shot CA animations outside
+// UIKit/property timing scopes, and never SpringBoard-owned animation objects.
+static BOOL RTCoreAnimationSystemExcluded;
+static char RTCoreAnimationScaledKey;
+static double RTCoreAnimationAcceleration(CAAnimation *animation) {
+    if (!animation || RTCoreAnimationSystemExcluded || RTAnimationDepth ||
+        RTPropertyAnimationDepth || RTBypassingNestedDuration || RTUnlockTransition ||
+        RTWakeTransition || RTFolderAnimationDepth || !atomic_load(&RTEnabled) ||
+        !atomic_load(&RTAnimations) || atomic_load(&RTAnimationExcluded) ||
+        objc_getAssociatedObject(animation, &RTCoreAnimationScaledKey) ||
+        [animation isKindOfClass:[CASpringAnimation class]] ||
+        !([animation isKindOfClass:[CABasicAnimation class]] ||
+          [animation isKindOfClass:[CAKeyframeAnimation class]] ||
+          [animation isKindOfClass:[CATransition class]])) return 0.0;
+    // Read repetition metadata before the preference/accessibility path. A
+    // looping animation must retain its cadence (cursor blink, jiggle, etc.).
+    if (animation.repeatCount != 0.0 || animation.repeatDuration != 0.0 ||
+        !isfinite(animation.duration) || animation.duration < 0.12 ||
+        animation.duration > 1.0) return 0.0;
+    return RTActiveAnimationAcceleration();
+}
+
 static RTAnimationTiming RTResolvedTiming(NSTimeInterval duration, NSTimeInterval delay,
                                           BOOL ownsTiming) {
     RTAnimationTiming original = { duration, delay };
@@ -284,6 +308,34 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
                      RTIndependentPropertyCompletion(completion));
     }
     @finally { RTPropertyAnimationDepth--; }
+}
+%end
+%end
+
+%group RTCoreAnimationHooks
+%hook CALayer
+- (void)addAnimation:(CAAnimation *)animation forKey:(NSString *)key {
+    double acceleration = RTCoreAnimationAcceleration(animation);
+    if (acceleration <= 0.0) {
+        %orig(animation, key);
+        return;
+    }
+    CAAnimation *scaled = nil;
+    @try { scaled = [animation copy]; }
+    @catch (__unused NSException *exception) { scaled = nil; }
+    if (!scaled || scaled == animation) {
+        %orig(animation, key);
+        return;
+    }
+    double duration = animation.duration / RTAnimationSpeed(acceleration);
+    if (!isfinite(duration) || duration <= 0.0) {
+        %orig(animation, key);
+        return;
+    }
+    scaled.duration = duration;
+    objc_setAssociatedObject(scaled, &RTCoreAnimationScaledKey, @YES,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    %orig(scaled, key);
 }
 %end
 %end
@@ -531,8 +583,12 @@ static BOOL RTBoolArgument(NSMethodSignature *signature, NSUInteger index) {
 }
 
 void RTInstallAnimationHooks(BOOL springboard) {
+    NSString *bundleIdentifier = NSBundle.mainBundle.bundleIdentifier;
+    RTCoreAnimationSystemExcluded = springboard ||
+        [bundleIdentifier isEqualToString:@"com.apple.springboard.SpringBoardOutofCallUI"];
     %init(RTUIKitAnimations);
     %init(RTPropertyAnimations);
+    %init(RTCoreAnimationHooks);
     Class settingsClass = NSClassFromString(@"SBFAnimationSettings");
     if (springboard && RTMethodMatches(settingsClass, @"BSAnimationSettings", @encode(id), 2)) {
         %init(RTSBFNonSpring);

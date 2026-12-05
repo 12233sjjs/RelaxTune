@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205]
   workflow_dispatch:
 
 permissions:
@@ -86,6 +86,7 @@ jobs:
           ./work/test_animation_hooks --wake-fallback
           ./work/test_animation_hooks --spring-direct
           ./work/test_animation_hooks --app-process
+          ./work/test_animation_hooks --probe-core-animation
           ./work/test_animation_hooks --probe-spring-direct
       - name: Verify old source reproduces the independent spring mismatch
         run: |
@@ -101,6 +102,21 @@ jobs:
           result = subprocess.run(['./work/test_animation_baseline', '--probe-spring-direct'])
           assert result.returncode == 42, f'Expected old timing mismatch 42; got {result.returncode}'
           print('PASS: old source reproduces the independent spring timing mismatch; current source passes')
+          PY
+      - name: Verify old source lacks the direct Core Animation path
+        run: |
+          git fetch --no-tags --depth=1 origin fe0ab1cbe65d9771f5c50b5d9176a092d409b43d
+          git show fe0ab1cbe65d9771f5c50b5d9176a092d409b43d:src/Animation.x > work/Animation-core-baseline.x
+          perl "$THEOS/bin/logos.pl" -c generator=internal work/Animation-core-baseline.x > work/Animation-core-baseline.m
+          clang -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-function -fobjc-arc \
+            -include tests/animation_fixture_namespace.h \
+            -framework Foundation -framework QuartzCore -Itests/stubs -Isrc \
+            work/Animation-core-baseline.m tests/test_animation_hooks.m src/Settings.m -o work/test_animation_core_baseline
+          python3 - <<'PY'
+          import subprocess
+          result = subprocess.run(['./work/test_animation_core_baseline', '--probe-core-animation'])
+          assert result.returncode == 42, f'Expected old source to preserve native direct CA timing (42); got {result.returncode}'
+          print('PASS: 0.5.7 keeps native direct CA timing; current branch adds bounded acceleration')
           PY
       - name: Test completion-stage handoff with native Logos fixtures
         run: sh tests/run_completion_handoff_native.sh

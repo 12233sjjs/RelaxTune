@@ -48,7 +48,13 @@ settings = {i.get('key'): i for i in items if i.get('key')}
 for key in ['Enabled', 'HighRefresh']:
     assert settings[key]['default'] is True
 assert '重启生效' in settings['HighRefresh']['label']
-assert 'Version: 0.5.7\n' in (root / 'control').read_text()
+assert 'Version: 0.5.8\n' in (root / 'control').read_text()
+assert '%group RTCoreAnimationHooks' in animation
+assert 'RTCoreAnimationSystemExcluded' in animation
+assert 'com.apple.springboard.SpringBoardOutofCallUI' in animation
+assert 'animation.repeatCount != 0.0 || animation.repeatDuration != 0.0' in animation
+assert '[animation isKindOfClass:[CASpringAnimation class]]' in animation
+assert 'RTPropertyAnimationDepth' in animation and 'RTAnimationDepth' in animation
 assert 'Conflicts: com.doimty.promotion,' in (root / 'control').read_text()
 assert 'THEOS_PACKAGE_SCHEME ?= roothide' in (root / 'Makefile').read_text()
 print('PASS: original provider, manual filter, startup switches, old helper removal, source metadata')

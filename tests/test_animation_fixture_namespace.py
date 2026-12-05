@@ -69,7 +69,8 @@ with tempfile.TemporaryDirectory(prefix="rt-animation-namespace-") as directory:
         expanded = preprocess(path)
         for api in ("NSClassFromString", "objc_getClass"):
             names = set(re.findall(r"\b" + api + r'\(\s*@?"(\w+)"\s*\)', raw))
-            assert names and names <= classes, (api, names - classes)
+            platform_names = {"CALayer"}  # intentionally real QuartzCore hook target
+            assert names and names <= classes | platform_names, (api, names - classes - platform_names)
             wrapper = ("RTAnimationFixtureNSClassFromString" if api == "NSClassFromString"
                        else "RTAnimationFixtureObjCGetClass")
             for name in names:

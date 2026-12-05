@@ -1045,6 +1045,99 @@ static void testHandoffProtectedContexts(void) {
     lockScreenVisible = wasVisible;
     expectIndependentHandoffChildren(2.35);
 }
+static double RTLayerStoredDuration(CAAnimation *animation, NSString *key) {
+    CALayer *layer = [CALayer layer];
+    [layer addAnimation:animation forKey:key];
+    CAAnimation *stored = [layer animationForKey:key];
+    assert(stored != nil);
+    return stored.duration;
+}
+static void testCoreAnimationTiming(void) {
+    resetHandoffFixture(); atomic_store(&RTAnimationFactor, 1.0); // 1.9x
+    CABasicAnimation *basic = [CABasicAnimation animationWithKeyPath:@"opacity"];
+    basic.duration = 0.5;
+    near(RTLayerStoredDuration(basic, @"basic"), 0.5 / 1.9);
+    near(basic.duration, 0.5); // Caller-owned animation remains untouched.
+
+    CAKeyframeAnimation *keyframe = [CAKeyframeAnimation animationWithKeyPath:@"position"];
+    keyframe.duration = 0.4;
+    near(RTLayerStoredDuration(keyframe, @"keyframe"), 0.4 / 1.9);
+    CATransition *transition = [CATransition animation];
+    transition.duration = 0.3;
+    near(RTLayerStoredDuration(transition, @"transition"), 0.3 / 1.9);
+
+    CABasicAnimation *loop = [CABasicAnimation animationWithKeyPath:@"opacity"];
+    loop.duration = 0.5; loop.repeatCount = 2;
+    near(RTLayerStoredDuration(loop, @"loop-count"), 0.5);
+    loop = [CABasicAnimation animationWithKeyPath:@"opacity"];
+    loop.duration = 0.5; loop.repeatDuration = 2;
+    near(RTLayerStoredDuration(loop, @"loop-duration"), 0.5);
+
+    CAAnimationGroup *group = [CAAnimationGroup animation];
+    group.duration = 0.5;
+    near(RTLayerStoredDuration(group, @"group"), 0.5);
+    CASpringAnimation *spring = [CASpringAnimation animationWithKeyPath:@"position"];
+    spring.duration = 0.5;
+    near(RTLayerStoredDuration(spring, @"spring"), 0.5);
+    CABasicAnimation *edge = [CABasicAnimation animationWithKeyPath:@"opacity"];
+    edge.duration = 0.119999;
+    near(RTLayerStoredDuration(edge, @"short"), 0.119999);
+    edge = [CABasicAnimation animationWithKeyPath:@"opacity"];
+    edge.duration = 1.000001;
+    near(RTLayerStoredDuration(edge, @"long"), 1.000001);
+
+    __block double nested = NAN;
+    [UIView animateWithDuration:0.5 animations:^{
+        CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath:@"opacity"];
+        animation.duration = 0.5;
+        nested = RTLayerStoredDuration(animation, @"inside-uikit");
+    } completion:nil];
+    near(nested, 0.5);
+    BOOL wasExecuting = executeRunningAnimations;
+    executeRunningAnimations = YES;
+    [UIViewPropertyAnimator runningPropertyAnimatorWithDuration:0.5 delay:0 options:0
+        animations:^{
+            CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath:@"opacity"];
+            animation.duration = 0.5;
+            nested = RTLayerStoredDuration(animation, @"inside-property");
+        } completion:nil];
+    executeRunningAnimations = wasExecuting;
+    near(nested, 0.5);
+
+    atomic_store(&RTEnabled, false);
+    edge = [CABasicAnimation animationWithKeyPath:@"opacity"]; edge.duration = 0.5;
+    near(RTLayerStoredDuration(edge, @"disabled"), 0.5);
+    atomic_store(&RTEnabled, true); atomic_store(&RTAnimations, false);
+    edge = [CABasicAnimation animationWithKeyPath:@"opacity"]; edge.duration = 0.5;
+    near(RTLayerStoredDuration(edge, @"animation-off"), 0.5);
+    atomic_store(&RTAnimations, true); atomic_store(&RTAnimationExcluded, true);
+    edge = [CABasicAnimation animationWithKeyPath:@"opacity"]; edge.duration = 0.5;
+    near(RTLayerStoredDuration(edge, @"excluded"), 0.5);
+    atomic_store(&RTAnimationExcluded, false); reducedMotion = YES;
+    edge = [CABasicAnimation animationWithKeyPath:@"opacity"]; edge.duration = 0.5;
+    near(RTLayerStoredDuration(edge, @"reduce-motion"), 0.5);
+    reducedMotion = NO; atomic_store(&RTAnimationFactor, 0.0);
+    edge = [CABasicAnimation animationWithKeyPath:@"opacity"]; edge.duration = 0.5;
+    near(RTLayerStoredDuration(edge, @"zero"), 0.5);
+    resetHandoffFixture(); atomic_store(&RTAnimationFactor, 1.0);
+}
+static int probeCoreAnimationTiming(void) {
+    resetHandoffFixture(); atomic_store(&RTAnimationFactor, 1.0);
+    CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath:@"opacity"];
+    animation.duration = 0.5;
+    double actual = RTLayerStoredDuration(animation, @"probe-core-animation");
+    BOOL pass = fabs(actual - 0.5 / 1.9) < 1e-9;
+    BOOL knownBaseline = fabs(actual - 0.5) < 1e-9;
+    printf("direct Core Animation duration: %.9f expected %.9f %s\n", actual, 0.5 / 1.9,
+        pass ? "PASS" : knownBaseline ? "BASELINE_NATIVE" : "UNEXPECTED_FAILURE");
+    return pass ? 0 : knownBaseline ? 42 : 43;
+}
+static void testCoreAnimationSpringBoardBypass(void) {
+    resetHandoffFixture(); atomic_store(&RTAnimationFactor, 1.0);
+    CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath:@"opacity"];
+    animation.duration = 0.5;
+    near(RTLayerStoredDuration(animation, @"springboard-native"), 0.5);
+}
 static void testCompletionHandoff(BOOL springboard) {
     BOOL wasDirect = directSpringTiming, wasRunning = executeRunningAnimations;
     executeRunningAnimations = YES;
@@ -1103,7 +1196,9 @@ int main(int argc, const char *argv[]) {
         useWakeFallback = argc > 1 && strcmp(argv[1], "--wake-fallback") == 0;
         BOOL probe = argc > 1 && strcmp(argv[1], "--probe-spring-direct") == 0;
         BOOL completionProbe = argc > 1 && strcmp(argv[1], "--probe-completion-handoff") == 0;
-        BOOL appProcess = argc > 1 && strcmp(argv[1], "--app-process") == 0;
+        BOOL appProcess = argc > 1 && (strcmp(argv[1], "--app-process") == 0 ||
+                                          strcmp(argv[1], "--probe-core-animation") == 0);
+        BOOL coreProbe = argc > 1 && strcmp(argv[1], "--probe-core-animation") == 0;
         directSpringTiming = probe || appProcess || (argc > 1 && strcmp(argv[1], "--spring-direct") == 0);
         durations = [NSMutableArray array];
         atomic_store(&RTHighRefresh, false);
@@ -1111,14 +1206,17 @@ int main(int argc, const char *argv[]) {
         testFixtureClasses();
         RTInstallAnimationHooks(!appProcess);
         if (probe) return probeDirectSpring();
+        if (coreProbe) return probeCoreAnimationTiming();
         if (completionProbe) return probeCompletionHandoff();
         if (appProcess) {
             testUIKit(); testPropertyAnimator(); testPhaseTiming(); testSpringScope();
+            testCoreAnimationTiming();
             testCompletionHandoff(NO);
-            puts("PASS: app-process public animation timing, direct springs and scope recovery");
+            puts("PASS: app-process public/Core Animation timing, direct springs and scope recovery");
             return 0;
         }
         testUIKit(); testPropertyAnimator(); testSpringBoard();
+        testCoreAnimationSpringBoardBypass();
         testAccelerationDirection(); testPhaseTiming(); testTimingSnapshot(); testSpringScope(); testFolderAnimations(); testLockAnimations();
         testCompletionHandoff(YES);
         for (unsigned reason = 0; reason < 4; reason++) {

@@ -1,3 +1,12 @@
+# 0.5.8 — bounded direct Core Animation timing (2026-12-05)
+
+- Add a direct `CALayer -addAnimation:forKey:` timing path, informed by the user-supplied FakeClockUp 1.0.0 package: accelerate only one-shot `CABasicAnimation`, `CAKeyframeAnimation` and `CATransition` instances whose source duration is 0.12–1.0 seconds.
+- Add a copy and adjust its duration, leaving the caller-owned animation unchanged. Preserve repeat-count/repeat-duration animations, animation groups, spring animations, SpringBoard-owned animations, and layer additions made inside existing UIKit/property timing scopes.
+- Reuse existing master/animation switches, excluded-app policy, Reduce Motion gate and acceleration preference. Do not change timing formula, curves, spring parameters, folders, wake/unlock behavior, stored preferences, desktop fade or ProMotion120 provider.
+- Add native Logos Objective-C fixtures for class/range/repeat/gate/context behavior and a fixed 0.5.7 negative control. A fixture or successful package build is not an iPhone performance measurement.
+- The supplied package and its public Apache-2.0 upstream implementation are documented in `docs/ANIMATION-CORE-REFERENCE.md`; no third-party binary or source code is copied. See the corresponding CI and delivery record for actual results.
+- No target-device install, frame-time trace, visual A/B, power/thermal or long-term stability test has been performed; no claim that all reported stutter is solved.
+
 # 0.5.7 — independent completion-stage handoff (2026-12-04)
 
 - Give completion-launched animation stages their own UIKit/property timing ownership, even when the original implementation finishes synchronously. Prevent a finished parent depth or spring forwarding bypass from suppressing the next stage's existing acceleration.

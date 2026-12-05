@@ -1,8 +1,15 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin v0.5.7 制作的实验性插件。
-提供历史标准 rootless 和 RootHide 构建。**当前 0.5.7 动画衔接优化构建仅提供 RootHide / iphoneos-arm64e 包**，
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin v0.5.8 制作的实验性插件。
+提供历史标准 rootless 和 RootHide 构建。**当前 0.5.8 动画优化构建仅提供 RootHide / iphoneos-arm64e 包**，
 因为用户提供的 ProMotion120 模块是 arm64e RootHide 二进制；不把它冒充标准 rootless 模块。
+
+## 0.5.8：受限 Core Animation 动画优化
+
+- 参考用户提供的 FakeClockUp 1.0.0 对 Core Animation 时长与重复动画的处理方式，在 RelaxTune 增加直接 `CALayer -addAnimation:forKey:` 路径：仅处理单次、常见的 `CABasicAnimation`、`CAKeyframeAnimation` 和 `CATransition`，且原时长为 0.12–1.0 秒。
+- 使用副本调整时长，不修改调用方对象；重复动画、弹簧、动画组、SpringBoard、UIView / PropertyAnimator 已有计时作用域均走原生路径，避免循环节奏改变和常规动画双重加速。
+- 沿用总开关、动画单项开关、进程屏蔽名单、减弱动态效果检查及已有倍率；不改设置项、默认值、已保存偏好、高刷供体或其他模块。
+- 源码方法、包分析、夹具范围和验证边界见 [Core Animation 参考与实现边界](docs/ANIMATION-CORE-REFERENCE.md)。这是代码覆盖扩展，不是实机卡顿诊断或流畅度保证；设备表现仍待安装验证。
 
 ## 0.5.7：动画完成后的阶段衔接一致性
 
@@ -170,7 +177,7 @@ AVPlayer、AudioQueue、音频单元图连接、系统音效、DRM/卸载渲染�
 
 本分支实验包从对应 Actions 构建产物或交付链接下载；历史 Releases 不包含本轮修改。不要同时安装两种格式。
 
-- 本 0.5.7 分支仅交付 Relaxin / RootHide：文件名含 `iphoneos-arm64e`，按包管理器支持情况安装。
+- 本 0.5.8 分支仅交付 Relaxin / RootHide：文件名含 `iphoneos-arm64e`，按包管理器支持情况安装。
 - 旧版本的标准 rootless 包不代表此集成版也支持；当前导入模块只有 arm64e RootHide 格式。
   这里的包架构名称不能用来判断手机 CPU 架构。
 - 依赖 PreferenceLoader 和兼容的插件注入环境。
