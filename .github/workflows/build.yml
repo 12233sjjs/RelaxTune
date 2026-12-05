@@ -52,6 +52,7 @@ jobs:
           sh -n layout/Library/ccSystem/system_tweaks.sh
           python3 tests/test_kernel_script.py
           python3 tests/test_memtrim_runtime.py
+          python3 tests/test_memtrim_owner_normalizer.py
           clang -std=c11 -D_DARWIN_C_SOURCE -D_DEFAULT_SOURCE -Wall -Wextra -Werror -Iinstaller -fsyntax-only installer/MemTrimRuntime.c
 
   build:
@@ -134,6 +135,9 @@ jobs:
       - name: Build ${{ matrix.scheme }}
         run: |
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }} -j2
+      - name: Normalize all Debian archive owners to root
+        run: |
+          python3 tools/memtrim/normalize_package_owners.py packages/*.deb --report packages/OWNER-NORMALIZATION-${{ matrix.scheme }}.json
       - name: Inspect binaries and package
         run: |
           mkdir -p work/extracted
@@ -189,7 +193,7 @@ jobs:
             echo "FakeClockUp and preserved app-policy checks: NOT animation runtime/device safety proof"
             echo "Settings bridge: actual handler native fixtures, pinned old-source and mutation controls"
             echo "Settings fixtures: platform mocks, NOT real iOS Settings navigation or dyld trust proof"
-            echo "MemTrim0.1.2:15original payloads byte/mode preserved, standalone entry omitted, final numeric owners root0:0 (donor501:20)"
+            echo "Final DEB data+control archive: every entry root0:0/root:wheel after owner-only canonicalization; original baseline+donor owners were501:20"
             echo "MemTrim original scripts archived; active postinst uses permanent mobile-drop helper before runtime filesystem access; prerm original"
             echo "MemTrim runtime:28syscall mock cases plus mutation control; isolated lifecycle and native actual-handler fixtures, NOT device proof"
             echo "Device validation: NOT PERFORMED"

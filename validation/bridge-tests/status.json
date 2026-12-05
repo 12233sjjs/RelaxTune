@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "bridge_native_status": "PASS",
+  "ci_run_id": 47497858381,
+  "ci_commit": "5c9420be3d5e3d8563da18eef4857ff5280a517e",
+  "branch": "codex/relaxtune-memtrim-integration-20261205",
+  "artifact_name": "RelaxTune-MemTrim-bridge-tests",
+  "artifact_id": 15922708886,
+  "artifact_zip_sha256": "f37b70fff8fffaa283b47e165db8ba9a7d25398033cee533965cb54552fa421e",
+  "native_executed": true,
+  "native_passed": true,
+  "positive_cases": 19,
+  "positive_assertions": 696,
+  "baseline_source_sha256": "f106123b691981c34c24ecbe7a82727b9cab5cd7d23b7465b500742678539d74",
+  "baseline_sentinel": 86,
+  "mutation_controls": 26,
+  "mutations_compiled_and_killed": 26,
+  "device_tested": false,
+  "full_package_gate": "failed in same CI run: data tar root '.' owner was 501:20; no package passed",
+  "native_results_file_sha256": "dd72e1f56791409a9c989098a2cfcc95ed470c1211a4a4bbac7200b62e5845e8"
+}

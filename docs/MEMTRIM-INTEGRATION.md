@@ -12,7 +12,7 @@
 - `MemTrimPrefs.bundle` 原中文设置、Info.plist、资源；
 - `usr/libexec/memtrimd` 和 `Library/LaunchDaemons/com.crctdd.memtrim.daemon.plist`。
 
-原始 postinst/prerm 以原字节和 0755 模式归档于 `third_party/memtrim/original-files/`，活动 prerm 原样保留。供体 tar 的 payload 和 control 数字 UID/GID 均为 **501/20**，尽管 tar 用户/组名称写成 root/wheel；本包最终安装载荷和 control 规范为 **root 0/0**，避免把可注入程序交给 mobile 写入，不将该规范化谎称为原 UID 保留。原供体没有 LICENSE，不声称本项目许可证授予第三方二进制新的许可。
+原始 postinst/prerm 以原字节和 0755 模式归档于 `third_party/memtrim/original-files/`，活动 prerm 原样保留。所有权边界：固定的 0.5.12 基线包及 MemTrim 供体 data/control tar 条目均为数值 UID/GID **501/20**，名称写作 root/wheel。最终重建对 **完整 DEB 的 data.tar 与 control.tar 所有条目**（含目录 `.`、全部旧载荷、供体、helper、control 与维护脚本）统一规范为数值 root **0/0**、root/wheel。规范器只改 owner 字段；普通文件 bytes、模式、类型、路径/链接、mtime 与其余非 owner 元数据逐项核验，不能称原数值 owner 得到保留。13 项规范器测试和最终 DEB 实际 owner 门禁用于验证。本包的数字 root 归属避免把注入程序交给 mobile 写入。原供体没有 LICENSE，不声称本项目许可证授予第三方二进制新的许可。
 
 活动 postinst 有一处明确安全偏离：不再以 root 对 `/var/mobile/Library/MemTrim` 执行 mkdir/chown/chmod，而调用新增 `RelaxTuneMemTrimPrepare`。辅助程序先用 RootHide 解析固定路径，读取 mobile 身份，将 supplementary groups 设为单 mobile 组、setgid、setuid，并以两阶段 getgroups 接受空组或唯一 mobile 组，拒绝其他组；检查 real/effective UID/GID，要求恢复 root 必须以 EPERM 失败，再完整复验身份和组；**之后**才以 mobile 创建目录、拒绝最终符号链接、以 FD 检查 owner/group 并 fchmod 0700。没有 root 修复回退；已有 root-owned/异常目录会失败，不跟随链接修改目标。helper 在 bootout 旧服务前执行，失败不继续停止/启动服务。此为新增可审源码，不修改任何 MemTrim Mach-O。
 

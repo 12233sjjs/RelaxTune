@@ -1,0 +1,2006 @@
+{
+  "schema_version": 1,
+  "fixture": "MemTrim actual-source bridge",
+  "host_platform": "darwin",
+  "invocation": [
+    "/Library/Frameworks/Python.framework/Versions/3.12/bin/python3",
+    "tests/test_memtrim_bridge.py"
+  ],
+  "validation_only": false,
+  "portable_passed": true,
+  "native": true,
+  "native_attempted": true,
+  "native_executed": true,
+  "native_status": "passed",
+  "passed": true,
+  "commands": [
+    {
+      "label": "toolchain-clang",
+      "phase": "toolchain",
+      "argv": [
+        "/usr/bin/xcrun",
+        "--find",
+        "clang"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "toolchain-clang.stdout.txt",
+      "stderr": "toolchain-clang.stderr.txt"
+    },
+    {
+      "label": "toolchain-sdk",
+      "phase": "toolchain",
+      "argv": [
+        "/usr/bin/xcrun",
+        "--sdk",
+        "macosx",
+        "--show-sdk-path"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "toolchain-sdk.stdout.txt",
+      "stderr": "toolchain-sdk.stderr.txt"
+    },
+    {
+      "label": "compile-current",
+      "phase": "positive",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/MemTrimBridge.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/current"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-current.stdout.txt",
+      "stderr": "compile-current.stderr.txt"
+    },
+    {
+      "label": "run-current",
+      "phase": "positive",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/current",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "run-current.stdout.txt",
+      "stderr": "run-current.stderr.txt"
+    },
+    {
+      "label": "compile-wrong-subclass",
+      "phase": "positive",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "-DRT_MEMTRIM_WRONG_SUPER=1",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/MemTrimBridge.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/wrong-subclass"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-wrong-subclass.stdout.txt",
+      "stderr": "compile-wrong-subclass.stderr.txt"
+    },
+    {
+      "label": "run-wrong-subclass",
+      "phase": "positive",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/wrong-subclass",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "wrong-subclass"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "run-wrong-subclass.stdout.txt",
+      "stderr": "run-wrong-subclass.stderr.txt"
+    },
+    {
+      "label": "compile-baseline",
+      "phase": "baseline",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/baseline"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-baseline.stdout.txt",
+      "stderr": "compile-baseline.stderr.txt"
+    },
+    {
+      "label": "run-baseline",
+      "phase": "baseline",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/baseline",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--baseline-missing-handler"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 86,
+      "stdout": "run-baseline.stdout.txt",
+      "stderr": "run-baseline.stderr.txt"
+    },
+    {
+      "label": "compile-bypass-jbroot",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-bypass-jbroot.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/bypass-jbroot"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-bypass-jbroot.stdout.txt",
+      "stderr": "compile-bypass-jbroot.stderr.txt"
+    },
+    {
+      "label": "run-bypass-jbroot",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/bypass-jbroot",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-bypass-jbroot.stdout.txt",
+      "stderr": "run-bypass-jbroot.stderr.txt"
+    },
+    {
+      "label": "compile-wrong-bundle-name",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-wrong-bundle-name.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/wrong-bundle-name"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-wrong-bundle-name.stdout.txt",
+      "stderr": "compile-wrong-bundle-name.stderr.txt"
+    },
+    {
+      "label": "run-wrong-bundle-name",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/wrong-bundle-name",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-wrong-bundle-name.stdout.txt",
+      "stderr": "run-wrong-bundle-name.stderr.txt"
+    },
+    {
+      "label": "compile-wrong-principal-expectation",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-wrong-principal-expectation.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/wrong-principal-expectation"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-wrong-principal-expectation.stdout.txt",
+      "stderr": "compile-wrong-principal-expectation.stderr.txt"
+    },
+    {
+      "label": "run-wrong-principal-expectation",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/wrong-principal-expectation",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-wrong-principal-expectation.stdout.txt",
+      "stderr": "run-wrong-principal-expectation.stderr.txt"
+    },
+    {
+      "label": "compile-bypass-directory-guard",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-bypass-directory-guard.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/bypass-directory-guard"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-bypass-directory-guard.stdout.txt",
+      "stderr": "compile-bypass-directory-guard.stderr.txt"
+    },
+    {
+      "label": "run-bypass-directory-guard",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/bypass-directory-guard",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "missing-path"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-bypass-directory-guard.stdout.txt",
+      "stderr": "run-bypass-directory-guard.stderr.txt"
+    },
+    {
+      "label": "compile-accept-file-as-directory",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-accept-file-as-directory.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/accept-file-as-directory"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-accept-file-as-directory.stdout.txt",
+      "stderr": "compile-accept-file-as-directory.stderr.txt"
+    },
+    {
+      "label": "run-accept-file-as-directory",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/accept-file-as-directory",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "not-directory"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-accept-file-as-directory.stdout.txt",
+      "stderr": "run-accept-file-as-directory.stderr.txt"
+    },
+    {
+      "label": "compile-unrooted-file-check",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-unrooted-file-check.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/unrooted-file-check"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-unrooted-file-check.stdout.txt",
+      "stderr": "compile-unrooted-file-check.stderr.txt"
+    },
+    {
+      "label": "run-unrooted-file-check",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/unrooted-file-check",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-unrooted-file-check.stdout.txt",
+      "stderr": "run-unrooted-file-check.stderr.txt"
+    },
+    {
+      "label": "compile-unrooted-bundle-load",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-unrooted-bundle-load.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/unrooted-bundle-load"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-unrooted-bundle-load.stdout.txt",
+      "stderr": "compile-unrooted-bundle-load.stderr.txt"
+    },
+    {
+      "label": "run-unrooted-bundle-load",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/unrooted-bundle-load",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-unrooted-bundle-load.stdout.txt",
+      "stderr": "run-unrooted-bundle-load.stderr.txt"
+    },
+    {
+      "label": "compile-bypass-load-guard",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-bypass-load-guard.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/bypass-load-guard"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-bypass-load-guard.stdout.txt",
+      "stderr": "compile-bypass-load-guard.stderr.txt"
+    },
+    {
+      "label": "run-bypass-load-guard",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/bypass-load-guard",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "load-error"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-bypass-load-guard.stdout.txt",
+      "stderr": "run-bypass-load-guard.stderr.txt"
+    },
+    {
+      "label": "compile-reload-already-loaded",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-reload-already-loaded.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/reload-already-loaded"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-reload-already-loaded.stdout.txt",
+      "stderr": "compile-reload-already-loaded.stderr.txt"
+    },
+    {
+      "label": "run-reload-already-loaded",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/reload-already-loaded",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "already-loaded"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-reload-already-loaded.stdout.txt",
+      "stderr": "run-reload-already-loaded.stderr.txt"
+    },
+    {
+      "label": "compile-bypass-principal-name",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-bypass-principal-name.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/bypass-principal-name"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-bypass-principal-name.stdout.txt",
+      "stderr": "compile-bypass-principal-name.stderr.txt"
+    },
+    {
+      "label": "run-bypass-principal-name",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/bypass-principal-name",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "wrong-name"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-bypass-principal-name.stdout.txt",
+      "stderr": "run-bypass-principal-name.stderr.txt"
+    },
+    {
+      "label": "compile-bypass-subclass",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "-DRT_MEMTRIM_WRONG_SUPER=1",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-bypass-subclass.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/bypass-subclass"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-bypass-subclass.stdout.txt",
+      "stderr": "compile-bypass-subclass.stderr.txt"
+    },
+    {
+      "label": "run-bypass-subclass",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/bypass-subclass",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "wrong-subclass"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-bypass-subclass.stdout.txt",
+      "stderr": "run-bypass-subclass.stderr.txt"
+    },
+    {
+      "label": "compile-old-pslist-principal-guard",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-old-pslist-principal-guard.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/old-pslist-principal-guard"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-old-pslist-principal-guard.stdout.txt",
+      "stderr": "compile-old-pslist-principal-guard.stderr.txt"
+    },
+    {
+      "label": "run-old-pslist-principal-guard",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/old-pslist-principal-guard",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-old-pslist-principal-guard.stdout.txt",
+      "stderr": "run-old-pslist-principal-guard.stderr.txt"
+    },
+    {
+      "label": "compile-omit-specifier-context",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-omit-specifier-context.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/omit-specifier-context"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-omit-specifier-context.stdout.txt",
+      "stderr": "compile-omit-specifier-context.stderr.txt"
+    },
+    {
+      "label": "run-omit-specifier-context",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/omit-specifier-context",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-omit-specifier-context.stdout.txt",
+      "stderr": "run-omit-specifier-context.stderr.txt"
+    },
+    {
+      "label": "compile-skip-nil-specifier",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-skip-nil-specifier.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/skip-nil-specifier"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-skip-nil-specifier.stdout.txt",
+      "stderr": "compile-skip-nil-specifier.stderr.txt"
+    },
+    {
+      "label": "run-skip-nil-specifier",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/skip-nil-specifier",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "nil-specifier"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-skip-nil-specifier.stdout.txt",
+      "stderr": "run-skip-nil-specifier.stderr.txt"
+    },
+    {
+      "label": "compile-invent-nil-specifier",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-invent-nil-specifier.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/invent-nil-specifier"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-invent-nil-specifier.stdout.txt",
+      "stderr": "compile-invent-nil-specifier.stderr.txt"
+    },
+    {
+      "label": "run-invent-nil-specifier",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/invent-nil-specifier",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "nil-specifier"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-invent-nil-specifier.stdout.txt",
+      "stderr": "run-invent-nil-specifier.stderr.txt"
+    },
+    {
+      "label": "compile-omit-parent-context",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-omit-parent-context.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/omit-parent-context"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-omit-parent-context.stdout.txt",
+      "stderr": "compile-omit-parent-context.stderr.txt"
+    },
+    {
+      "label": "run-omit-parent-context",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/omit-parent-context",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-omit-parent-context.stdout.txt",
+      "stderr": "run-omit-parent-context.stderr.txt"
+    },
+    {
+      "label": "compile-wrong-root-context",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-wrong-root-context.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/wrong-root-context"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-wrong-root-context.stdout.txt",
+      "stderr": "compile-wrong-root-context.stderr.txt"
+    },
+    {
+      "label": "run-wrong-root-context",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/wrong-root-context",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-wrong-root-context.stdout.txt",
+      "stderr": "run-wrong-root-context.stderr.txt"
+    },
+    {
+      "label": "compile-invent-nil-root-context",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-invent-nil-root-context.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/invent-nil-root-context"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-invent-nil-root-context.stdout.txt",
+      "stderr": "compile-invent-nil-root-context.stderr.txt"
+    },
+    {
+      "label": "run-invent-nil-root-context",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/invent-nil-root-context",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "nil-root-context"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-invent-nil-root-context.stdout.txt",
+      "stderr": "run-invent-nil-root-context.stderr.txt"
+    },
+    {
+      "label": "compile-skip-nil-root-context",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-skip-nil-root-context.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/skip-nil-root-context"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-skip-nil-root-context.stdout.txt",
+      "stderr": "compile-skip-nil-root-context.stderr.txt"
+    },
+    {
+      "label": "run-skip-nil-root-context",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/skip-nil-root-context",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "nil-root-context"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-skip-nil-root-context.stdout.txt",
+      "stderr": "run-skip-nil-root-context.stderr.txt"
+    },
+    {
+      "label": "compile-discard-nserror-details",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-discard-nserror-details.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/discard-nserror-details"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-discard-nserror-details.stdout.txt",
+      "stderr": "compile-discard-nserror-details.stderr.txt"
+    },
+    {
+      "label": "run-discard-nserror-details",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/discard-nserror-details",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "load-error"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-discard-nserror-details.stdout.txt",
+      "stderr": "run-discard-nserror-details.stderr.txt"
+    },
+    {
+      "label": "compile-nil-error-description",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-nil-error-description.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/nil-error-description"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-nil-error-description.stdout.txt",
+      "stderr": "compile-nil-error-description.stderr.txt"
+    },
+    {
+      "label": "run-nil-error-description",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/nil-error-description",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "load-error-no-description"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-nil-error-description.stdout.txt",
+      "stderr": "run-nil-error-description.stderr.txt"
+    },
+    {
+      "label": "compile-nil-path-null-message",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-nil-path-null-message.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/nil-path-null-message"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-nil-path-null-message.stdout.txt",
+      "stderr": "compile-nil-path-null-message.stderr.txt"
+    },
+    {
+      "label": "run-nil-path-null-message",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/nil-path-null-message",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "nil-path"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-nil-path-null-message.stdout.txt",
+      "stderr": "run-nil-path-null-message.stderr.txt"
+    },
+    {
+      "label": "compile-empty-path-diagnostic",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-empty-path-diagnostic.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/empty-path-diagnostic"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-empty-path-diagnostic.stdout.txt",
+      "stderr": "compile-empty-path-diagnostic.stderr.txt"
+    },
+    {
+      "label": "run-empty-path-diagnostic",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/empty-path-diagnostic",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "empty-path"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-empty-path-diagnostic.stdout.txt",
+      "stderr": "run-empty-path-diagnostic.stderr.txt"
+    },
+    {
+      "label": "compile-nonanimated-push",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-nonanimated-push.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/nonanimated-push"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-nonanimated-push.stdout.txt",
+      "stderr": "compile-nonanimated-push.stderr.txt"
+    },
+    {
+      "label": "run-nonanimated-push",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/nonanimated-push",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-nonanimated-push.stdout.txt",
+      "stderr": "run-nonanimated-push.stderr.txt"
+    },
+    {
+      "label": "compile-global-preference-write",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-global-preference-write.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/global-preference-write"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-global-preference-write.stdout.txt",
+      "stderr": "compile-global-preference-write.stderr.txt"
+    },
+    {
+      "label": "run-global-preference-write",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/global-preference-write",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-global-preference-write.stdout.txt",
+      "stderr": "run-global-preference-write.stderr.txt"
+    },
+    {
+      "label": "compile-global-notification",
+      "phase": "mutation",
+      "argv": [
+        "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+        "-isysroot",
+        "/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk",
+        "-fobjc-arc",
+        "-fblocks",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+        "-I",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs",
+        "-framework",
+        "Foundation",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/mutants/MemTrimBridge-global-notification.m",
+        "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m",
+        "-o",
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/global-notification"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 0,
+      "stdout": "compile-global-notification.stdout.txt",
+      "stderr": "compile-global-notification.stderr.txt"
+    },
+    {
+      "label": "run-global-notification",
+      "phase": "mutation",
+      "argv": [
+        "/Users/runner/work/RelaxTune/RelaxTune/work/memtrim-bridge-review/memtrim-native-6j2ch05a/global-notification",
+        "--plist",
+        "/Users/runner/work/RelaxTune/RelaxTune/prefs/Resources/Root.plist",
+        "--bundle-info",
+        "/Users/runner/work/RelaxTune/RelaxTune/layout/Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+        "--case",
+        "fresh"
+      ],
+      "cwd": "/Users/runner/work/RelaxTune/RelaxTune",
+      "returncode": 1,
+      "stdout": "run-global-notification.stdout.txt",
+      "stderr": "run-global-notification.stderr.txt"
+    }
+  ],
+  "positive_results": [
+    {
+      "name": "current",
+      "cases": 18,
+      "checks": 658,
+      "compile_command": "compile-current",
+      "run_command": "run-current"
+    },
+    {
+      "name": "wrong-subclass",
+      "cases": 1,
+      "checks": 38,
+      "compile_command": "compile-wrong-subclass",
+      "run_command": "run-wrong-subclass"
+    }
+  ],
+  "baseline_result": {
+    "reproduced": true,
+    "sentinel": 86,
+    "category_linked": false,
+    "source_sha256": "f106123b691981c34c24ecbe7a82727b9cab5cd7d23b7465b500742678539d74",
+    "compile_command": "compile-baseline",
+    "run_command": "run-baseline"
+  },
+  "mutation_results": [
+    {
+      "name": "bypass-jbroot",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=root-resolution",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-bypass-jbroot",
+      "run_command": "run-bypass-jbroot"
+    },
+    {
+      "name": "wrong-bundle-name",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=root-resolution",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-wrong-bundle-name",
+      "run_command": "run-wrong-bundle-name"
+    },
+    {
+      "name": "wrong-principal-expectation",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=native-push",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-wrong-principal-expectation",
+      "run_command": "run-wrong-principal-expectation"
+    },
+    {
+      "name": "bypass-directory-guard",
+      "case": "missing-path",
+      "expected_assertion": "ASSERTION_FAILED case=missing-path check=bundle-check-count",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-bypass-directory-guard",
+      "run_command": "run-bypass-directory-guard"
+    },
+    {
+      "name": "accept-file-as-directory",
+      "case": "not-directory",
+      "expected_assertion": "ASSERTION_FAILED case=not-directory check=bundle-check-count",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-accept-file-as-directory",
+      "run_command": "run-accept-file-as-directory"
+    },
+    {
+      "name": "unrooted-file-check",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=rooted-file-path",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-unrooted-file-check",
+      "run_command": "run-unrooted-file-check"
+    },
+    {
+      "name": "unrooted-bundle-load",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=rooted-bundle-path",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-unrooted-bundle-load",
+      "run_command": "run-unrooted-bundle-load"
+    },
+    {
+      "name": "bypass-load-guard",
+      "case": "load-error",
+      "expected_assertion": "ASSERTION_FAILED case=load-error check=no-error-push",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-bypass-load-guard",
+      "run_command": "run-bypass-load-guard"
+    },
+    {
+      "name": "reload-already-loaded",
+      "case": "already-loaded",
+      "expected_assertion": "ASSERTION_FAILED case=already-loaded check=load-count",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-reload-already-loaded",
+      "run_command": "run-reload-already-loaded"
+    },
+    {
+      "name": "bypass-principal-name",
+      "case": "wrong-name",
+      "expected_assertion": "ASSERTION_FAILED case=wrong-name check=no-error-push",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-bypass-principal-name",
+      "run_command": "run-bypass-principal-name"
+    },
+    {
+      "name": "bypass-subclass",
+      "case": "wrong-subclass",
+      "expected_assertion": "ASSERTION_FAILED case=wrong-subclass check=no-error-push",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-bypass-subclass",
+      "run_command": "run-bypass-subclass"
+    },
+    {
+      "name": "old-pslist-principal-guard",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=native-push",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-old-pslist-principal-guard",
+      "run_command": "run-old-pslist-principal-guard"
+    },
+    {
+      "name": "omit-specifier-context",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=specifier-context",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-omit-specifier-context",
+      "run_command": "run-omit-specifier-context"
+    },
+    {
+      "name": "skip-nil-specifier",
+      "case": "nil-specifier",
+      "expected_assertion": "ASSERTION_FAILED case=nil-specifier check=specifier-context",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-skip-nil-specifier",
+      "run_command": "run-skip-nil-specifier"
+    },
+    {
+      "name": "invent-nil-specifier",
+      "case": "nil-specifier",
+      "expected_assertion": "ASSERTION_FAILED case=nil-specifier check=specifier-context",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-invent-nil-specifier",
+      "run_command": "run-invent-nil-specifier"
+    },
+    {
+      "name": "omit-parent-context",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=parent-context",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-omit-parent-context",
+      "run_command": "run-omit-parent-context"
+    },
+    {
+      "name": "wrong-root-context",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=root-context",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-wrong-root-context",
+      "run_command": "run-wrong-root-context"
+    },
+    {
+      "name": "invent-nil-root-context",
+      "case": "nil-root-context",
+      "expected_assertion": "ASSERTION_FAILED case=nil-root-context check=root-context",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-invent-nil-root-context",
+      "run_command": "run-invent-nil-root-context"
+    },
+    {
+      "name": "skip-nil-root-context",
+      "case": "nil-root-context",
+      "expected_assertion": "ASSERTION_FAILED case=nil-root-context check=root-context",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-skip-nil-root-context",
+      "run_command": "run-skip-nil-root-context"
+    },
+    {
+      "name": "discard-nserror-details",
+      "case": "load-error",
+      "expected_assertion": "ASSERTION_FAILED case=load-error check=error-domain",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-discard-nserror-details",
+      "run_command": "run-discard-nserror-details"
+    },
+    {
+      "name": "nil-error-description",
+      "case": "load-error-no-description",
+      "expected_assertion": "ASSERTION_FAILED case=load-error-no-description check=concrete-fallback",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-nil-error-description",
+      "run_command": "run-nil-error-description"
+    },
+    {
+      "name": "nil-path-null-message",
+      "case": "nil-path",
+      "expected_assertion": "ASSERTION_FAILED case=nil-path check=concrete-fallback",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-nil-path-null-message",
+      "run_command": "run-nil-path-null-message"
+    },
+    {
+      "name": "empty-path-diagnostic",
+      "case": "empty-path",
+      "expected_assertion": "ASSERTION_FAILED case=empty-path check=error-path",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-empty-path-diagnostic",
+      "run_command": "run-empty-path-diagnostic"
+    },
+    {
+      "name": "nonanimated-push",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=native-push",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-nonanimated-push",
+      "run_command": "run-nonanimated-push"
+    },
+    {
+      "name": "global-preference-write",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=no-preference-access-or-mutation",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-global-preference-write",
+      "run_command": "run-global-preference-write"
+    },
+    {
+      "name": "global-notification",
+      "case": "fresh",
+      "expected_assertion": "ASSERTION_FAILED case=fresh check=no-global-notification",
+      "killed": true,
+      "returncode": 1,
+      "compile_command": "compile-global-notification",
+      "run_command": "run-global-notification"
+    }
+  ],
+  "scope": "Native macOS Foundation with UIKit/Preferences mocks, NOT iOS navigation/dyld/device proof",
+  "baseline_commit": "02c13f9f3b192a9b8618d1b765f83f654ac76874",
+  "baseline_source_sha256": "f106123b691981c34c24ecbe7a82727b9cab5cd7d23b7465b500742678539d74",
+  "original_source_sha256": "f106123b691981c34c24ecbe7a82727b9cab5cd7d23b7465b500742678539d74",
+  "category_source_sha256": "bb2c85a9cb27240f0305a6e5d99e4a9dedec11834ac2d29a0285e31297fdb6cf",
+  "bundle_info_sha256": "4d22b51d329f0a851b562e4525f30b268a20c6bed78a4b1d7cc560c9eb1a6234",
+  "bundle_mapping": {
+    "CFBundleName": "MemTrimPrefs",
+    "CFBundleExecutable": "MemTrimPrefs",
+    "CFBundleIdentifier": "com.crctdd.memtrim",
+    "CFBundlePackageType": "BNDL",
+    "NSPrincipalClass": "MTPreferencesController"
+  },
+  "fixture_sha256": "81f594f998dab47b2ad796082a5168f20774b63eb3806d434c348c68819e9422",
+  "preferences_hierarchy": {
+    "PSViewController": "UIViewController",
+    "PSListController": "PSViewController",
+    "MTPreferencesController": "PSViewController",
+    "donor_is_pslist_subclass": false
+  },
+  "overlay_headers_sha256": {
+    "tests/memtrim_bridge_stubs/Preferences/PSViewController.h": "99a9cababb249a414f00a9b7034487ec4ff641516ae632f15a0bb7564798ce90",
+    "tests/memtrim_bridge_stubs/Preferences/PSListController.h": "ff54f4aaadb4a8e7bc394a4caac96681b57c3c9daf9cb7d2c23fb2de0da34b71"
+  },
+  "header_search_order": [
+    "/Users/runner/work/RelaxTune/RelaxTune/tests/memtrim_bridge_stubs",
+    "/Users/runner/work/RelaxTune/RelaxTune/tests/preferences_bridge_stubs"
+  ],
+  "fcu_infrastructure_sha256": "29816a84e2cc2f6530ae74378162d6fae64377600b285426846c27dade2f58df",
+  "positive_cases_planned": 19,
+  "baseline_controls_planned": 1,
+  "mutation_controls_planned": 26,
+  "compile_strategy": {
+    "positive_and_mutation": [
+      "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+      "MemTrimBridge.m (current/mutated)",
+      "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m"
+    ],
+    "baseline": [
+      "/Users/runner/work/RelaxTune/RelaxTune/prefs/RootController.m",
+      "/Users/runner/work/RelaxTune/RelaxTune/tests/test_memtrim_bridge.m"
+    ],
+    "baseline_excludes_category": true
+  },
+  "mutation_expectations": [
+    {
+      "name": "bypass-jbroot",
+      "case": "fresh",
+      "assertion": "root-resolution"
+    },
+    {
+      "name": "wrong-bundle-name",
+      "case": "fresh",
+      "assertion": "root-resolution"
+    },
+    {
+      "name": "wrong-principal-expectation",
+      "case": "fresh",
+      "assertion": "native-push"
+    },
+    {
+      "name": "bypass-directory-guard",
+      "case": "missing-path",
+      "assertion": "bundle-check-count"
+    },
+    {
+      "name": "accept-file-as-directory",
+      "case": "not-directory",
+      "assertion": "bundle-check-count"
+    },
+    {
+      "name": "unrooted-file-check",
+      "case": "fresh",
+      "assertion": "rooted-file-path"
+    },
+    {
+      "name": "unrooted-bundle-load",
+      "case": "fresh",
+      "assertion": "rooted-bundle-path"
+    },
+    {
+      "name": "bypass-load-guard",
+      "case": "load-error",
+      "assertion": "no-error-push"
+    },
+    {
+      "name": "reload-already-loaded",
+      "case": "already-loaded",
+      "assertion": "load-count"
+    },
+    {
+      "name": "bypass-principal-name",
+      "case": "wrong-name",
+      "assertion": "no-error-push"
+    },
+    {
+      "name": "bypass-subclass",
+      "case": "wrong-subclass",
+      "assertion": "no-error-push"
+    },
+    {
+      "name": "old-pslist-principal-guard",
+      "case": "fresh",
+      "assertion": "native-push"
+    },
+    {
+      "name": "omit-specifier-context",
+      "case": "fresh",
+      "assertion": "specifier-context"
+    },
+    {
+      "name": "skip-nil-specifier",
+      "case": "nil-specifier",
+      "assertion": "specifier-context"
+    },
+    {
+      "name": "invent-nil-specifier",
+      "case": "nil-specifier",
+      "assertion": "specifier-context"
+    },
+    {
+      "name": "omit-parent-context",
+      "case": "fresh",
+      "assertion": "parent-context"
+    },
+    {
+      "name": "wrong-root-context",
+      "case": "fresh",
+      "assertion": "root-context"
+    },
+    {
+      "name": "invent-nil-root-context",
+      "case": "nil-root-context",
+      "assertion": "root-context"
+    },
+    {
+      "name": "skip-nil-root-context",
+      "case": "nil-root-context",
+      "assertion": "root-context"
+    },
+    {
+      "name": "discard-nserror-details",
+      "case": "load-error",
+      "assertion": "error-domain"
+    },
+    {
+      "name": "nil-error-description",
+      "case": "load-error-no-description",
+      "assertion": "concrete-fallback"
+    },
+    {
+      "name": "nil-path-null-message",
+      "case": "nil-path",
+      "assertion": "concrete-fallback"
+    },
+    {
+      "name": "empty-path-diagnostic",
+      "case": "empty-path",
+      "assertion": "error-path"
+    },
+    {
+      "name": "nonanimated-push",
+      "case": "fresh",
+      "assertion": "native-push"
+    },
+    {
+      "name": "global-preference-write",
+      "case": "fresh",
+      "assertion": "no-preference-access-or-mutation"
+    },
+    {
+      "name": "global-notification",
+      "case": "fresh",
+      "assertion": "no-global-notification"
+    }
+  ],
+  "mutation_sources": [
+    {
+      "name": "bypass-jbroot",
+      "path": "mutants/MemTrimBridge-bypass-jbroot.m",
+      "sha256": "9c307fb8265e130bc2925d8651a89abfb21d646894187f0ed2f4122791800a22"
+    },
+    {
+      "name": "wrong-bundle-name",
+      "path": "mutants/MemTrimBridge-wrong-bundle-name.m",
+      "sha256": "e669122987dea2735096161a3217b22c77957cb384f5541004122e7a1cb610f0"
+    },
+    {
+      "name": "wrong-principal-expectation",
+      "path": "mutants/MemTrimBridge-wrong-principal-expectation.m",
+      "sha256": "c978ee67862c7b337a60e3641eb7894ae4d775a117c3689ab25ee1b8d72f50e2"
+    },
+    {
+      "name": "bypass-directory-guard",
+      "path": "mutants/MemTrimBridge-bypass-directory-guard.m",
+      "sha256": "311251fb0c5a623f67fee945e245e7b3fe3bc68a973fea062f019f5da12b7a6b"
+    },
+    {
+      "name": "accept-file-as-directory",
+      "path": "mutants/MemTrimBridge-accept-file-as-directory.m",
+      "sha256": "92737b45f734516a006b2e89bfc8a7784eebec50935daab080f76df21dea17e0"
+    },
+    {
+      "name": "unrooted-file-check",
+      "path": "mutants/MemTrimBridge-unrooted-file-check.m",
+      "sha256": "fed8992a7eca81e1a48b7159944553c2246fc7a128618d222d04cf7645e7ed14"
+    },
+    {
+      "name": "unrooted-bundle-load",
+      "path": "mutants/MemTrimBridge-unrooted-bundle-load.m",
+      "sha256": "2516662028120c11fa6904641c95048a30ab6c47938cb950ef4bc4eea7c2f802"
+    },
+    {
+      "name": "bypass-load-guard",
+      "path": "mutants/MemTrimBridge-bypass-load-guard.m",
+      "sha256": "04f2368fdfd7334180d433dffb74b2844ee5fa285c179d87732453f1272839d5"
+    },
+    {
+      "name": "reload-already-loaded",
+      "path": "mutants/MemTrimBridge-reload-already-loaded.m",
+      "sha256": "bcefee1382fcf0123f9958d7aef1305fc1f7e8537a9f798fac060eb5efb88c11"
+    },
+    {
+      "name": "bypass-principal-name",
+      "path": "mutants/MemTrimBridge-bypass-principal-name.m",
+      "sha256": "413f8e59887114c1d2309c9eece6d1886fae073bf8f5b64e70a5c22df7a96b26"
+    },
+    {
+      "name": "bypass-subclass",
+      "path": "mutants/MemTrimBridge-bypass-subclass.m",
+      "sha256": "b2d53ba542619b40082b77bb7f917d2b0e283a1092937832492d0d2da00c2e11"
+    },
+    {
+      "name": "old-pslist-principal-guard",
+      "path": "mutants/MemTrimBridge-old-pslist-principal-guard.m",
+      "sha256": "2dfe9fe848780eae8cac44246e4c0dacdbfae03534f01cba6c892e272c1ad506"
+    },
+    {
+      "name": "omit-specifier-context",
+      "path": "mutants/MemTrimBridge-omit-specifier-context.m",
+      "sha256": "a12074ecc2253cb88b0b3527a297df2a2b926f320e791db0ecb2cf91c22af332"
+    },
+    {
+      "name": "skip-nil-specifier",
+      "path": "mutants/MemTrimBridge-skip-nil-specifier.m",
+      "sha256": "a307ac8953d73e461257df5287ffd2846dc8471b5c7dc3e530facd75eab37032"
+    },
+    {
+      "name": "invent-nil-specifier",
+      "path": "mutants/MemTrimBridge-invent-nil-specifier.m",
+      "sha256": "783d965ef5225b35266d7e9023c62d988d2a024a7f089319eccdfb3661ac0833"
+    },
+    {
+      "name": "omit-parent-context",
+      "path": "mutants/MemTrimBridge-omit-parent-context.m",
+      "sha256": "fff2d9beb7ca65aff00767b2b6a0e13e482dc014fe5a12e147f6b69a78c52c7b"
+    },
+    {
+      "name": "wrong-root-context",
+      "path": "mutants/MemTrimBridge-wrong-root-context.m",
+      "sha256": "f30472bbdd2bd078d1c7351b60b089491f5d8925ba9971f317366e008b3105b3"
+    },
+    {
+      "name": "invent-nil-root-context",
+      "path": "mutants/MemTrimBridge-invent-nil-root-context.m",
+      "sha256": "b1414e56dc10d0d91aa1a8badfcd8b309fae8ca3c288498d62b05c82a3747c52"
+    },
+    {
+      "name": "skip-nil-root-context",
+      "path": "mutants/MemTrimBridge-skip-nil-root-context.m",
+      "sha256": "fe818abb770c759b22440ad7ffc6e7084f38db2acf4f4717a60282b0debdacd6"
+    },
+    {
+      "name": "discard-nserror-details",
+      "path": "mutants/MemTrimBridge-discard-nserror-details.m",
+      "sha256": "8e546049b73f505c0a4a6392be101b77c3ed65c16abc9f3e8a640d3ece45f9e8"
+    },
+    {
+      "name": "nil-error-description",
+      "path": "mutants/MemTrimBridge-nil-error-description.m",
+      "sha256": "8d466aec9ee1a826d14b0d852fe29b342dd555a0a6e65677f70104bc7ef0d68b"
+    },
+    {
+      "name": "nil-path-null-message",
+      "path": "mutants/MemTrimBridge-nil-path-null-message.m",
+      "sha256": "9989235ec0a111aa8fb31bff1b57323d3d7f1ab1ecadbd99932d35a5b561a8d0"
+    },
+    {
+      "name": "empty-path-diagnostic",
+      "path": "mutants/MemTrimBridge-empty-path-diagnostic.m",
+      "sha256": "5408de04e511115b8d875f4e62f9b321b95f1d2703f90a2bbaefb5ef7237ec91"
+    },
+    {
+      "name": "nonanimated-push",
+      "path": "mutants/MemTrimBridge-nonanimated-push.m",
+      "sha256": "dfd042a6b6c571bc2cc80133ec536712e655656e0250f4f065fdf629053bce80"
+    },
+    {
+      "name": "global-preference-write",
+      "path": "mutants/MemTrimBridge-global-preference-write.m",
+      "sha256": "daff4fc042edde1631b3b1aff8eebbb8fcef17bf0822b981d9d0a100627ca541"
+    },
+    {
+      "name": "global-notification",
+      "path": "mutants/MemTrimBridge-global-notification.m",
+      "sha256": "007612047fbc09db09942793c77bac5a31161cae3aae6aab463f4baa95a051ca"
+    }
+  ],
+  "baseline_reproduced": true,
+  "mutations_killed": 26,
+  "production_and_fcu_inputs_unchanged": true
+}

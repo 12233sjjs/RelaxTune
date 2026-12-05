@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "fixture": "MemTrim actual-source bridge",
+  "host_platform": "linux",
+  "invocation": [
+    "/usr/bin/python3",
+    "tests/test_memtrim_bridge.py",
+    "--validate-only",
+    "--review-dir",
+    "/tmp/memtrim-view-final"
+  ],
+  "validation_only": true,
+  "portable_passed": true,
+  "native": false,
+  "native_attempted": false,
+  "native_executed": false,
+  "native_status": "not-run: portable validation only",
+  "passed": null,
+  "commands": [],
+  "positive_results": [],
+  "baseline_result": null,
+  "mutation_results": [],
+  "scope": "Native macOS Foundation with UIKit/Preferences mocks, NOT iOS navigation/dyld/device proof",
+  "baseline_commit": "02c13f9f3b192a9b8618d1b765f83f654ac76874",
+  "baseline_source_sha256": "f106123b691981c34c24ecbe7a82727b9cab5cd7d23b7465b500742678539d74",
+  "original_source_sha256": "f106123b691981c34c24ecbe7a82727b9cab5cd7d23b7465b500742678539d74",
+  "category_source_sha256": "bb2c85a9cb27240f0305a6e5d99e4a9dedec11834ac2d29a0285e31297fdb6cf",
+  "bundle_info_sha256": "4d22b51d329f0a851b562e4525f30b268a20c6bed78a4b1d7cc560c9eb1a6234",
+  "bundle_mapping": {
+    "CFBundleName": "MemTrimPrefs",
+    "CFBundleExecutable": "MemTrimPrefs",
+    "CFBundleIdentifier": "com.crctdd.memtrim",
+    "CFBundlePackageType": "BNDL",
+    "NSPrincipalClass": "MTPreferencesController"
+  },
+  "fixture_sha256": "81f594f998dab47b2ad796082a5168f20774b63eb3806d434c348c68819e9422",
+  "preferences_hierarchy": {
+    "PSViewController": "UIViewController",
+    "PSListController": "PSViewController",
+    "MTPreferencesController": "PSViewController",
+    "donor_is_pslist_subclass": false
+  },
+  "overlay_headers_sha256": {
+    "tests/memtrim_bridge_stubs/Preferences/PSViewController.h": "99a9cababb249a414f00a9b7034487ec4ff641516ae632f15a0bb7564798ce90",
+    "tests/memtrim_bridge_stubs/Preferences/PSListController.h": "ff54f4aaadb4a8e7bc394a4caac96681b57c3c9daf9cb7d2c23fb2de0da34b71"
+  },
+  "header_search_order": [
+    "/var/minis/workspace/relaxtune-0.5.13/repo/tests/memtrim_bridge_stubs",
+    "/var/minis/workspace/relaxtune-0.5.13/repo/tests/preferences_bridge_stubs"
+  ],
+  "fcu_infrastructure_sha256": "29816a84e2cc2f6530ae74378162d6fae64377600b285426846c27dade2f58df",
+  "positive_cases_planned": 19,
+  "baseline_controls_planned": 1,
+  "mutation_controls_planned": 26,
+  "compile_strategy": {
+    "positive_and_mutation": [
+      "/var/minis/workspace/relaxtune-0.5.13/repo/prefs/RootController.m",
+      "MemTrimBridge.m (current/mutated)",
+      "/var/minis/workspace/relaxtune-0.5.13/repo/tests/test_memtrim_bridge.m"
+    ],
+    "baseline": [
+      "/var/minis/workspace/relaxtune-0.5.13/repo/prefs/RootController.m",
+      "/var/minis/workspace/relaxtune-0.5.13/repo/tests/test_memtrim_bridge.m"
+    ],
+    "baseline_excludes_category": true
+  },
+  "mutation_expectations": [
+    {
+      "name": "bypass-jbroot",
+      "case": "fresh",
+      "assertion": "root-resolution"
+    },
+    {
+      "name": "wrong-bundle-name",
+      "case": "fresh",
+      "assertion": "root-resolution"
+    },
+    {
+      "name": "wrong-principal-expectation",
+      "case": "fresh",
+      "assertion": "native-push"
+    },
+    {
+      "name": "bypass-directory-guard",
+      "case": "missing-path",
+      "assertion": "bundle-check-count"
+    },
+    {
+      "name": "accept-file-as-directory",
+      "case": "not-directory",
+      "assertion": "bundle-check-count"
+    },
+    {
+      "name": "unrooted-file-check",
+      "case": "fresh",
+      "assertion": "rooted-file-path"
+    },
+    {
+      "name": "unrooted-bundle-load",
+      "case": "fresh",
+      "assertion": "rooted-bundle-path"
+    },
+    {
+      "name": "bypass-load-guard",
+      "case": "load-error",
+      "assertion": "no-error-push"
+    },
+    {
+      "name": "reload-already-loaded",
+      "case": "already-loaded",
+      "assertion": "load-count"
+    },
+    {
+      "name": "bypass-principal-name",
+      "case": "wrong-name",
+      "assertion": "no-error-push"
+    },
+    {
+      "name": "bypass-subclass",
+      "case": "wrong-subclass",
+      "assertion": "no-error-push"
+    },
+    {
+      "name": "old-pslist-principal-guard",
+      "case": "fresh",
+      "assertion": "native-push"
+    },
+    {
+      "name": "omit-specifier-context",
+      "case": "fresh",
+      "assertion": "specifier-context"
+    },
+    {
+      "name": "skip-nil-specifier",
+      "case": "nil-specifier",
+      "assertion": "specifier-context"
+    },
+    {
+      "name": "invent-nil-specifier",
+      "case": "nil-specifier",
+      "assertion": "specifier-context"
+    },
+    {
+      "name": "omit-parent-context",
+      "case": "fresh",
+      "assertion": "parent-context"
+    },
+    {
+      "name": "wrong-root-context",
+      "case": "fresh",
+      "assertion": "root-context"
+    },
+    {
+      "name": "invent-nil-root-context",
+      "case": "nil-root-context",
+      "assertion": "root-context"
+    },
+    {
+      "name": "skip-nil-root-context",
+      "case": "nil-root-context",
+      "assertion": "root-context"
+    },
+    {
+      "name": "discard-nserror-details",
+      "case": "load-error",
+      "assertion": "error-domain"
+    },
+    {
+      "name": "nil-error-description",
+      "case": "load-error-no-description",
+      "assertion": "concrete-fallback"
+    },
+    {
+      "name": "nil-path-null-message",
+      "case": "nil-path",
+      "assertion": "concrete-fallback"
+    },
+    {
+      "name": "empty-path-diagnostic",
+      "case": "empty-path",
+      "assertion": "error-path"
+    },
+    {
+      "name": "nonanimated-push",
+      "case": "fresh",
+      "assertion": "native-push"
+    },
+    {
+      "name": "global-preference-write",
+      "case": "fresh",
+      "assertion": "no-preference-access-or-mutation"
+    },
+    {
+      "name": "global-notification",
+      "case": "fresh",
+      "assertion": "no-global-notification"
+    }
+  ]
+}
