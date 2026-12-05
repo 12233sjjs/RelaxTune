@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Original FakeClockUp import gates; static/package evidence, NOT device safety.
+"""RelaxTune 0.5.12 single-entry/Chinese UI gates; NOT device safety evidence.
 
 Run from any cwd: python3 tests/test_fakeclockup_integration.py [extracted-package]
-Requires capstone for the existing Mach-O/signature inspection helpers. Expected
-facts below were independently read from the uploaded DEB and git 1057590, not
-learned from the production manifest or from the payload under test.
+Requires capstone for the existing Mach-O/signature inspection helpers. Original
+facts were independently read from the uploaded DEB and git 1057590. The Chinese
+preference executable is independently pinned to the archived 0.5.11 DEB, never
+learned from a production manifest or from the payload under test.
 """
 import argparse
 import hashlib
@@ -23,8 +24,9 @@ from macho_inspect import Mach, slices  # noqa: E402
 
 DONOR_SHA256 = "87068cbebbdfc44a10fee7a9f02f9cfbce95f363c162bdd0715a3b9c8ad15e14"
 BASELINE = "10575905434eb628203ca9a41d13852045be6716"
-# Library-relative paths: (size, SHA-256, original mode).
-DONOR = {
+# Library-relative paths: (size, SHA-256, original mode). Provenance stays nine
+# files even though the independent PreferenceLoader entry is no longer shipped.
+ORIGINAL_DONOR = {
     "MobileSubstrate/DynamicLibraries/FakeClockUp.dylib":
         (167008, "d98db5e9d9f25160b9dea9cb555804d2d0bc89660072eac203139aac3130029f", 0o755),
     "MobileSubstrate/DynamicLibraries/FakeClockUp.plist":
@@ -44,6 +46,15 @@ DONOR = {
     "PreferenceLoader/Preferences/FakeClockUp.plist":
         (185, "1ddc5b17aec59d5c743292438bcc2ac7765cca15eb676acac9cec28de8cfaa6c", 0o644),
 }
+TOP_LEVEL_ENTRY = "PreferenceLoader/Preferences/FakeClockUp.plist"
+PREFERENCES_EXECUTABLE = "PreferenceBundles/FakeClockUp.bundle/FakeClockUp"
+LOCALIZED_PREFERENCES_SHA256 = "635b5568d068f08b905ff1ed3399df746acbabbc7a3d446ee8d7d6f5c53d3a37"
+BUNDLE_NOTICE = "PreferenceBundles/FakeClockUp.bundle/RelaxTune-Chinese-NOTICE.txt"
+STALE_FOOTER = "系统设置中另有原版 FakeClockUp 入口。"
+# Eight active files: seven unmodified donor files plus exactly the 0.5.11
+# localized preferences. Do not derive any expected hash from manifest.json.
+DONOR = {name: facts for name, facts in ORIGINAL_DONOR.items() if name != TOP_LEVEL_ENTRY}
+DONOR[PREFERENCES_EXECUTABLE] = (237792, LOCALIZED_PREFERENCES_SHA256, 0o755)
 PRESERVED = {
     "src/VisualDimming.x": "74e9273085c2f6a7d3ba4ab5f28321c8641ff80b843bd86d17c4277eb663ff4d",
     "src/Refresh.x": "56f851a451b24ca68772561cdf5410fca5b2803a8f2c9815cc1c3f05e466cb24",
@@ -94,25 +105,78 @@ def plist(path):
     return plistlib.loads(path.read_bytes())
 
 
+def check_manifest_records(records, pinned, label):
+    assert len(records) == len(pinned), f"Missing or duplicated {label} manifest entries"
+    expected = {"Library/" + name: (size, digest, oct(mode))
+                for name, (size, digest, mode) in pinned.items()}
+    actual = {item["path"]: (item["size"], item["sha256"], item["mode"])
+              for item in records}
+    assert actual == expected, f"Manifest {label} must match independently pinned facts"
+
+
 def check_manifest(path):
     manifest = json.loads(path.read_text())
     assert manifest["donor_sha256"] == DONOR_SHA256, path
     assert manifest["donor_size"] == 45694, path
     assert manifest["preserved_baseline"] == BASELINE, path
     assert manifest["preserved_files"] == PRESERVED, path
-    records = manifest["files"]
-    assert len(records) == len(DONOR), "Missing or duplicated manifest entries"
-    expected = {"Library/" + name: (size, digest, oct(mode))
-                for name, (size, digest, mode) in DONOR.items()}
-    actual = {item["path"]: (item["size"], item["sha256"], item["mode"])
-              for item in records}
-    assert actual == expected, "Manifest must match independently pinned donor facts"
+    check_manifest_records(manifest["files"], DONOR, "active eight-file payload")
+    check_manifest_records(manifest["original_donor_files"], ORIGINAL_DONOR, "original nine-file donor")
+    localization = manifest["localization"]
+    required = {
+        "package_version": "0.5.12", "language": "zh-Hans",
+        "original_preferences_sha256": ORIGINAL_DONOR[PREFERENCES_EXECUTABLE][1],
+        "localized_preferences_sha256": LOCALIZED_PREFERENCES_SHA256,
+        "translations_per_slice": 47, "notice_path": "Library/" + BUNDLE_NOTICE,
+    }
+    for key, expected in required.items():
+        assert localization[key] == expected, (path, "localization", key)
+    for key, expected in {"instruction_bytes_changed": False,
+                          "original_engine_unchanged": True, "device_tested": False}.items():
+        assert localization[key] is expected, (path, "localization", key)
+    entry = manifest["top_level_preference_entry"]
+    assert entry["path"] == "Library/" + TOP_LEVEL_ENTRY, path
+    assert entry["packaged"] is False, "Top-level FakeClockUp entry must not be packaged"
+    assert entry["reason"] == "Use cc优化系统 integrated entry only", path
+
+
+def plist_strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for child in value.values():
+            yield from plist_strings(child)
+    elif isinstance(value, (list, tuple)):
+        for child in value:
+            yield from plist_strings(child)
+
+
+def check_single_entry(library):
+    removed = library / TOP_LEVEL_ENTRY
+    assert not removed.exists() and not removed.is_symlink(), \
+        f"Independent FakeClockUp entry must be absent: {removed}"
+    # Inspect values, not filenames, including arrays/nested entries and binary
+    # plists: a renamed alias or controller-only entry must not bypass the gate.
+    for path in (library / "PreferenceLoader/Preferences").rglob("*.plist"):
+        for text in plist_strings(plist(path)):
+            target = text.strip().casefold()
+            assert not (target == "fakeclockup" or "fakeclockup.bundle" in target or
+                        "fakeclockupsettingscontroller" in target), \
+                f"Independent FakeClockUp alias entry is forbidden: {path}: {text}"
+
+
+def check_notice(path):
+    assert path.is_file() and not path.is_symlink(), f"Missing Chinese modification notice: {path}"
+    assert stat.S_IMODE(path.stat().st_mode) == 0o644, f"Changed notice permissions: {path}"
+    text = path.read_text()
+    assert all(token in text for token in ("FakeClockUp", "0.5.12", "Apache")), \
+        f"Notice must credit FakeClockUp and describe the 0.5.12 redistribution: {path}"
 
 
 def check_control(path):
     fields = dict(line.split(":", 1) for line in path.read_text().splitlines()
                   if line and not line[0].isspace() and ":" in line)
-    assert fields["Version"].strip() == "0.5.10", path
+    assert fields["Version"].strip() == "0.5.12", path
     conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
     assert {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2",
             "com.doimty.promotion", "cn.zqbb.fix120hz", "cn.zqbb.fix120hz15",
@@ -144,6 +208,7 @@ def check_macho(path, dependencies, install_name, ncode, limit, offsets):
 
 
 def check_library(library, packaged=False):
+    check_single_entry(library)
     for name, (size, digest, mode) in DONOR.items():
         path = library / name
         assert path.is_file() and not path.is_symlink(), f"Missing original donor file: {path}"
@@ -153,22 +218,23 @@ def check_library(library, packaged=False):
                    if (p.is_file() or p.is_symlink()) and
                    ("FakeClockUp" in p.name or "FakeClockUp.bundle" in p.parts)}
     # Provenance in ccSystem/FakeClockUp is additional documentation, not a replacement bundle.
-    assert donor_paths == set(DONOR), ("Unexpected/missing donor files", donor_paths ^ set(DONOR))
+    assert donor_paths == set(DONOR) | {BUNDLE_NOTICE}, \
+        ("Unexpected/missing active donor files", donor_paths ^ (set(DONOR) | {BUNDLE_NOTICE}))
+    check_notice(library / BUNDLE_NOTICE)
     assert plist(library / "MobileSubstrate/DynamicLibraries/FakeClockUp.plist") == {
         "Filter": {"Bundles": ["com.apple.UIKit"]}}
-    entry = plist(library / "PreferenceLoader/Preferences/FakeClockUp.plist")["entry"]
-    assert entry == {"cell": "PSLinkCell", "bundle": "FakeClockUp",
-                     "detail": "FakeClockUpSettingsController", "icon": "icon.png",
-                     "label": "FakeClockUp", "isController": "1"}
     root_plist = (library / "PreferenceBundles/RelaxTunePrefs.bundle/Root.plist" if packaged
                   else ROOT / "prefs/Resources/Root.plist")
-    settings = plist(root_plist)["items"]
+    root_values = plist(root_plist)
+    assert all(STALE_FOOTER not in text for text in plist_strings(root_values)), \
+        f"Stale independent-entry footer: {root_plist}"
+    settings = root_values["items"]
     links = [item for item in settings if item.get("id") == "RTFakeClockUpSettings"]
     assert links == [{"cell": "PSButtonCell", "label": "FakeClockUp 动画设置",
                       "id": "RTFakeClockUpSettings", "action": "rtOpenFakeClockUp:"}], \
         "Nested settings must use the explicit RootHide bundle bridge"
     assert not any(item.get("bundle") == "FakeClockUp" for item in settings), \
-        "Raw donor entry is only valid through the top-level loader conversion"
+        "Nested settings must use the explicit bundle bridge, not a raw PreferenceLoader entry"
     if packaged:
         prefs_binary = (library / "PreferenceBundles/RelaxTunePrefs.bundle/RelaxTunePrefs").read_bytes()
         for selector in (b"rtOpenFakeClockUp:", b"pushController:animate:",
@@ -187,7 +253,8 @@ def check_library(library, packaged=False):
         allowed.add("MobileSubstrate/DynamicLibraries/RelaxTune.dylib")
     dylibs = {p.relative_to(library).as_posix() for p in library.rglob("*.dylib") if p.is_file()}
     assert dylibs == allowed, ("Unexpected/duplicate engine dylibs", dylibs ^ allowed)
-    # Also catch an original engine copied under a different, extensionless name.
+    # Also catch active engines/preferences copied under extensionless names;
+    # this must include the LOCALIZED preferences hash, not just the old donor.
     executables = {DONOR[name][1] for name in DONOR if name.endswith((".dylib", "/FakeClockUp"))}
     for digest in executables:
         matches = [p.relative_to(library).as_posix() for p in library.rglob("*")
@@ -197,6 +264,7 @@ def check_library(library, packaged=False):
     for name in ("manifest.json", "LICENSE", "NOTICE"):
         assert (provenance / name).read_bytes() == (ROOT / "third_party/fakeclockup" / name).read_bytes(), name
     check_manifest(provenance / "manifest.json")
+    check_notice(provenance / "NOTICE")
     assert sha256(provenance / "LICENSE") == DONOR["PreferenceBundles/FakeClockUp.bundle/LICENSE"][1]
     for name, digest in PRESERVED.items():
         if name.startswith("layout/Library/"):
@@ -221,6 +289,15 @@ def check_library(library, packaged=False):
 
 def check_source():
     check_manifest(ROOT / "third_party/fakeclockup/manifest.json")
+    for path in (ROOT / "prefs").rglob("*"):
+        if path.is_file() and path.suffix in {".plist", ".m", ".h"}:
+            assert STALE_FOOTER not in path.read_text(), f"Stale independent-entry footer: {path}"
+    bridge = (ROOT / "prefs/RootController.m").read_text()
+    assert re.search(r"-\s*\(void\)\s*rtOpenFakeClockUp\s*:", bridge), "Missing rtOpenFakeClockUp handler"
+    for token in ('jbroot(@"/Library/PreferenceBundles/FakeClockUp.bundle")',
+                  "loadAndReturnError:", "principalClass", "FakeClockUpSettingsController",
+                  "pushController:controller animate:YES"):
+        assert token in bridge, ("Missing source bundle bridge", token)
     for name, digest in PRESERVED.items():
         assert sha256(ROOT / name) == digest, f"Non-animation baseline changed: {name}"
     makefile = (ROOT / "Makefile").read_text().replace("\\\n", " ")
@@ -238,7 +315,7 @@ def check_source():
     assert "RTInstallVisualDimmingHooks(RTSpringBoard);" in tweak
     check_control(ROOT / "control")
     check_library(ROOT / "layout/Library")
-    print("PASS: independent nine-file donor pins, provenance, conflicts, five compiled sources, 14 preserved baseline files")
+    print("PASS: eight active files, original nine-file provenance, Chinese UI, single integrated entry, conflicts, five compiled sources, 14 preserved baseline files")
 
 
 def main():
@@ -259,7 +336,7 @@ def main():
             check_control(control)
         else:
             print("NOTE: package control unavailable (-x only); source control checked; CI also uses -e")
-        print("PASS: extracted-package donor identity, original entry, no duplicate or retired engine")
+        print("PASS: extracted-package original engine, pinned Chinese UI, single integrated entry, no duplicate or retired engine")
     print("STATIC/PACKAGE CHECKS ONLY: no iOS device runtime, signing trust, or compatibility claim")
 
 

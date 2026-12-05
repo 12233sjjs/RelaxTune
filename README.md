@@ -1,6 +1,17 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.10**，仅提供 **RootHide / iphoneos-arm64e** 构建；内含原始 FakeClockUp 和 ProMotion120 RootHide 供体，不适用于标准 rootless。
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.12**，仅提供 **RootHide / iphoneos-arm64e** 构建；内含原始 FakeClockUp 动画引擎、简体中文设置派生版和 ProMotion120 RootHide 供体，不适用于标准 rootless。
+
+## 0.5.12：只保留 cc优化系统内的中文动画设置入口
+
+- 移除 `Library/PreferenceLoader/Preferences/FakeClockUp.plist`，不再在设置插件列表中单独显示 FakeClockUp；唯一入口为 **设置 → cc优化系统 → FakeClockUp 动画设置**。
+- 完整沿用 0.5.11 中文面板二进制（SHA256 `635b5568d068f08b905ff1ed3399df746acbabbc7a3d446ee8d7d6f5c53d3a37`），包括 47 项界面文案和速度显示标题；不改动画指令、设置键、参数、白/黑名单逻辑或现有偏好。
+- 沿用 0.5.10 显式 RootHide 设置加载桥接，不依赖已移除的顶层入口。除中文面板外仍打包的七份原始供体文件（含引擎）、120Hz、网络、桌面淡化和内核模块不变；不再声称九个供体文件全部原样。
+- 删除内页关于“系统设置中另有原版入口”的过时说明。仅删除入口文件，不卸载内置面板/引擎，不重置设置，不新增安装脚本。
+- 中文补丁、固定原始二进制、映射和独立字节验证器已随源码上传，可运行 `python3 tools/fakeclockup/check_localization.py` 和 `python3 tools/fakeclockup/test_negative_controls.py` 复核。Apache-2.0 许可与原作者署名保留。
+- 覆盖升级后重载 SpringBoard，并从多任务完全退出后重开“设置”。不要再单独安装 FakeClockUp。本次 CI/静态检查不等于实机 UIKit、PAC/AMFI、帧率或功耗验收；实际交付与测试结果以本分支 Actions 和交付记录为准。
+- 详见 [本次单入口与中文界面说明](docs/FAKECLOCKUP-SINGLE-ENTRY.md)。以下 0.5.10、0.5.9 的九文件/独立入口说明为历史，不描述当前包。
+
 
 ## 0.5.10：修复内置 FakeClockUp 设置入口
 

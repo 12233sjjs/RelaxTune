@@ -1,3 +1,14 @@
+# 0.5.12 — single integrated entry, retain Simplified Chinese UI (2026-12-05)
+
+- Remove only `Library/PreferenceLoader/Preferences/FakeClockUp.plist`; retain the internal `cc优化系统 → FakeClockUp 动画设置` action and the explicit RootHide bundle/controller bridge unchanged from 0.5.10.
+- Import the exact 0.5.11 Chinese preference executable (`635b5568d068f08b905ff1ed3399df746acbabbc7a3d446ee8d7d6f5c53d3a37`). It changes only 47 UI constants per architecture and derived CodeDirectory page digests, not instructions, keys, values, application policy or defaults. Preserve the seven retained unmodified donor files (including the original engine), ProMotion120 1.0.15-1 and all non-animation production implementations.
+- Remove the stale in-panel sentence advertising the standalone entry. No preference migration/reset, automatic respring or extra installer scripts. Preserve Apache-2.0 and authorship; manifest keeps the original nine-file provenance separately from eight retained active donor-derived files, and marks the removed entry and modified UI explicitly.
+- Include deterministic localization tools, pinned original binary and independently checked byte-boundary/mutation gates. Build on a new GitHub branch; do not merge main or publish a Release. Source/native-fixture/CI evidence does not establish real iOS Settings navigation, AMFI/PAC, layout, animation/FPS or power acceptance. Respring and fully quit/reopen Settings after upgrade.
+
+# 0.5.11 — local Simplified Chinese preferences (2026-12-05)
+
+- Local-only package localized the original FakeClockUp preference UI and 19 speed labels; original animation engine and all other functional binaries retained. No GitHub upload/CI was performed for that version. This 0.5.12 branch includes the exact localized binary plus reproducible patch sources; 0.5.11 still had the standalone entry.
+
 # 0.5.10 — explicit RootHide FakeClockUp settings bridge (2026-12-05)
 
 - Fix the nested settings entry in RelaxTunePrefs: resolve the installed FakeClockUp bundle with `jbroot`, explicitly load it with error reporting, validate its principal controller, preserve specifier/parent/root context, and navigate through Preferences' native push API. Do not rely on top-level PreferenceLoader entry conversion inside another controller's Root.plist.

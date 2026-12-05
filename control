@@ -1,6 +1,6 @@
 Package: com.12233sjjs.relaxtune
 Name: cc优化系统
-Version: 0.5.10
+Version: 0.5.12
 Architecture: iphoneos-arm64
 Description: Original FakeClockUp 1.0.0 animation engine and settings; Relaxin connection controls and ProMotion120 1.0.15-1 integration.
 Maintainer: 12233sjjs

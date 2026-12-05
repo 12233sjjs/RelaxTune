@@ -1,0 +1,26 @@
+FakeClockUp 1.0.0 — RelaxTune 0.5.12 简体中文设置界面
+
+原作者：Yusuke Ito（novi）
+应用设置：moyashi（hitoriblog）
+特别感谢：r_plus
+维护者：ichitaso
+上游：https://github.com/ichitaso/FakeClockUp
+主页：https://ichitaso.com
+许可：Apache License, Version 2.0；原许可证完整保留于 FakeClockUp.bundle/LICENSE。
+
+修改声明 / Prominent modification notice (2026-12-05):
+The preference executable FakeClockUp.bundle/FakeClockUp has been modified only
+to display Simplified Chinese UI text and speed labels (47 string constants in
+each architecture). The animation engine FakeClockUp.dylib is UNMODIFIED.
+No instruction bytes, preference keys, numeric values, callbacks, methods,
+application lists, notification names, bundle identifiers or dependencies change.
+Existing embedded CodeDirectory page digests (no CMS signature) were updated
+for the changed string data; this does not prove iOS AMFI/PAC or device runtime trust.
+
+只有设置界面的字符串常量被汉化；动画引擎与其原始文件保持不变。
+品牌名、作者署名、版权信息、全部设置键及实际参数保持不变。
+这不是原作者发布的中文版本；RelaxTune 不主张 FakeClockUp 原作的著作权。
+原始文件与本次派生设置文件的 SHA256 记录于同目录来源清单。
+
+0.5.12 integration: only the standalone PreferenceLoader entry is removed.
+Open this retained Chinese panel from cc优化系统 → FakeClockUp 动画设置.
