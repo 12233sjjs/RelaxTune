@@ -1,3 +1,10 @@
+# 0.5.10 — explicit RootHide FakeClockUp settings bridge (2026-12-05)
+
+- Fix the nested settings entry in RelaxTunePrefs: resolve the installed FakeClockUp bundle with `jbroot`, explicitly load it with error reporting, validate its principal controller, preserve specifier/parent/root context, and navigate through Preferences' native push API. Do not rely on top-level PreferenceLoader entry conversion inside another controller's Root.plist.
+- Present a concrete fallback reason for nil bundle/error, and preserve available NSError domain/code/userInfo and resolved path for device-side diagnosis.
+- Preserve all nine original FakeClockUp donor files byte-for-byte and mode-for-mode, the standalone top-level entry, ProMotion120 1.0.15-1, every other production module/default and saved preference. No extra standalone FakeClockUp installation is required or allowed.
+- Add actual-handler native fixtures with pre-fix and mutation controls; these do not establish real Settings navigation or device dyld/PAC/AMFI trust. After upgrading, respring and fully quit/reopen Settings. No claim of device acceptance until tested on the supported iOS 16 RootHide/Relaxin environment.
+
 # 0.5.9 — original FakeClockUp engine replacement (2026-12-05)
 
 - Replace, rather than extend, the RelaxTune animation engine with the exact FakeClockUp 1.0.0 dylib and settings bundle supplied by the user (DEB SHA-256 `87068cbebbdfc44a10fee7a9f02f9cfbce95f363c162bdd0715a3b9c8ad15e14`). Preserve all donor Library files byte-for-byte, including filter, preferences, resources and Apache-2.0 license.

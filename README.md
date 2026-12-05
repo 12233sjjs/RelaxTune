@@ -1,8 +1,15 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.9**，仅提供 **RootHide / iphoneos-arm64e** 构建；内含原始 FakeClockUp 和 ProMotion120 RootHide 供体，不适用于标准 rootless。
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.10**，仅提供 **RootHide / iphoneos-arm64e** 构建；内含原始 FakeClockUp 和 ProMotion120 RootHide 供体，不适用于标准 rootless。
 
-## 0.5.9：真正替换为上传包的 FakeClockUp
+## 0.5.10：修复内置 FakeClockUp 设置入口
+
+- 将“cc优化系统 → FakeClockUp 动画设置”改为显式加载：运行时用 `jbroot()` 定位原版 bundle，检查加载结果和主控制器类型后，通过 Preferences 原生导航打开；不再把顶层 PreferenceLoader entry 当成嵌套链接直接解析。
+- 若设备端仍有安装路径、依赖或信任问题，显示具体失败原因、实际路径及可用的 NSError 信息，不再只有 `(null)`。
+- 仅修改 RelaxTune 设置入口；原版 FakeClockUp 九个文件、ProMotion120 1.0.15-1、其余功能和已保存偏好不变。无需另装独立 FakeClockUp，仍禁止同时安装。
+- 补充实际入口处理器的原生夹具与旧源/变异负对照；夹具不等于真实 iOS 设置导航、PAC/AMFI 或设备效果验收。安装后重载 SpringBoard，并彻底退出后重开“设置”。
+
+## 0.5.9 引入并由本版保留的原始 FakeClockUp
 
 - **直接使用用户上传 FakeClockUp 1.0.0 的原始动画 dylib 和原版设置**，9 个 Library 文件逐字节保留，不是模仿算法。Apache-2.0 许可证、原作者署名和指纹见 [供体来源](third_party/fakeclockup/manifest.json)。
 - 不再编译、调用 RelaxTune 0.5.8 的旧动画 Hook，避免两套加速叠加。高刷 ProMotion120 1.0.15-1、网络、桌面淡化、僵尸清理和手动内核模块保持原实现/默认值，音效仍不打包。

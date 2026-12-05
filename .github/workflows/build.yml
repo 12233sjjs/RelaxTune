@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,7 @@ jobs:
       - name: Validate property lists and settings
         run: |
           python3 tests/test_preferences.py
+          python3 tests/test_preferences_bridge.py --validate-only
           python3 tests/test_promotion_adapter.py
           python3 -m pip install --disable-pip-version-check capstone==5.0.3
           python3 tests/test_fakeclockup_integration.py
@@ -67,6 +68,16 @@ jobs:
           ./work/test_app_policy
           clang -std=c11 -Wall -Wextra -Werror -Isrc tests/test_network.c -o work/test_network
           ./work/test_network
+      - name: Test explicit FakeClockUp settings bridge against native fixtures
+        env:
+          RT_BRIDGE_REVIEW_DIR: ${{ github.workspace }}/work/preferences-bridge-review
+        run: python3 tests/test_preferences_bridge.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RelaxTune-settings-bridge-tests
+          path: work/preferences-bridge-review/
+          if-no-files-found: warn
       - name: Install packaging tools and RootHide Theos
         run: |
           brew list ldid >/dev/null 2>&1 || brew install ldid
@@ -142,6 +153,8 @@ jobs:
             echo "Core tests: passed in test job"
             echo "FakeClockUp: original nine donor files, architecture/dependencies/signature pages verified"
             echo "FakeClockUp and preserved app-policy checks: NOT animation runtime/device safety proof"
+            echo "Settings bridge: actual handler native fixtures, pinned old-source and mutation controls"
+            echo "Settings fixtures: platform mocks, NOT real iOS Settings navigation or dyld trust proof"
             echo "Device validation: NOT PERFORMED"
           } > packages/BUILD-INFO-${{ matrix.scheme }}.txt
           (cd packages && shasum -a 256 *.deb > SHA256-${{ matrix.scheme }}.txt)

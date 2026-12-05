@@ -112,7 +112,7 @@ def check_manifest(path):
 def check_control(path):
     fields = dict(line.split(":", 1) for line in path.read_text().splitlines()
                   if line and not line[0].isspace() and ":" in line)
-    assert fields["Version"].strip() == "0.5.9", path
+    assert fields["Version"].strip() == "0.5.10", path
     conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
     assert {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2",
             "com.doimty.promotion", "cn.zqbb.fix120hz", "cn.zqbb.fix120hz15",
@@ -162,8 +162,18 @@ def check_library(library, packaged=False):
                      "label": "FakeClockUp", "isController": "1"}
     root_plist = (library / "PreferenceBundles/RelaxTunePrefs.bundle/Root.plist" if packaged
                   else ROOT / "prefs/Resources/Root.plist")
-    links = [item for item in plist(root_plist)["items"] if item.get("bundle") == "FakeClockUp"]
-    assert links == [dict(entry, label="FakeClockUp 动画设置")], "Keep original donor controller metadata"
+    settings = plist(root_plist)["items"]
+    links = [item for item in settings if item.get("id") == "RTFakeClockUpSettings"]
+    assert links == [{"cell": "PSButtonCell", "label": "FakeClockUp 动画设置",
+                      "id": "RTFakeClockUpSettings", "action": "rtOpenFakeClockUp:"}], \
+        "Nested settings must use the explicit RootHide bundle bridge"
+    assert not any(item.get("bundle") == "FakeClockUp" for item in settings), \
+        "Raw donor entry is only valid through the top-level loader conversion"
+    if packaged:
+        prefs_binary = (library / "PreferenceBundles/RelaxTunePrefs.bundle/RelaxTunePrefs").read_bytes()
+        for selector in (b"rtOpenFakeClockUp:", b"pushController:animate:",
+                         b"loadAndReturnError:", b"principalClass"):
+            assert selector + bytes([0]) in prefs_binary, ("Missing compiled bridge selector", selector)
     check_macho(library / "MobileSubstrate/DynamicLibraries/FakeClockUp.dylib",
                 DYLIB_DEPENDENCIES,
                 "@loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/FakeClockUp.dylib",

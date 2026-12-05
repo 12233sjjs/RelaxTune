@@ -71,12 +71,11 @@ retired = {"Animations", "AnimationAcceleration", "WakeAnimations",
            "WakeAcceleration", "UnlockAnimations", "UnlockAcceleration"}
 assert not any(item.get("key") in retired or item.get("cellClass") == "RTFactorCell"
                for item in settings), "Retired animation controls must not be exposed"
-links = [item for item in settings if item.get("bundle") == "FakeClockUp"]
-assert len(links) == 1
-for key, value in {"cell": "PSLinkCell", "bundle": "FakeClockUp",
-                   "detail": "FakeClockUpSettingsController", "isController": "1",
-                   "label": "FakeClockUp 动画设置"}.items():
-    assert links[0][key] == value, key
+links = [item for item in settings if item.get("id") == "RTFakeClockUpSettings"]
+assert links == [{"cell": "PSButtonCell", "label": "FakeClockUp 动画设置",
+                  "id": "RTFakeClockUpSettings", "action": "rtOpenFakeClockUp:"}]
+assert not any(item.get("bundle") == "FakeClockUp" for item in settings), \
+    "Do not restore the broken nested raw PreferenceLoader entry"
 assert any("FakeClockUp" in item.get("footerText", "") and
            "独立开关" in item["footerText"] and "不控制动画" in item["footerText"]
            for item in settings), "Explain that the RelaxTune switch does not control FakeClockUp"

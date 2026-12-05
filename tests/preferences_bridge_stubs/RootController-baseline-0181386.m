@@ -1,0 +1,99 @@
+#import <Preferences/PSListController.h>
+#import <Preferences/PSSpecifier.h>
+#import <Preferences/PSTableCell.h>
+#import <UIKit/UIKit.h>
+#import <notify.h>
+
+static CFStringRef const RTDomain = CFSTR("com.12233sjjs.relaxtune");
+
+static id RTReadPreference(NSString *key) {
+    CFPreferencesAppSynchronize(RTDomain);
+    return CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, RTDomain));
+}
+
+static void RTWritePreference(NSString *key, id value) {
+    CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value, RTDomain);
+    CFPreferencesAppSynchronize(RTDomain);
+    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+        CFSTR("com.12233sjjs.relaxtune.changed"), NULL, NULL, YES);
+}
+
+@interface RTRootController : PSListController
+@end
+
+@implementation RTRootController
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.navigationItem.rightBarButtonItem =
+        [[UIBarButtonItem alloc] initWithTitle:@"注销" style:UIBarButtonItemStylePlain
+                                       target:self action:@selector(rtRespring)];
+}
+- (void)rtRespring {
+    UIAlertController *alert =
+        [UIAlertController alertControllerWithTitle:@"注销 SpringBoard"
+                                            message:@"保存设置并重新加载桌面？"
+                                     preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"注销" style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *action) {
+        notify_post("com.12233sjjs.relaxtune.respring");
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+- (NSArray *)specifiers {
+    if (!_specifiers) _specifiers = [self loadSpecifiersFromPlistName:@"Root" target:self];
+    return _specifiers;
+}
+- (id)readPreferenceValue:(PSSpecifier *)specifier {
+    return RTReadPreference([specifier propertyForKey:@"key"]) ?: [specifier propertyForKey:@"default"];
+}
+- (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
+    RTWritePreference([specifier propertyForKey:@"key"], value);
+}
+- (void)rtEditAnimationExclusions:(PSSpecifier *)specifier {
+    id saved = RTReadPreference(@"AnimationExcludedApps");
+    NSArray<NSString *> *identifiers = [saved isKindOfClass:NSArray.class] ? saved : @[];
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"桌面淡化屏蔽名单"
+        message:identifiers.count ? [identifiers componentsJoinedByString:@"\n"] : @"名单为空"
+        preferredStyle:UIAlertControllerStyleAlert];
+    [menu addAction:[UIAlertAction actionWithTitle:@"添加 Bundle ID" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        UIAlertController *input = [UIAlertController alertControllerWithTitle:@"添加 Bundle ID"
+            message:nil preferredStyle:UIAlertControllerStyleAlert];
+        [input addTextFieldWithConfigurationHandler:^(UITextField *field) {
+            field.placeholder = @"com.example.app";
+            field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+            field.autocorrectionType = UITextAutocorrectionTypeNo;
+        }];
+        [input addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+        [input addAction:[UIAlertAction actionWithTitle:@"添加" style:UIAlertActionStyleDefault handler:^(UIAlertAction *confirm) {
+            NSString *identifier = [input.textFields.firstObject.text stringByTrimmingCharactersInSet:
+                NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            NSCharacterSet *invalid = [[NSCharacterSet characterSetWithCharactersInString:
+                @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-"] invertedSet];
+            BOOL duplicate = [identifiers indexOfObjectPassingTest:^BOOL(NSString *entry, NSUInteger index, BOOL *stop) {
+                return [entry caseInsensitiveCompare:identifier] == NSOrderedSame;
+            }] != NSNotFound;
+            if (!identifier.length || [identifier rangeOfCharacterFromSet:invalid].location != NSNotFound || duplicate) return;
+            RTWritePreference(@"AnimationExcludedApps", [identifiers arrayByAddingObject:identifier]);
+        }]];
+        [self presentViewController:input animated:YES completion:nil];
+    }]];
+    if (identifiers.count) {
+        [menu addAction:[UIAlertAction actionWithTitle:@"删除名单项" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+            UIAlertController *remove = [UIAlertController alertControllerWithTitle:@"选择要删除的 Bundle ID"
+                message:nil preferredStyle:UIAlertControllerStyleAlert];
+            for (NSString *identifier in identifiers) {
+                [remove addAction:[UIAlertAction actionWithTitle:identifier style:UIAlertActionStyleDestructive handler:^(UIAlertAction *selected) {
+                    NSMutableArray *updated = [identifiers mutableCopy];
+                    [updated removeObject:identifier];
+                    RTWritePreference(@"AnimationExcludedApps", updated);
+                }]];
+            }
+            [remove addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+            [self presentViewController:remove animated:YES completion:nil];
+        }]];
+    }
+    [menu addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:menu animated:YES completion:nil];
+}
+@end
