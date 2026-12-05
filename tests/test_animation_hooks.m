@@ -1111,6 +1111,8 @@ static void testCoreAnimationTiming(void) {
         } completion:nil];
     executeRunningAnimations = wasExecuting;
     near(nested, 0.5);
+    edge = [CABasicAnimation animationWithKeyPath:@"opacity"]; edge.duration = 0.5;
+    near(RTLayerStoredDuration(edge, @"after-property-block"), 0.5 / 1.9);
 
     atomic_store(&RTEnabled, false);
     edge = [CABasicAnimation animationWithKeyPath:@"opacity"]; edge.duration = 0.5;

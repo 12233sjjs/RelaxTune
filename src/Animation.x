@@ -6,6 +6,7 @@
 
 static __thread unsigned RTAnimationDepth;
 static __thread unsigned RTPropertyAnimationDepth;
+static __thread unsigned RTPropertyAnimationBlockDepth;
 static __thread BOOL RTBypassingNestedDuration;
 static __thread BOOL RTUnlockTransition;
 static __thread BOOL RTWakeTransition;
@@ -21,15 +22,18 @@ typedef NS_ENUM(NSInteger, RTLockSettingsKind) { RTWakeSettings = 1, RTUnlockSet
 typedef struct {
     unsigned animationDepth;
     unsigned propertyDepth;
+    unsigned propertyBlockDepth;
     BOOL bypassingNestedDuration;
 } RTCompletionTimingState;
 
 static RTCompletionTimingState RTBeginCompletionStage(void) {
     RTCompletionTimingState previous = {
-        RTAnimationDepth, RTPropertyAnimationDepth, RTBypassingNestedDuration
+        RTAnimationDepth, RTPropertyAnimationDepth, RTPropertyAnimationBlockDepth,
+        RTBypassingNestedDuration
     };
     RTAnimationDepth = 0;
     RTPropertyAnimationDepth = 0;
+    RTPropertyAnimationBlockDepth = 0;
     RTBypassingNestedDuration = NO;
     return previous;
 }
@@ -37,6 +41,7 @@ static RTCompletionTimingState RTBeginCompletionStage(void) {
 static void RTRestoreCompletionStage(RTCompletionTimingState previous) {
     RTAnimationDepth = previous.animationDepth;
     RTPropertyAnimationDepth = previous.propertyDepth;
+    RTPropertyAnimationBlockDepth = previous.propertyBlockDepth;
     RTBypassingNestedDuration = previous.bypassingNestedDuration;
 }
 
@@ -57,6 +62,17 @@ static RTPropertyCompletion RTIndependentPropertyCompletion(RTPropertyCompletion
         RTCompletionTimingState previous = RTBeginCompletionStage();
         @try { completion(position); }
         @finally { RTRestoreCompletionStage(previous); }
+    };
+}
+
+typedef void (^RTPropertyAnimationsBlock)(void);
+static RTPropertyAnimationsBlock RTCoreAnimationProtectedPropertyBlock(
+        RTPropertyAnimationsBlock animations) {
+    if (!animations) return nil;
+    return ^{
+        RTPropertyAnimationBlockDepth++;
+        @try { animations(); }
+        @finally { RTPropertyAnimationBlockDepth--; }
     };
 }
 
@@ -89,7 +105,8 @@ static BOOL RTCoreAnimationSystemExcluded;
 static char RTCoreAnimationScaledKey;
 static double RTCoreAnimationAcceleration(CAAnimation *animation) {
     if (!animation || RTCoreAnimationSystemExcluded || RTAnimationDepth ||
-        RTPropertyAnimationDepth || RTBypassingNestedDuration || RTUnlockTransition ||
+        RTPropertyAnimationDepth || RTPropertyAnimationBlockDepth ||
+        RTBypassingNestedDuration || RTUnlockTransition ||
         RTWakeTransition || RTFolderAnimationDepth || !atomic_load(&RTEnabled) ||
         !atomic_load(&RTAnimations) || atomic_load(&RTAnimationExcluded) ||
         objc_getAssociatedObject(animation, &RTCoreAnimationScaledKey) ||
@@ -261,8 +278,9 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
 - (id)initWithDuration:(NSTimeInterval)duration curve:(UIViewAnimationCurve)curve
            animations:(void (^)(void))animations {
     NSTimeInterval value = RTPropertyDuration(duration);
+    RTPropertyAnimationsBlock protected = RTCoreAnimationProtectedPropertyBlock(animations);
     RTPropertyAnimationDepth++;
-    @try { return %orig(value, curve, animations); }
+    @try { return %orig(value, curve, protected); }
     @finally { RTPropertyAnimationDepth--; }
 }
 - (id)initWithDuration:(NSTimeInterval)duration timingParameters:(id<UITimingCurveProvider>)timing {
@@ -274,15 +292,17 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
 - (id)initWithDuration:(NSTimeInterval)duration controlPoint1:(CGPoint)p1
         controlPoint2:(CGPoint)p2 animations:(void (^)(void))animations {
     NSTimeInterval value = RTPropertyDuration(duration);
+    RTPropertyAnimationsBlock protected = RTCoreAnimationProtectedPropertyBlock(animations);
     RTPropertyAnimationDepth++;
-    @try { return %orig(value, p1, p2, animations); }
+    @try { return %orig(value, p1, p2, protected); }
     @finally { RTPropertyAnimationDepth--; }
 }
 - (id)initWithDuration:(NSTimeInterval)duration dampingRatio:(CGFloat)damping
            animations:(void (^)(void))animations {
     NSTimeInterval value = RTPropertyDuration(duration);
+    RTPropertyAnimationsBlock protected = RTCoreAnimationProtectedPropertyBlock(animations);
     RTPropertyAnimationDepth++;
-    @try { return %orig(value, damping, animations); }
+    @try { return %orig(value, damping, protected); }
     @finally { RTPropertyAnimationDepth--; }
 }
 + (id)runningPropertyAnimatorWithDuration:(NSTimeInterval)duration delay:(NSTimeInterval)delay
@@ -293,12 +313,13 @@ static id RTSmoothBSAnimationSettings(double duration, double delay, double spee
     NSTimeInterval value = timing.duration;
     NSTimeInterval wait = timing.delay;
     unsigned wasPropertyAnimationDepth = RTPropertyAnimationDepth;
-    void (^forwardedAnimations)(void) = animations;
-    if (animations) {
+    RTPropertyAnimationsBlock protected = RTCoreAnimationProtectedPropertyBlock(animations);
+    void (^forwardedAnimations)(void) = protected;
+    if (protected) {
         forwardedAnimations = ^{
             unsigned depth = RTPropertyAnimationDepth;
             RTPropertyAnimationDepth = wasPropertyAnimationDepth;
-            @try { animations(); }
+            @try { protected(); }
             @finally { RTPropertyAnimationDepth = depth; }
         };
     }
