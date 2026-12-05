@@ -1,3 +1,13 @@
+0.5.14 TEST correction / 衍生引擎修改声明 (2026-12-05):
+The active FakeClockUp.dylib is rebuilt from pinned ichitaso source
+753f09310664a55b018b44459f3ee56beacacd81 with bounds/origin timing exemptions
+and finally-safe repeating-animation restoration. It is NOT the unmodified donor.
+The Chinese preferences and original authors/Apache-2.0 license are retained.
+The statements below describe the archived 0.5.12 baseline inputs ONLY, not the
+active 0.5.14 engine. See compatibility-source.json in ccSystem/FakeClockUp.
+本版只对已知 bounds/滚动偏移动画保留原生参数；不是全局关闭惯性/弹簧，待真机验收。
+
+--- Historical 0.5.12 baseline notice follows ---
 FakeClockUp 1.0.0 — RelaxTune 0.5.12 简体中文设置界面
 
 原作者：Yusuke Ito（novi）

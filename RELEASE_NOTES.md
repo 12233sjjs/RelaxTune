@@ -1,3 +1,15 @@
+# 0.5.14 TEST — FCU scroll-timing compatibility (2026-12-05)
+
+- Based on 0.5.12; NO MemTrim, helper, maintainer script or daemon.
+- Rebuild only FakeClockUp as an explicitly credited derivative of upstream 753f093.
+- Known bounds/origin CA property animations keep native spring parameters/duration;
+  no UIScrollView bounces/inertia/refresh/delegate changes. Other timing remains FCU.
+- Finally-safe repeating-animation restore; clear stale duration on new protected input.
+- Existing Chinese UI, process lists, settings, ProMotion120 and other modules retained.
+- See docs/SCROLL-STOP-COMPATIBILITY.md for property-vs-owner and late-keyPath/group gaps.
+- TEST CANDIDATE ONLY: static/macOS mocks are not iOS/WeChat/dyld/PAC/AMFI acceptance.
+- Install then respring and quit/reopen WeChat for same-gesture A/B; no main/Release.
+
 # 0.5.12 — single integrated entry, retain Simplified Chinese UI (2026-12-05)
 
 - Remove only `Library/PreferenceLoader/Preferences/FakeClockUp.plist`; retain the internal `cc优化系统 → FakeClockUp 动画设置` action and the explicit RootHide bundle/controller bridge unchanged from 0.5.10.

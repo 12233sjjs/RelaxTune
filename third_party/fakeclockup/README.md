@@ -1,4 +1,16 @@
-# FakeClockUp 1.0.0, unmodified binary redistribution
+# FakeClockUp provenance: active 0.5.14 derivative versus archived donor
+
+**0.5.14 TEST correction:** the installed engine is rebuilt from pinned upstream
+`753f09310664a55b018b44459f3ee56beacacd81` using the modified files recorded in
+`compatibility-source.json`. It is NOT the unmodified donor binary. The original
+engine retained in `layout` is only an input and is overwritten by the single
+compiled engine during staging; CI compares the package to that product.
+The Chinese panel remains pinned separately. Original authors and Apache-2.0
+license are retained. See [current policy and limitations](../../docs/SCROLL-STOP-COMPATIBILITY.md).
+The following historical text, and older unmodified-module comments in archived
+RelaxTune source, describe the original donor import only, not the active engine.
+
+## Historical FakeClockUp 1.0.0 unmodified donor import
 
 Original developers: **novi, ichitaso**. Upstream: <https://github.com/ichitaso/FakeClockUp>. Homepage: <https://ichitaso.com>.
 

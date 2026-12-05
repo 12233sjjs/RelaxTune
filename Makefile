@@ -10,7 +10,13 @@ endif
 
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME = RelaxTune
+TWEAK_NAME = RelaxTune FakeClockUp
+# Keep the .12 donor in layout only as a pinned input; Theos stages this source
+# rebuild over it. CI compares the installed engine byte-for-byte to its product.
+FakeClockUp_FILES = src/FakeClockUpCompatibility.x
+FakeClockUp_FRAMEWORKS = UIKit QuartzCore Foundation CoreFoundation
+FakeClockUp_CFLAGS = -fobjc-arc -Isrc
+FakeClockUp_LDFLAGS = -lroothide
 RelaxTune_FILES = src/Tweak.x src/VisualDimming.x src/Refresh.x src/Network.x src/Settings.m
 RelaxTune_FRAMEWORKS = UIKit QuartzCore Foundation
 RelaxTune_CFLAGS = -Isrc

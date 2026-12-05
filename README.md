@@ -1,6 +1,18 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.12**，仅提供 **RootHide / iphoneos-arm64e** 构建；内含原始 FakeClockUp 动画引擎、简体中文设置派生版和 ProMotion120 RootHide 供体，不适用于标准 rootless。
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.14 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；以 0.5.12 为基线，使用明确署名的 FakeClockUp 滚动时序兼容衍生引擎、原中文面板和 ProMotion120 供体，不含 MemTrim，不适用于标准 rootless。
+
+## 0.5.14 TEST：滚动停止回摆兼容候选
+
+- 唯一动画设置入口仍为 **设置 → cc优化系统 → FakeClockUp 动画设置**；保存的开关、时长系数、白/黑名单和默认值不迁移、不重置。
+- 从固定上游 `753f09310664a55b018b44459f3ee56beacacd81` 重建 FakeClockUp，只对已知 `bounds` / `bounds.origin` / `.x` / `.y` 属性动画保留原生时长与弹簧参数。不是原供体引擎逐字不变，也不是已确认微信内部根因。
+- 不关闭 `UIScrollView.bounces`、惯性、下拉刷新，不改滚动代理或手势；其他动画继续沿用 FCU。普通视图的 bounds 大小动画也会被保守豁免，晚设 keyPath 与动画组外层时长不在覆盖内。
+- 重复动画恢复增加 finally 安全与原状态恢复；新原生 duration 清除过期循环记录。高刷、网络、桌面淡化、手动内核功能及中文面板保留。
+- 本版没有 MemTrim、安装 helper、maintainer 脚本或新 daemon。只推新测试分支，不改 main、不发 Release、不自动安装。
+- 详见 [机制、局限和真机验收步骤](docs/SCROLL-STOP-COMPATIBILITY.md)。静态签名页和 macOS 实际源 mock/负控不等于 iOS UIKit、微信、dyld/PAC/AMFI 或流畅度验收。
+- 安装后重载 SpringBoard、完全退出并重开微信，再做相同列表中部停滚对照。**在真机确认前只能称为测试候选，不能保证已经去掉回摆。**
+
+以下版本说明为历史；其中“原始引擎”“原供体字节不变”等只描述对应历史版本，不描述 0.5.14 的活动引擎。
 
 ## 0.5.12：只保留 cc优化系统内的中文动画设置入口
 
@@ -20,7 +32,7 @@
 - 仅修改 RelaxTune 设置入口；原版 FakeClockUp 九个文件、ProMotion120 1.0.15-1、其余功能和已保存偏好不变。无需另装独立 FakeClockUp，仍禁止同时安装。
 - 补充实际入口处理器的原生夹具与旧源/变异负对照；夹具不等于真实 iOS 设置导航、PAC/AMFI 或设备效果验收。安装后重载 SpringBoard，并彻底退出后重开“设置”。
 
-## 0.5.9 引入并由本版保留的原始 FakeClockUp
+## 0.5.9 历史：引入原始 FakeClockUp
 
 - **直接使用用户上传 FakeClockUp 1.0.0 的原始动画 dylib 和原版设置**，9 个 Library 文件逐字节保留，不是模仿算法。Apache-2.0 许可证、原作者署名和指纹见 [供体来源](third_party/fakeclockup/manifest.json)。
 - 不再编译、调用 RelaxTune 0.5.8 的旧动画 Hook，避免两套加速叠加。高刷 ProMotion120 1.0.15-1、网络、桌面淡化、僵尸清理和手动内核模块保持原实现/默认值，音效仍不打包。

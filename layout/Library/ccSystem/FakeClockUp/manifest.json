@@ -157,5 +157,10 @@
     "path": "Library/PreferenceLoader/Preferences/FakeClockUp.plist",
     "packaged": false,
     "reason": "Use cc优化系统 integrated entry only"
+  },
+  "active_0_5_14_override": {
+    "scope": "files and localization above pin archived 0.5.12 INPUTS, not the active rebuilt engine",
+    "source_record": "compatibility-source.json",
+    "device_tested": false
   }
 }

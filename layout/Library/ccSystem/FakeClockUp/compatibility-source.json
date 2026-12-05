@@ -1,0 +1,17 @@
+{
+  "version": "0.5.14",
+  "status": "TEST-device-validation-required",
+  "upstream_repository": "https://github.com/ichitaso/FakeClockUp",
+  "upstream_revision": "753f09310664a55b018b44459f3ee56beacacd81",
+  "license": "Apache-2.0",
+  "original_engine_sha256": "d98db5e9d9f25160b9dea9cb555804d2d0bc89660072eac203139aac3130029f",
+  "active_engine": "Theos source rebuild of src/FakeClockUpCompatibility.x, not original donor bytes",
+  "sources": {
+    "src/FakeClockUpCompatibility.x": "772a9686d26f39da7a7ac9e1f406929054a7ef7aa26538d507f9d49c6ca76817",
+    "src/FakeClockUpScrollPolicy.h": "63e2fe107ecd874d16ae10ef5234cd34051ede7d7ce4c6ab658e9be4d4dc85c7",
+    "third_party/fakeclockup/upstream/Common.h": "701411e743a3b59119af8472411923991b743c2b0c45b93c0f3dfde471bcbf33",
+    "third_party/fakeclockup/upstream/Tweak.x": "ad2dcf0ee624b28769fb9f9b18f2ffd8dec5cbc23902139ca3899c238c79ff75"
+  },
+  "device_tested": false,
+  "no_memtrim": true
+}
