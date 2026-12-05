@@ -190,7 +190,13 @@ def check_library(library, packaged=False):
     assert sha256(provenance / "LICENSE") == DONOR["PreferenceBundles/FakeClockUp.bundle/LICENSE"][1]
     for name, digest in PRESERVED.items():
         if name.startswith("layout/Library/"):
-            assert sha256(library / name.removeprefix("layout/Library/")) == digest, name
+            target = library / name.removeprefix("layout/Library/")
+            if packaged and target.suffix == ".plist":
+                # Theos serializes non-donor XML plists as binary; source remains
+                # strictly baseline-pinned and the complete plist value must match.
+                assert plist(target) == plist(ROOT / name), name
+            else:
+                assert sha256(target) == digest, name
     if packaged:
         binary = library / "MobileSubstrate/DynamicLibraries/RelaxTune.dylib"
         data = binary.read_bytes()
