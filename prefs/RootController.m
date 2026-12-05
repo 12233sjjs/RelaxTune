@@ -82,7 +82,7 @@ static void RTWritePreference(NSString *key, id value) {
     NSString *details = error ? [NSString stringWithFormat:@"%@\n%@ (%ld)\n%@",
         error.localizedDescription ?: failure, error.domain, (long)error.code, error.userInfo] : failure;
     NSString *message = [NSString stringWithFormat:@"%@\n\n路径：%@\n\n无需另装独立 FakeClockUp；请保留此错误信息用于排查。",
-        details, path ?: @"<未解析>"];
+        details, path.length ? path : @"<未解析>"];
     NSLog(@"[RelaxTune] FakeClockUp settings load failed: %@", message);
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"无法打开 FakeClockUp"
         message:message preferredStyle:UIAlertControllerStyleAlert];
