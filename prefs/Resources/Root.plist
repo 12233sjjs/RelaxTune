@@ -12,6 +12,13 @@
         <key>label</key><string>FakeClockUp 动画设置</string>
         <key>id</key><string>RTFakeClockUpSettings</string>
         <key>action</key><string>rtOpenFakeClockUp:</string></dict>
+    <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>MemTrim 内存</string>
+        <key>id</key><string>RTMemTrimGroup</string>
+        <key>footerText</key><string>内存优化、深度优化、SpringBoard清理与截图泄漏修复使用MemTrim自己的开关与后台服务；上方功能开关不控制本模块。原版主开关及Squid截图修复首次默认开启，mobile服务常驻；未发现定时自动内存清理路径。手动或URL优化会实际分配内存，可能导致后台App被系统终止、重载或短时卡顿。不要与手动内核模块的实验性压力延迟参数混用。仅保留此内部设置入口，不要另装独立MemTrim。</string></dict>
+    <dict><key>cell</key><string>PSButtonCell</string>
+        <key>label</key><string>MemTrim 内存优化</string>
+        <key>id</key><string>RTMemTrimSettings</string>
+        <key>action</key><string>rtOpenMemTrim:</string></dict>
     <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>刷新率</string>
         <key>footerText</key><string>120Hz仍使用ProMotion 1.0.15-1原始模块；更改功能开关或120Hz开关后，须重载SpringBoard并重开App。</string></dict>
     <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>ProMotion 120Hz（重启生效）</string>

@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-memtrim-integration-20261205]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,10 @@ jobs:
         run: |
           python3 tests/test_preferences.py
           python3 tests/test_preferences_bridge.py --validate-only
+          python3 tests/test_memtrim_bridge.py --validate-only
+          python3 tests/test_memtrim_integration.py
+          python3 tests/test_memtrim_guards.py
+          python3 tests/test_memtrim_lifecycle.py
           python3 tests/test_promotion_adapter.py
           python3 -m pip install --disable-pip-version-check capstone==5.0.3
           python3 tests/test_fakeclockup_integration.py
@@ -43,10 +47,12 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Werror -Isrc tests/test_network.c -o work/test_network
           ./work/test_network
-      - name: Validate manual kernel module
+      - name: Validate manual kernel module and MemTrim runtime privilege drop
         run: |
           sh -n layout/Library/ccSystem/system_tweaks.sh
           python3 tests/test_kernel_script.py
+          python3 tests/test_memtrim_runtime.py
+          clang -std=c11 -D_DARWIN_C_SOURCE -D_DEFAULT_SOURCE -Wall -Wextra -Werror -Iinstaller -fsyntax-only installer/MemTrimRuntime.c
 
   build:
     needs: test
@@ -80,6 +86,18 @@ jobs:
           name: RelaxTune-settings-bridge-tests
           path: work/preferences-bridge-review/
           if-no-files-found: warn
+      - name: Test MemTrim actual settings bridge and Darwin runtime drop
+        env:
+          RT_MEMTRIM_BRIDGE_REVIEW_DIR: ${{ github.workspace }}/work/memtrim-bridge-review
+        run: |
+          python3 tests/test_memtrim_runtime.py
+          python3 tests/test_memtrim_bridge.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RelaxTune-MemTrim-bridge-tests
+          path: work/memtrim-bridge-review/
+          if-no-files-found: error
       - name: Install packaging tools and RootHide Theos
         run: |
           brew list ldid >/dev/null 2>&1 || brew install ldid
@@ -124,6 +142,8 @@ jobs:
           python3 tests/test_preferences.py work/extracted
           python3 tests/test_promotion_adapter.py work/extracted
           python3 tests/test_fakeclockup_integration.py work/extracted
+          python3 tests/test_memtrim_integration.py work/extracted --control-root work/extracted/DEBIAN
+          python3 tests/test_memtrim_package_metadata.py packages/*.deb
           python3 - <<'PY'
           from pathlib import Path
           import subprocess
@@ -137,8 +157,18 @@ jobs:
               'MobileSubstrate/DynamicLibraries/FakeClockUp.dylib',
               'PreferenceBundles/RelaxTunePrefs.bundle/RelaxTunePrefs',
               'PreferenceBundles/FakeClockUp.bundle/FakeClockUp',
+              'MobileSubstrate/DynamicLibraries/MemTrimClient.dylib',
+              'MobileSubstrate/DynamicLibraries/MemTrimSquidFix.dylib',
+              'MobileSubstrate/DynamicLibraries/MemTrimToast.dylib',
+              'MobileSubstrate/DynamicLibraries/MemTrimURL.dylib',
+              'PreferenceBundles/MemTrimPrefs.bundle/MemTrimPrefs',
           ):
               path = library / relative
+              assert path.is_file(), path
+              for command in (['file', str(path)], ['lipo', '-archs', str(path)], ['otool', '-L', str(path)]):
+                  subprocess.run(command, check=True)
+          for relative in ('usr/libexec/memtrimd', 'usr/libexec/RelaxTuneMemTrimPrepare'):
+              path = library.parent / relative
               assert path.is_file(), path
               for command in (['file', str(path)], ['lipo', '-archs', str(path)], ['otool', '-L', str(path)]):
                   subprocess.run(command, check=True)
@@ -159,6 +189,9 @@ jobs:
             echo "FakeClockUp and preserved app-policy checks: NOT animation runtime/device safety proof"
             echo "Settings bridge: actual handler native fixtures, pinned old-source and mutation controls"
             echo "Settings fixtures: platform mocks, NOT real iOS Settings navigation or dyld trust proof"
+            echo "MemTrim0.1.2:15original payloads byte/mode preserved, standalone entry omitted, final numeric owners root0:0 (donor501:20)"
+            echo "MemTrim original scripts archived; active postinst uses permanent mobile-drop helper before runtime filesystem access; prerm original"
+            echo "MemTrim runtime:28syscall mock cases plus mutation control; isolated lifecycle and native actual-handler fixtures, NOT device proof"
             echo "Device validation: NOT PERFORMED"
           } > packages/BUILD-INFO-${{ matrix.scheme }}.txt
           (cd packages && shasum -a 256 *.deb > SHA256-${{ matrix.scheme }}.txt)

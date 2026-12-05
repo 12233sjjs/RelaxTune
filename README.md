@@ -1,6 +1,17 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.12**，仅提供 **RootHide / iphoneos-arm64e** 构建；内含原始 FakeClockUp 动画引擎、简体中文设置派生版和 ProMotion120 RootHide 供体，不适用于标准 rootless。
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.13**，仅提供 **RootHide / iphoneos-arm64e** 构建；内含原始 FakeClockUp 动画引擎、简体中文设置派生版、ProMotion120 和 MemTrim RootHide 供体，不适用于标准 rootless。
+
+## 0.5.13：集成原版 MemTrim 0.1.2
+
+- 新入口：**设置 → cc优化系统 → MemTrim 内存优化**。保留原中文面板与内存优化、深度优化、SpringBoard 清理、SquidGesture 相关截图泄漏修复；不安装单独的 MemTrim 设置列表入口。
+- 四个注入模块、原设置 bundle、资源、`memtrimd` 与 launchdaemon 共 15 个供体文件逐字节保留；只省略原 16 个文件中的独立 PreferenceLoader 入口。原 `postinst` / `prerm` 完整归档，活动 `prerm` 保持原样；活动 `postinst` 仅将 root 对 mobile 可写运行目录的 mkdir/chown/chmod 替换为固定用途辅助程序，**永久降为 mobile 后才创建/设置目录权限**，无 root 回退，失败不继续启动服务。供体数字 UID/GID 501/20 在安装载荷中规范为 root 0/0。原作者 crctdd 与供体 SHA 见 [供体记录](third_party/memtrim/manifest.json)。供体未附 LICENSE，不将本项目许可宣称覆盖其二进制。
+- MemTrim 使用自己的开关、偏好域和后台服务，**cc 的功能开关不控制它**。原主开关及条件性 SquidGesture 修复首次默认开启，mobile 服务常驻；未发现定时自动内存清理路径，normal/deep 由手动或 URL 请求触发，不新增自动清理或迁移设置。优化会实际分配/触碰内存，可能触发系统 Jetsam、后台 App 重载或短时卡顿；**不要与手动内核模块已应用的实验性 24 小时压力延迟参数混用**。
+- 原有中文动画、120Hz、网络、桌面淡化、僵尸清理及手动内核功能的生产源码、原布局文件和旧设置项保持不变。内存操作不等于“后台永不重载”，请先保存工作，谨慎使用深度优化；没有目标设备帧率、功耗或内存效果实测。
+- 与独立 `com.crctdd.memtrim` 声明冲突，不能强制共装。已有独立版请先正常卸载再装本包；安装后重载 SpringBoard，并完全退出后重开“设置”。仅 iOS 16 Relaxin / RootHide。
+- 新入口采用显式 `jbroot` 加载，保留 NSError 与路径诊断；实际处理器原生 mock、旧基线、变异控制和隔离脚本测试结果以本分支 Actions / 交付记录为准，不是设备 AMFI/PAC、真实 Preferences 导航或 launchd 验收。
+- 详见 [MemTrim 集成与验证边界](docs/MEMTRIM-INTEGRATION.md)。以下各版本说明为历史，尤其旧版“没有安装脚本”不再描述 0.5.13。
+
 
 ## 0.5.12：只保留 cc优化系统内的中文动画设置入口
 

@@ -1,0 +1,25 @@
+MemTrim 0.1.2 — original binary integration in RelaxTune 0.5.13
+
+Original author / maintainer: crctdd
+Homepage: https://crctdd.github.io/repo/
+Original package: com.crctdd.memtrim 0.1.2 (iphoneos-arm64e)
+Supplied DEB SHA256: a1cce038aaebd34dbc511046c87a4fc02e682de63edcda665adedb50b7bff8fc
+
+This integration preserves the supplied executable, daemon, four injected modules,
+filters and preference bundle assets byte-for-byte. Original postinst/prerm scripts
+are archived separately. Active prerm remains exact; active postinst replaces root
+mkdir/chown/chmod on the mobile runtime directory with a new non-setuid helper.
+The helper permanently drops root identity before any runtime filesystem access
+and fails closed before service bootout if preparation is unsafe. No root fallback
+is used. Donor tar numeric ownership 501:20 is intentionally normalized to root
+0:0 in the installed package; donor file bytes and modes remain unchanged.
+The standalone PreferenceLoader MemTrim.plist is intentionally NOT installed;
+RelaxTune adds an explicit RootHide-aware internal entry to the unchanged panel.
+MemTrim preferences, notifications, URL actions, service identity and original
+behavior/defaults stay separate from RelaxTune's existing feature switch.
+Original authorship and contact links remain. No source-build reproducibility or
+new license grant is claimed: this supplied binary package includes no LICENSE.
+It is not a new version released by the original author. No binary patching,
+preference migration/reset, forced respring or extra automatic cleaning is added.
+Static checks and mock tests do not establish real-device AMFI/PAC, daemon or
+memory-cleaning behavior. Do not co-install the standalone MemTrim package.

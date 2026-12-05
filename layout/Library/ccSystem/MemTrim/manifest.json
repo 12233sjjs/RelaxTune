@@ -1,0 +1,364 @@
+{
+  "integration_version": "0.5.13",
+  "donor_package": "com.crctdd.memtrim",
+  "donor_version": "0.1.2",
+  "donor_architecture": "iphoneos-arm64e",
+  "author": "crctdd",
+  "homepage": "https://crctdd.github.io/repo/",
+  "donor_size": 176808,
+  "donor_sha256": "a1cce038aaebd34dbc511046c87a4fc02e682de63edcda665adedb50b7bff8fc",
+  "preserved_baseline": "02c13f9f3b192a9b8618d1b765f83f654ac76874",
+  "files": [
+    {
+      "path": "Library/LaunchDaemons/com.crctdd.memtrim.daemon.plist",
+      "size": 275,
+      "sha256": "7bb6087cd2b2c07ebaa10cff435b20e6aa922e752a714fd9e24d7411c5b05eff",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimClient.dylib",
+      "size": 169616,
+      "sha256": "2c94df80eb8583c17618acbe7d54c62fc5c6c701618b8923eea336b0bb2e0522",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimClient.plist",
+      "size": 87,
+      "sha256": "023eb9e22181a840bc7ead9806b70b33e6ebb5822adb1ffe5afda3873459c35b",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimSquidFix.dylib",
+      "size": 172448,
+      "sha256": "97837629420bbd7e1d025da443dcd538f891ba7975c42f36715177e898b6d9f8",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimSquidFix.plist",
+      "size": 85,
+      "sha256": "ddbd214bba764e1b46163e14acd84c1e90e9e32835e34fed493388391a021863",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimToast.dylib",
+      "size": 171232,
+      "sha256": "6c20e57ce245341fbfe16607b1bfcb6103a7cb933b0aa710ea3023cbf36a8f75",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimToast.plist",
+      "size": 85,
+      "sha256": "ddbd214bba764e1b46163e14acd84c1e90e9e32835e34fed493388391a021863",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimURL.dylib",
+      "size": 169600,
+      "sha256": "5adfcbe6c3ff4d4ae66d3ade41dd9e35f1c17bf43f0026980314c62239e787a0",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimURL.plist",
+      "size": 91,
+      "sha256": "c74e08d720077df4ece127b30dc22426d3c524d4718dee5d4d18976cad1f18c4",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+      "size": 387,
+      "sha256": "4d22b51d329f0a851b562e4525f30b268a20c6bed78a4b1d7cc560c9eb1a6234",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceBundles/MemTrimPrefs.bundle/MemTrimPrefs",
+      "size": 278208,
+      "sha256": "b1ab474c56977b8df0de19dd746968fe231f3d4fcd80d32ddeb2f0e3b98b5243",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceBundles/MemTrimPrefs.bundle/icon.png",
+      "size": 2458,
+      "sha256": "6d49d10cfde869c96dbabba7e9b3e6a68b1ca64ba351d021eb3b24c2c536dbf8",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceBundles/MemTrimPrefs.bundle/icon@2x.png",
+      "size": 5394,
+      "sha256": "8edf704401f43a669722439505ed54a811eb52369633b9748c64ae3d84942dce",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceBundles/MemTrimPrefs.bundle/icon@3x.png",
+      "size": 9618,
+      "sha256": "3ca440735d7813e5ca99be5250d536ff53a22a9baa943bfcd0670ec6c4c88c82",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "usr/libexec/memtrimd",
+      "size": 190080,
+      "sha256": "2799d3afd19249f6135ea7fb28cae819cc6d27a7c3e318a90f528cc1ce309b8d",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    }
+  ],
+  "original_donor_files": [
+    {
+      "path": "Library/LaunchDaemons/com.crctdd.memtrim.daemon.plist",
+      "size": 275,
+      "sha256": "7bb6087cd2b2c07ebaa10cff435b20e6aa922e752a714fd9e24d7411c5b05eff",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimClient.dylib",
+      "size": 169616,
+      "sha256": "2c94df80eb8583c17618acbe7d54c62fc5c6c701618b8923eea336b0bb2e0522",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimClient.plist",
+      "size": 87,
+      "sha256": "023eb9e22181a840bc7ead9806b70b33e6ebb5822adb1ffe5afda3873459c35b",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimSquidFix.dylib",
+      "size": 172448,
+      "sha256": "97837629420bbd7e1d025da443dcd538f891ba7975c42f36715177e898b6d9f8",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimSquidFix.plist",
+      "size": 85,
+      "sha256": "ddbd214bba764e1b46163e14acd84c1e90e9e32835e34fed493388391a021863",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimToast.dylib",
+      "size": 171232,
+      "sha256": "6c20e57ce245341fbfe16607b1bfcb6103a7cb933b0aa710ea3023cbf36a8f75",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimToast.plist",
+      "size": 85,
+      "sha256": "ddbd214bba764e1b46163e14acd84c1e90e9e32835e34fed493388391a021863",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimURL.dylib",
+      "size": 169600,
+      "sha256": "5adfcbe6c3ff4d4ae66d3ade41dd9e35f1c17bf43f0026980314c62239e787a0",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/MemTrimURL.plist",
+      "size": 91,
+      "sha256": "c74e08d720077df4ece127b30dc22426d3c524d4718dee5d4d18976cad1f18c4",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceBundles/MemTrimPrefs.bundle/Info.plist",
+      "size": 387,
+      "sha256": "4d22b51d329f0a851b562e4525f30b268a20c6bed78a4b1d7cc560c9eb1a6234",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceBundles/MemTrimPrefs.bundle/MemTrimPrefs",
+      "size": 278208,
+      "sha256": "b1ab474c56977b8df0de19dd746968fe231f3d4fcd80d32ddeb2f0e3b98b5243",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceBundles/MemTrimPrefs.bundle/icon.png",
+      "size": 2458,
+      "sha256": "6d49d10cfde869c96dbabba7e9b3e6a68b1ca64ba351d021eb3b24c2c536dbf8",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceBundles/MemTrimPrefs.bundle/icon@2x.png",
+      "size": 5394,
+      "sha256": "8edf704401f43a669722439505ed54a811eb52369633b9748c64ae3d84942dce",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceBundles/MemTrimPrefs.bundle/icon@3x.png",
+      "size": 9618,
+      "sha256": "3ca440735d7813e5ca99be5250d536ff53a22a9baa943bfcd0670ec6c4c88c82",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "Library/PreferenceLoader/Preferences/MemTrim.plist",
+      "size": 188,
+      "sha256": "74cd7623667c4669f272aaa51f9961e561f10710483169b08cc3513811227f14",
+      "mode": "0o644",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "usr/libexec/memtrimd",
+      "size": 190080,
+      "sha256": "2799d3afd19249f6135ea7fb28cae819cc6d27a7c3e318a90f528cc1ce309b8d",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    }
+  ],
+  "installer_scripts": [
+    {
+      "path": "postinst",
+      "size": 1939,
+      "sha256": "14f04c322b6817f20ea4b911471b5934052fe87712c60af4b5d4c4123f981046",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    },
+    {
+      "path": "prerm",
+      "size": 1936,
+      "sha256": "47ace03795d48b304b77391d6bf76ecd6c7c8b54d58d19295544efba236bd639",
+      "mode": "0o755",
+      "uid": 501,
+      "gid": 20,
+      "type": "file"
+    }
+  ],
+  "active_installer_scripts": [
+    {
+      "path": "postinst",
+      "size": 2018,
+      "sha256": "8b1b66de491bb2ffbebec805d1c7c90892d0ebd557fc2f457b6a9886965a15b2",
+      "mode": "0o755",
+      "type": "file",
+      "expected_final_uid": 0,
+      "expected_final_gid": 0
+    },
+    {
+      "path": "prerm",
+      "size": 1936,
+      "sha256": "47ace03795d48b304b77391d6bf76ecd6c7c8b54d58d19295544efba236bd639",
+      "mode": "0o755",
+      "type": "file",
+      "expected_final_uid": 0,
+      "expected_final_gid": 0
+    }
+  ],
+  "removed_paths": [
+    "Library/PreferenceLoader/Preferences/MemTrim.plist"
+  ],
+  "installed_payload_uid": 0,
+  "installed_payload_gid": 0,
+  "entry": {
+    "path": "Library/PreferenceLoader/Preferences/MemTrim.plist",
+    "packaged": false,
+    "internal_action": "rtOpenMemTrim:",
+    "bundle": "MemTrimPrefs",
+    "principal_class": "MTPreferencesController"
+  },
+  "binary_modifications": false,
+  "source_to_binary_reproducibility_proven": false,
+  "device_tested": false,
+  "license_in_donor": false,
+  "own_preferences_domain": "com.crctdd.memtrim",
+  "service_label": "com.crctdd.memtrim.daemon",
+  "no_extra_automatic_cleaning": true,
+  "installer_hardening": {
+    "original_scripts_archived": true,
+    "active_prerm_unmodified": true,
+    "active_postinst_modified": true,
+    "helper_path": "usr/libexec/RelaxTuneMemTrimPrepare",
+    "runtime_creation_identity": "mobile",
+    "no_root_runtime_path_mutation": true,
+    "permanent_privilege_drop_before_filesystem": true,
+    "no_root_fallback": true,
+    "helper_failure_before_service_bootout": true
+  }
+}

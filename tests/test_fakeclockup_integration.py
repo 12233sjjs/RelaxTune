@@ -176,7 +176,7 @@ def check_notice(path):
 def check_control(path):
     fields = dict(line.split(":", 1) for line in path.read_text().splitlines()
                   if line and not line[0].isspace() and ":" in line)
-    assert fields["Version"].strip() == "0.5.12", path
+    assert fields["Version"].strip() == "0.5.13", path
     conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
     assert {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2",
             "com.doimty.promotion", "cn.zqbb.fix120hz", "cn.zqbb.fix120hz15",
@@ -247,8 +247,12 @@ def check_library(library, packaged=False):
     check_macho(library / "PreferenceBundles/FakeClockUp.bundle/FakeClockUp",
                 PREFS_DEPENDENCIES, "/Library/PreferenceBundles/FakeClockUp.bundle/FakeClockUp",
                 26, 105520, (16384, 131072))
+    # The new MemTrim module is independently pinned by test_memtrim_integration;
+    # no other additional dylib is accepted by this existing animation gate.
     allowed = {"MobileSubstrate/DynamicLibraries/FakeClockUp.dylib",
                "MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.dylib"}
+    allowed.update("MobileSubstrate/DynamicLibraries/" + name + ".dylib" for name in
+                   ("MemTrimClient", "MemTrimSquidFix", "MemTrimToast", "MemTrimURL"))
     if packaged:
         allowed.add("MobileSubstrate/DynamicLibraries/RelaxTune.dylib")
     dylibs = {p.relative_to(library).as_posix() for p in library.rglob("*.dylib") if p.is_file()}

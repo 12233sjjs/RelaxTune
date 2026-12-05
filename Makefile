@@ -25,7 +25,7 @@ endif
 include $(THEOS_MAKE_PATH)/tweak.mk
 
 BUNDLE_NAME = RelaxTunePrefs
-RelaxTunePrefs_FILES = prefs/RootController.m
+RelaxTunePrefs_FILES = prefs/RootController.m prefs/MemTrimBridge.m
 RelaxTunePrefs_INSTALL_PATH = /Library/PreferenceBundles
 RelaxTunePrefs_PRIVATE_FRAMEWORKS = Preferences
 RelaxTunePrefs_FRAMEWORKS = UIKit Foundation
@@ -34,3 +34,14 @@ RelaxTunePrefs_LDFLAGS += -F$(THEOS_PROJECT_DIR)/work/frameworks
 RelaxTunePrefs_RESOURCE_DIRS = prefs/Resources
 
 include $(THEOS_MAKE_PATH)/bundle.mk
+
+# This helper drops real/effective/saved root credentials before touching the
+# mobile runtime directory. The original MemTrim binaries remain unchanged.
+TOOL_NAME = RelaxTuneMemTrimPrepare
+RelaxTuneMemTrimPrepare_FILES = installer/MemTrimRuntimePrepare.m installer/MemTrimRuntime.c
+RelaxTuneMemTrimPrepare_INSTALL_PATH = /usr/libexec
+RelaxTuneMemTrimPrepare_FRAMEWORKS = Foundation
+RelaxTuneMemTrimPrepare_CFLAGS = -Iinstaller -Wall -Wextra -Werror
+RelaxTuneMemTrimPrepare_OBJCFLAGS = -fobjc-arc
+RelaxTuneMemTrimPrepare_LDFLAGS = -lroothide
+include $(THEOS_MAKE_PATH)/tool.mk

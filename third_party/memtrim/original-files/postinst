@@ -1,0 +1,52 @@
+#!/bin/sh
+set -eu
+mode='roothide'
+action='postinst'
+label='com.crctdd.memtrim.daemon'
+case "$action:${1:-}" in
+    postinst:configure|prerm:remove|prerm:upgrade|prerm:deconfigure) ;;
+    *) exit 0 ;;
+esac
+case "$mode" in
+    rootless) mt_prefix='/var/jb' ;;
+    # Bootstrap commands and the package shell use jailbreak-relative paths.
+    # launchctl itself rebases the plist path and ProgramArguments for launchd.
+    roothide) mt_prefix='' ;;
+    *) echo 'MemTrim: unsupported package mode.' >&2; exit 1 ;;
+esac
+mt_plist="$mt_prefix/Library/LaunchDaemons/$label.plist"
+mt_binary="$mt_prefix/usr/libexec/memtrimd"
+mt_launchctl='/bin/launchctl'
+if [ -x "$mt_prefix/bin/launchctl" ]; then mt_launchctl="$mt_prefix/bin/launchctl"; fi
+if [ -x "$mt_prefix/usr/bin/launchctl" ]; then mt_launchctl="$mt_prefix/usr/bin/launchctl"; fi
+# iOS 16+ launchctl redirects system bootstraps to this user domain when
+# user sessions are enabled. Probe support instead of guessing from the OS.
+mt_domain='system'
+if "$mt_launchctl" print user/foreground >/dev/null 2>&1; then
+    mt_domain='user/foreground'
+fi
+mt_bootout() {
+    if [ "$mt_domain" = user/foreground ]; then
+        "$mt_launchctl" bootout "user/foreground/$label" 2>/dev/null || true
+    fi
+    # Also remove this package's old system job during upgrades/migration.
+    "$mt_launchctl" bootout "system/$label" 2>/dev/null || true
+}
+if [ "$action" = prerm ]; then
+    mt_bootout
+    exit 0
+fi
+mt_bootout
+mt_runtime="$mt_prefix/var/mobile/Library/MemTrim"
+mkdir -p "$mt_runtime"
+chown 501:501 "$mt_runtime"
+chmod 700 "$mt_runtime"
+"$mt_binary" --configure
+chmod 644 "$mt_plist"
+"$mt_launchctl" bootstrap "$mt_domain" "$mt_plist"
+if ! "$mt_launchctl" print "$mt_domain/$label" >/dev/null; then
+    echo "MemTrim: service was not registered in $mt_domain." >&2
+    exit 1
+fi
+"$mt_launchctl" kickstart "$mt_domain/$label"
+# No respring or foreground app launch is forced by the package scripts.
