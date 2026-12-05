@@ -344,12 +344,13 @@ static void testFixtureClasses(void) {
 #undef RT_ASSERT_FIXTURE_CLASS
 }
 
-static void near(double actual, double expected) {
+static void RTAssertNear(double actual, double expected, unsigned line) {
     if (!(fabs(actual - expected) < 1e-9)) {
-        fprintf(stderr, "near mismatch: actual=%.12f expected=%.12f\n", actual, expected);
+        fprintf(stderr, "near mismatch at line %u: actual=%.12f expected=%.12f\n", line, actual, expected);
         abort();
     }
 }
+#define near(actual, expected) RTAssertNear((actual), (expected), __LINE__)
 // 0.5 changes eligible timing only: caller options, curves and public spring
 // parameters must survive; do not restore the old forced ease-out conversion.
 static void testUIKit(void) {
