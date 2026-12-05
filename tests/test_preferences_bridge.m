@@ -343,7 +343,7 @@ static void RTRunCase(NSString *name) {
         CHECK(alert.actions.count == 1 && [alert.actions.firstObject.title isEqual:@"确定"] &&
               alert.actions.firstObject.style == UIAlertActionStyleCancel, "dismiss-action");
         CHECK(alert.message.length > 0 && ![alert.message containsString:@"(null)"], "concrete-fallback");
-        RTContains(alert.message, RTResolvedPath ?: @"<未解析>", "error-path");
+        RTContains(alert.message, RTResolvedPath.length ? RTResolvedPath : @"<未解析>", "error-path");
         RTContains(alert.message, @"无需另装独立 FakeClockUp", "recovery-guidance");
         if (![name isEqual:@"load-error"]) RTContains(alert.message, fallback, "failure-fallback");
         if (RTLoadError) {
