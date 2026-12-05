@@ -1,10 +1,10 @@
 Package: com.12233sjjs.relaxtune
 Name: cc优化系统
-Version: 0.5.8
+Version: 0.5.9
 Architecture: iphoneos-arm64
-Description: Independent animation controls, connection waiting and optional TCP_NODELAY for Relaxin; ProMotion120 1.0.15-1 refresh-policy integration.
+Description: Original FakeClockUp 1.0.0 animation engine and settings; Relaxin connection controls and ProMotion120 1.0.15-1 integration.
 Maintainer: 12233sjjs
 Author: 12233sjjs
 Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate, preferenceloader
-Conflicts: com.doimty.promotion, cn.zqbb.fix120hz, cn.zqbb.fix120hz15, com.zqbb.fix120hz, com.zqbb.dynamic120hz
+Conflicts: com.doimty.promotion, cn.zqbb.fix120hz, cn.zqbb.fix120hz15, com.zqbb.fix120hz, com.zqbb.dynamic120hz, com.ichitaso.fakeclockup, jp.novi.fakeclockup, jp.novi.fakeclockup2

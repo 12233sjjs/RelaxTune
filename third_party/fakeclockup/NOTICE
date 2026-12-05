@@ -1,0 +1,9 @@
+FakeClockUp 1.0.0
+Original author: Yusuke Ito (novi)
+Per-app settings: moyashi (hitoriblog)
+Special thanks: r_plus
+Maintained fork: ichitaso
+https://github.com/ichitaso/FakeClockUp
+https://ichitaso.com
+
+The FakeClockUp module, settings bundle and resources are redistributed unmodified from the user-supplied package under the included Apache License, Version 2.0. This is a separate module; RelaxTune authors do not claim authorship of FakeClockUp. No modified third-party code is included. The original license remains in FakeClockUp.bundle/LICENSE.

@@ -11,7 +11,7 @@ endif
 include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = RelaxTune
-RelaxTune_FILES = src/Tweak.x src/Animation.x src/VisualDimming.x src/Refresh.x src/Network.x src/Settings.m
+RelaxTune_FILES = src/Tweak.x src/VisualDimming.x src/Refresh.x src/Network.x src/Settings.m
 RelaxTune_FRAMEWORKS = UIKit QuartzCore Foundation
 RelaxTune_CFLAGS = -Isrc
 RelaxTune_OBJCFLAGS = -fobjc-arc

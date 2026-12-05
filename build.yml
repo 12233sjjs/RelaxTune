@@ -1,10 +1,10 @@
-# Historical reference only; not the active workflow. Do not use for 0.5.1.
-# Current RootHide-only workflow: .github/workflows/build.yml.
+# Reference mirror only; GitHub runs .github/workflows/build.yml.
+# Keep effective tests/build gates synchronized with that active workflow.
 name: Build and package
 
 on:
   push:
-    branches: [main, codex/animation-stutter-0.4.12]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205]
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Test core with sanitizers
         run: |
           mkdir -p work
@@ -23,6 +26,11 @@ jobs:
       - name: Validate property lists and settings
         run: |
           python3 tests/test_preferences.py
+          python3 tests/test_promotion_adapter.py
+          python3 -m pip install --disable-pip-version-check capstone==5.0.3
+          python3 tests/test_fakeclockup_integration.py
+          python3 tests/test_fakeclockup_guards.py
+          python3 tests/test_visual_dimming.py
           python3 - <<'PY'
           import pathlib, plistlib
           for path in pathlib.Path(".").rglob("*.plist"):
@@ -45,12 +53,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scheme: [rootless, roothide]
+        scheme: [roothide]
     env:
       THEOS: ${{ github.workspace }}/work/theos
     steps:
       - uses: actions/checkout@v4
-      - name: Test app exclusion policy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test preserved app policy (inert Settings math, not animation runtime)
         run: |
           mkdir -p work
           clang -std=c11 -Wall -Wextra -Werror -fobjc-arc -framework Foundation -Isrc \
@@ -63,8 +74,7 @@ jobs:
           brew list ldid >/dev/null 2>&1 || brew install ldid
           brew list dpkg >/dev/null 2>&1 || brew install dpkg
           git clone https://github.com/roothide/theos.git "$THEOS"
-          git -C "$THEOS" checkout cfba89a53a05b4a1b822121158acc3669c20602f ||
-            git -C "$THEOS" checkout HEAD
+          git -C "$THEOS" checkout --detach 958fea4f779943505b15b93c88bb4db8d97b346d
           git -C "$THEOS" submodule update --init --recursive
           sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
           mkdir -p "$THEOS/sdks"
@@ -74,14 +84,22 @@ jobs:
             https://raw.githubusercontent.com/theos/sdks/0222fd5413cf4b9af096f37b4621afa2688572f7/iPhoneOS16.5.sdk/System/Library/PrivateFrameworks/Preferences.framework/Preferences.tbd \
             -o work/frameworks/Preferences.framework/Preferences.tbd
           echo "9daceaff6cf94346594a12f9ef9c2ea23de15475b516f9e33c20871a018c098b  work/frameworks/Preferences.framework/Preferences.tbd" | shasum -a 256 -c -
-      - name: Test animation hooks against Objective-C fixtures
+      - name: Validate original FakeClockUp before build
         run: |
-          perl "$THEOS/bin/logos.pl" -c generator=internal src/Animation.x > work/Animation-test.m
+          python3 -m pip install --disable-pip-version-check capstone==5.0.3
+          python3 tests/test_fakeclockup_integration.py
+          python3 tests/test_fakeclockup_guards.py
+      - name: Test experimental desktop fade hooks against Objective-C fixtures
+        run: |
+          perl "$THEOS/bin/logos.pl" -c generator=internal src/VisualDimming.x > work/VisualDimming-test.m
           clang -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-function -fobjc-arc \
-            -framework Foundation -framework QuartzCore -Itests/stubs -Isrc \
-            work/Animation-test.m tests/test_animation_hooks.m src/Settings.m -o work/test_animation_hooks
-          ./work/test_animation_hooks
-          ./work/test_animation_hooks --wake-fallback
+            -include tests/visual_dimming_fixture_namespace.h \
+            -framework Foundation -Itests/stubs -Isrc \
+            work/VisualDimming-test.m tests/test_visual_dimming.m src/Settings.m -o work/test_visual_dimming
+          ./work/test_visual_dimming
+          for mode in --bad-fade-abi --bad-target-abi --missing-manager --bad-lock-abi --missing-app-class --app-process --subclass-abi-drift --inherited-crossfade --partial-lock-state; do
+            ./work/test_visual_dimming "$mode"
+          done
       - name: Build ${{ matrix.scheme }}
         run: |
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }} -j2
@@ -89,27 +107,43 @@ jobs:
         run: |
           mkdir -p work/extracted
           dpkg-deb -x packages/*.deb work/extracted
+          dpkg-deb -e packages/*.deb work/extracted/DEBIAN
           python3 tests/test_preferences.py work/extracted
-          path="$(find work/extracted -name RelaxTune.dylib -print -quit)"
-          test -n "$path"
-          file "$path"
-          lipo -archs "$path"
-          otool -L "$path"
-          if find work/extracted -name RelaxTuneAudio.dylib -print -quit | grep -q .; then
-            echo "Audio module must not be packaged" >&2
-            exit 1
-          fi
-          prefs="$(find work/extracted -path '*/RelaxTunePrefs.bundle/RelaxTunePrefs' -print -quit)"
-          test -n "$prefs"
-          lipo -archs "$prefs"
+          python3 tests/test_promotion_adapter.py work/extracted
+          python3 tests/test_fakeclockup_integration.py work/extracted
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          root = Path('work/extracted')
+          libraries = [p for p in (root / 'Library', root / 'var/jb/Library') if p.is_dir()]
+          assert len(libraries) == 1, libraries
+          library = libraries[0]
+          for relative in (
+              'MobileSubstrate/DynamicLibraries/RelaxTune.dylib',
+              'MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.dylib',
+              'MobileSubstrate/DynamicLibraries/FakeClockUp.dylib',
+              'PreferenceBundles/RelaxTunePrefs.bundle/RelaxTunePrefs',
+              'PreferenceBundles/FakeClockUp.bundle/FakeClockUp',
+          ):
+              path = library / relative
+              assert path.is_file(), path
+              for command in (['file', str(path)], ['lipo', '-archs', str(path)], ['otool', '-L', str(path)]):
+                  subprocess.run(command, check=True)
+          assert not list(root.rglob('RelaxTuneAudio.dylib')), 'Audio module must not be packaged'
+          PY
           dpkg-deb --info packages/*.deb
           dpkg-deb --contents packages/*.deb
           {
             echo "Commit: $GITHUB_SHA"
             echo "Scheme: ${{ matrix.scheme }}"
-            echo "Theos: cfba89a53a05b4a1b822121158acc3669c20602f"
+            echo "Theos: $(git -C "$THEOS" rev-parse HEAD)"
+            echo "Theos submodules:"
+            git -C "$THEOS" submodule status --recursive
+            echo "Package origin: Theos source rebuild; distinct from the audited prebuilt dist/ DEB"
             xcodebuild -version
             echo "Core tests: passed in test job"
+            echo "FakeClockUp: original nine donor files, architecture/dependencies/signature pages verified"
+            echo "FakeClockUp and preserved app-policy checks: NOT animation runtime/device safety proof"
             echo "Device validation: NOT PERFORMED"
           } > packages/BUILD-INFO-${{ matrix.scheme }}.txt
           (cd packages && shasum -a 256 *.deb > SHA256-${{ matrix.scheme }}.txt)
@@ -135,7 +169,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="$(sed -n 's/^Version: //p' control)"
+          version="$(python3 -c 'from pathlib import Path; print(next(line.split(":", 1)[1].strip() for line in Path("control").read_text().splitlines() if line.startswith("Version:")))')"
           gh release create "v$version" artifacts/* --target "$GITHUB_SHA" \
             --title "cc优化系统 $version (device testing required)" \
             --notes-file RELEASE_NOTES.md --prerelease

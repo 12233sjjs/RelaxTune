@@ -1,8 +1,21 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin v0.5.8 制作的实验性插件。
-提供历史标准 rootless 和 RootHide 构建。**当前 0.5.8 动画优化构建仅提供 RootHide / iphoneos-arm64e 包**，
-因为用户提供的 ProMotion120 模块是 arm64e RootHide 二进制；不把它冒充标准 rootless 模块。
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.9**，仅提供 **RootHide / iphoneos-arm64e** 构建；内含原始 FakeClockUp 和 ProMotion120 RootHide 供体，不适用于标准 rootless。
+
+## 0.5.9：真正替换为上传包的 FakeClockUp
+
+- **直接使用用户上传 FakeClockUp 1.0.0 的原始动画 dylib 和原版设置**，9 个 Library 文件逐字节保留，不是模仿算法。Apache-2.0 许可证、原作者署名和指纹见 [供体来源](third_party/fakeclockup/manifest.json)。
+- 不再编译、调用 RelaxTune 0.5.8 的旧动画 Hook，避免两套加速叠加。高刷 ProMotion120 1.0.15-1、网络、桌面淡化、僵尸清理和手动内核模块保持原实现/默认值，音效仍不打包。
+- **动画设置在“设置 → FakeClockUp”**，cc优化系统内也提供原版设置入口。动画使用 FakeClockUp 自己的开关/速度/App 名单；cc 的“功能开关（不含动画）”不控制它。旧 0–10 等级、唤醒/解锁独立设置不再生效、不自动迁移；旧保存值不重置。
+- 安装后须重载 SpringBoard 并重开 App。不能与独立 FakeClockUp 同时安装，control 已声明冲突；不要强制覆盖。改变高刷/cc 功能开关后同样需要重载并重开。
+- **没有目标设备验证**。静态指纹、签名页摘要、非动画夹具和 CI 构建不能证明实际 PAC/AMFI 信任、设置导航、两供体共存、帧率/耗电或卡顿已解决。
+- 新包从本分支 Actions 或实际交付链接获取；历史 `dist/` / Releases 不是本版。详见 [0.5.9 替换与安装说明](docs/FAKECLOCKUP-REPLACEMENT.md)。
+
+---
+
+## 历史说明（0.5.8 及更早，动画部分不适用于 0.5.9）
+
+以下保留旧设计与审计背景；涉及旧动画等级、总开关、文件夹/锁屏策略、旧动画测试的内容均仅描述对应历史版本。当前行为以上方 0.5.9 说明为准。
 
 ## 0.5.8：受限 Core Animation 动画优化
 

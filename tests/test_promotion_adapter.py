@@ -40,21 +40,14 @@ assert 'RTEnabled' in network and 'RTTCPNoDelay' in network
 assert '@loader_path/RelaxTuneProMotion120.dylib' in source
 assert 'RTLD_NOW | RTLD_LOCAL' in source
 assert '%hook' not in source and 'dlclose(' not in source
-animation = (root / 'src/Animation.x').read_text()
-helper = re.search(r'static void RTApply120FrameRate\(id settings\) \{(.*?)\n\}', animation, re.S).group(1)
-assert '(void)settings;' in helper and 'CAFrameRateRangeMake' not in helper
+assert 'src/Animation.x' not in (root / 'Makefile').read_text().split('RelaxTune_FILES =', 1)[1].split('\n', 1)[0]
+assert 'RTInstallAnimationHooks' not in tweak
 items = plist('prefs/Resources/Root.plist')['items']
 settings = {i.get('key'): i for i in items if i.get('key')}
 for key in ['Enabled', 'HighRefresh']:
     assert settings[key]['default'] is True
 assert '重启生效' in settings['HighRefresh']['label']
-assert 'Version: 0.5.8\n' in (root / 'control').read_text()
-assert '%group RTCoreAnimationHooks' in animation
-assert 'RTCoreAnimationSystemExcluded' in animation
-assert 'com.apple.springboard.SpringBoardOutofCallUI' in animation
-assert 'animation.repeatCount != 0.0 || animation.repeatDuration != 0.0' in animation
-assert '[animation isKindOfClass:[CASpringAnimation class]]' in animation
-assert 'RTPropertyAnimationDepth' in animation and 'RTAnimationDepth' in animation
+assert 'Version: 0.5.9\n' in (root / 'control').read_text()
 assert 'Conflicts: com.doimty.promotion,' in (root / 'control').read_text()
 assert 'THEOS_PACKAGE_SCHEME ?= roothide' in (root / 'Makefile').read_text()
-print('PASS: original provider, manual filter, startup switches, old helper removal, source metadata')
+print('PASS: original provider, manual filter, startup switches, retired engine disconnected, source metadata')

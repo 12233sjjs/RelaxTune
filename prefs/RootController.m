@@ -3,8 +3,6 @@
 #import <Preferences/PSTableCell.h>
 #import <UIKit/UIKit.h>
 #import <notify.h>
-#include <math.h>
-#include "Animation.h"
 
 static CFStringRef const RTDomain = CFSTR("com.12233sjjs.relaxtune");
 
@@ -19,47 +17,6 @@ static void RTWritePreference(NSString *key, id value) {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
         CFSTR("com.12233sjjs.relaxtune.changed"), NULL, NULL, YES);
 }
-
-@interface RTFactorCell : PSTableCell
-@property(nonatomic, strong) UIStepper *factorStepper;
-@property(nonatomic, copy) NSString *preferenceKey;
-@property(nonatomic, copy) NSString *settingTitle;
-@end
-
-@implementation RTFactorCell
-- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)identifier
-                    specifier:(PSSpecifier *)specifier {
-    self = [super initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:identifier specifier:specifier];
-    if (self) {
-        _factorStepper = [[UIStepper alloc] init];
-        _factorStepper.minimumValue = 0.0;
-        _factorStepper.maximumValue = 10.0;
-        _factorStepper.stepValue = 0.1;
-        _factorStepper.wraps = NO;
-        _preferenceKey = [specifier propertyForKey:@"key"];
-        _settingTitle = [specifier propertyForKey:@"label"];
-        _factorStepper.accessibilityLabel = _settingTitle;
-        id saved = RTReadPreference(_preferenceKey);
-        double factor = [saved isKindOfClass:NSNumber.class]
-            ? [saved doubleValue] : [[specifier propertyForKey:@"default"] doubleValue];
-        _factorStepper.value = RTClampFactor(factor);
-        [_factorStepper addTarget:self action:@selector(factorChanged:) forControlEvents:UIControlEventValueChanged];
-        self.accessoryView = _factorStepper;
-        self.selectionStyle = UITableViewCellSelectionStyleNone;
-        [self updateLabel];
-    }
-    return self;
-}
-- (void)updateLabel {
-    self.textLabel.text = self.settingTitle;
-    self.detailTextLabel.text = [NSString stringWithFormat:@"%.1f", self.factorStepper.value];
-}
-- (void)factorChanged:(UIStepper *)stepper {
-    stepper.value = RTClampFactor(stepper.value);
-    RTWritePreference(self.preferenceKey, @(stepper.value));
-    [self updateLabel];
-}
-@end
 
 @interface RTRootController : PSListController
 @end
@@ -96,7 +53,7 @@ static void RTWritePreference(NSString *key, id value) {
 - (void)rtEditAnimationExclusions:(PSSpecifier *)specifier {
     id saved = RTReadPreference(@"AnimationExcludedApps");
     NSArray<NSString *> *identifiers = [saved isKindOfClass:NSArray.class] ? saved : @[];
-    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"动画屏蔽名单"
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"桌面淡化屏蔽名单"
         message:identifiers.count ? [identifiers componentsJoinedByString:@"\n"] : @"名单为空"
         preferredStyle:UIAlertControllerStyleAlert];
     [menu addAction:[UIAlertAction actionWithTitle:@"添加 Bundle ID" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {

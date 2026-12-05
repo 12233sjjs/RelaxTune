@@ -51,42 +51,48 @@ assert entry["cell"] == "PSLinkCell"
 assert entry["bundle"] == info["CFBundleExecutable"] == "RelaxTunePrefs"
 assert entry["detail"] == info["NSPrincipalClass"] == "RTRootController"
 switches = {item["key"]: item for item in settings if item["cell"] == "PSSwitchCell"}
-assert set(switches) == {"Enabled", "Animations", "Network", "TCPNoDelay",
-                         "HighRefresh", "ZombieReap",
-                         "WakeAnimations", "UnlockAnimations", "ReduceHomeScreenFade"}
-for key, item in switches.items():
-    assert item["defaults"] == "com.12233sjjs.relaxtune", key
-    assert type(item["default"]) is bool, key
-assert switches["TCPNoDelay"]["default"] is False
-assert switches["HighRefresh"]["default"] is True
-assert switches["ZombieReap"]["default"] is False
-assert switches["WakeAnimations"]["default"] is False
-assert switches["UnlockAnimations"]["default"] is False
-assert switches["ReduceHomeScreenFade"]["default"] is False
-levels = {item["key"]: item for item in settings if item.get("cellClass") == "RTFactorCell"}
-assert set(levels) == {"AnimationAcceleration", "WakeAcceleration", "UnlockAcceleration"}
-assert levels["AnimationAcceleration"]["default"] == 3.0
-assert "default" not in levels["WakeAcceleration"] and "default" not in levels["UnlockAcceleration"]
-assert any(item.get("action") == "rtEditAnimationExclusions:" and "detail" not in item
-           for item in settings)
+assert set(switches) == {"Enabled", "Network", "TCPNoDelay", "HighRefresh",
+                         "ZombieReap", "ReduceHomeScreenFade"}
+expected = {
+    "Enabled": ("功能开关（不含动画）", True),
+    "Network": ("等待网络恢复", True),
+    "TCPNoDelay": ("TCP 小包低延迟", False),
+    "HighRefresh": ("ProMotion 120Hz（重启生效）", True),
+    "ZombieReap": ("自动清理僵尸进程", False),
+    "ReduceHomeScreenFade": ("减少桌面淡化（实验）", False),
+}
+for key, (label, default) in expected.items():
+    assert switches[key] == {
+        "cell": "PSSwitchCell", "label": label, "key": key,
+        "defaults": "com.12233sjjs.relaxtune", "default": default,
+    }, f"Non-animation preference changed: {key}"
+    assert type(switches[key]["default"]) is bool, key
+retired = {"Animations", "AnimationAcceleration", "WakeAnimations",
+           "WakeAcceleration", "UnlockAnimations", "UnlockAcceleration"}
+assert not any(item.get("key") in retired or item.get("cellClass") == "RTFactorCell"
+               for item in settings), "Retired animation controls must not be exposed"
+links = [item for item in settings if item.get("bundle") == "FakeClockUp"]
+assert len(links) == 1
+for key, value in {"cell": "PSLinkCell", "bundle": "FakeClockUp",
+                   "detail": "FakeClockUpSettingsController", "isController": "1",
+                   "label": "FakeClockUp 动画设置"}.items():
+    assert links[0][key] == value, key
+assert any("FakeClockUp" in item.get("footerText", "") and
+           "独立开关" in item["footerText"] and "不控制动画" in item["footerText"]
+           for item in settings), "Explain that the RelaxTune switch does not control FakeClockUp"
+buttons = [item for item in settings if item.get("action") == "rtEditAnimationExclusions:"]
+assert len(buttons) == 1 and buttons[0] == {
+    "cell": "PSButtonCell", "label": "桌面淡化屏蔽名单",
+    "action": "rtEditAnimationExclusions:",
+}
 assert not any("音效" in item.get("label", "") or item.get("key") == "Audio"
                for item in settings)
 if len(sys.argv) == 1:
     controller_source = (root / "prefs/RootController.m").read_text(encoding="utf-8")
     assert "rtEditAnimationExclusions:(PSSpecifier *)specifier" in controller_source
     assert "RTAnimationExclusionController" not in controller_source
-    assert "_factorStepper.stepValue = 0.1;" in controller_source
-    assert 'propertyForKey:@"default"] doubleValue' in controller_source
-    tweak_source = (root / "src/Animation.x").read_text(encoding="utf-8")
-    # The existing 0.5 implementation preserves the caller's curve/options.
-    assert "RTSmoothOptions" not in tweak_source
-    assert "%orig(value, wait, options, animations, RTIndependentUIKitCompletion(completion));" in tweak_source
-    # Completion continues with the original arguments/options in a new timing
-    # scope; it is not an inherited animations block or a rescheduled callback.
-    assert "@try { completion(finished); }" in tweak_source
-    assert "@try { completion(position); }" in tweak_source
-    assert "@finally { RTRestoreCompletionStage(previous); }" in tweak_source
     lifecycle_source = (root / "src/Tweak.x").read_text(encoding="utf-8")
+    assert "RTInstallAnimationHooks" not in lifecycle_source
     # Every packaged app entry uses bundle eligibility, never external blacklists.
     settings_source = (root / "src/Settings.m").read_text(encoding="utf-8")
     for removed in ("RootHideConfig.plist", "appconfig", "com.tencent.smoba",
@@ -96,7 +102,7 @@ if len(sys.argv) == 1:
     main_guard = main_ctor.index("if (!RTSpringBoard && !RTShouldLoadAppHooks()) return;")
     assert main_guard < main_ctor.index("RTLoadSettings();")
     assert main_guard < main_ctor.index("CFNotificationCenterAddObserver")
-    assert main_guard < main_ctor.index("RTInstallAnimationHooks")
+    assert main_guard < main_ctor.index("RTInstallVisualDimmingHooks")
     assert main_guard < main_ctor.index("%init(RTApps)")
     network_source = (root / "src/Network.x").read_text(encoding="utf-8")
     network_ctor = network_source.split("%ctor", 1)[1]
@@ -109,4 +115,4 @@ if len(sys.argv) == 1:
         assert removed not in lifecycle_source, f"Removed power path: {removed}"
     assert not (root / "src/PowerPolicy.c").exists()
     assert not (root / "src/PowerPolicy.h").exists()
-print("PASS: PreferenceLoader metadata, independent animation settings, no power/thermal controls")
+print("PASS: PreferenceLoader metadata, independent original FakeClockUp settings, preserved non-animation controls")

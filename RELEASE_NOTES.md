@@ -1,3 +1,12 @@
+# 0.5.9 — original FakeClockUp engine replacement (2026-12-05)
+
+- Replace, rather than extend, the RelaxTune animation engine with the exact FakeClockUp 1.0.0 dylib and settings bundle supplied by the user (DEB SHA-256 `87068cbebbdfc44a10fee7a9f02f9cfbce95f363c162bdd0715a3b9c8ad15e14`). Preserve all donor Library files byte-for-byte, including filter, preferences, resources and Apache-2.0 license.
+- Remove `src/Animation.x` from the main build and remove its installer call. Historical animation sources and fixtures remain for reference, not as validation of the new binary engine. No old UIView, SBF or Core Animation timing hooks are installed by RelaxTune.
+- Replace old 0–10/wake/unlock controls with the donor's original settings entry. FakeClockUp uses its own enable switch, timing semantics and per-App list; the renamed RelaxTune feature switch does not disable it. Do not translate or reset stored preferences. The retained old exclusion list applies only to the unchanged desktop-fade experiment.
+- Preserve the original ProMotion120 1.0.15-1 provider and all non-animation implementations/defaults. Add package conflicts with standalone FakeClockUp versions to prevent duplicate ownership or hooks.
+- Source/static checks and CI inspect exact donor bytes and retired-engine absence. No real iOS device installation, settings-navigation test, hook coexistence, PAC/AMFI trust, frame-time/FPS or battery/thermal acceptance is implied. RootHide/Relaxin iOS 16 only.
+- See `docs/FAKECLOCKUP-REPLACEMENT.md` and `third_party/fakeclockup/` for provenance, license and integration boundaries. Historical sections below describe their respective old engines, not current 0.5.9 behavior.
+
 # 0.5.8 — bounded direct Core Animation timing (2026-12-05)
 
 - Add a direct `CALayer -addAnimation:forKey:` timing path, informed by the user-supplied FakeClockUp 1.0.0 package: accelerate only one-shot `CABasicAnimation`, `CAKeyframeAnimation` and `CATransition` instances whose source duration is 0.12–1.0 seconds.

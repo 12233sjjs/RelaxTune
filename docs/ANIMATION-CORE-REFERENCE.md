@@ -1,8 +1,10 @@
 # Core Animation reference and 0.5.8 implementation boundary
 
+> Historical 0.5.8 document. Version 0.5.9 actually replaces this engine with the uploaded original FakeClockUp module; see [replacement details](FAKECLOCKUP-REPLACEMENT.md). The scope and tests below do not describe 0.5.9.
+
 ## Reference examined
 
-- User-supplied input: `FakeClockUp-1.0.0-iphoneos-arm64e.deb`, SHA-256 `87068cbbebdfc44a10fee7a9f02f9cfbce95f363c162bdd0715a3b9c8ad15e14`.
+- User-supplied input: `FakeClockUp-1.0.0-iphoneos-arm64e.deb`, SHA-256 `87068cbebbdfc44a10fee7a9f02f9cfbce95f363c162bdd0715a3b9c8ad15e14` (hash transcription corrected against the re-uploaded original for 0.5.9).
 - Package metadata: `com.ichitaso.fakeclockup` 1.0.0, `iphoneos-arm64e`; its dynamic library is universal arm64/arm64e. The MobileSubstrate filter names `com.apple.UIKit`.
 - Static inspection found Core Animation duration hooks for `CAAnimation` / `CASpringAnimation`, spring parameter adjustments, and a `CALayer -addAnimation:forKey:` hook that treats repeating animations specially. This is package-specific binary analysis, not evidence of runtime behavior on the user's device.
 - Public upstream source: [ichitaso/FakeClockUp](https://github.com/ichitaso/FakeClockUp), inspected at commit `1b4985b0598f4bc1a5276e8bcd39a7fbe150b872`; its repository states Apache License 2.0. The source scales generic duration and spring parameters and restores repeating animations. The exact uploaded DEB is the input reference; the repository is cited as a readable public implementation.
