@@ -204,7 +204,7 @@ def main():
             call = assignment.group(1)
             settings = (SRC / "Settings.m").read_text()
             timer_variants = [("timer-current", timer, settings, None),
-                ("timer-ignore-balanced", replace_once(timer, call, "atomic_load(&RTEnabled) && atomic_load(&RTZombieReap)"), settings, "actual-source-admission"),
+                ("timer-ignore-balanced", replace_once(timer, call, "atomic_load(&RTEnabled) && atomic_load(&RTZombieReap)"), settings, "actual-timer-state"),
                 ("timer-ignore-desktop", replace_once(timer, "if (!RTSpringBoard) return;", "if (NO) return;"), settings, "actual-source-admission"),
                 ("timer-missing-cancel", replace_once(timer, "dispatch_source_cancel(RTZombieTimer);", "(void)RTZombieTimer;"), settings, "balanced-toggle-cancels-existing-timer"),
                 ("timer-settings-default-off", timer, replace_once(settings, 'RTRead(@"BalancedPower", YES)', 'RTRead(@"BalancedPower", NO)'), "actual-settings-defaults-balanced-on"),
