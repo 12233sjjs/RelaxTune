@@ -41,7 +41,7 @@ def controls(source, header):
     add("ignore-balanced", "atomic_load(&RTFCUBalancedPower)", "false", "startup-app", "basic-duration-native")
     add("ignore-constrained", "atomic_load(&RTFCUPowerConstrained)", "false", "startup-lpm", "basic-duration-native")
     add("accelerate-apps", "return !balancedPower || (desktopProcess && !constrained);",
-        "(void)desktopProcess; return !balancedPower || !constrained;", "startup-app", "basic-duration-native", True)
+        "return !balancedPower || (!desktopProcess || (desktopProcess && !constrained));", "startup-app", "basic-duration-native", True)
     add("suppress-all-desktop", "return !balancedPower || (desktopProcess && !constrained);",
         "(void)desktopProcess; (void)constrained; return !balancedPower;", "startup-desktop", "basic-duration-scaled", True)
     add("missing-power-observation", "addObserverForName:NSProcessInfoPowerStateDidChangeNotification",
