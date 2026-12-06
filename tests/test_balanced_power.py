@@ -53,7 +53,7 @@ def controls(source, header):
     add("missing-thermal-preread", "    (void)[NSProcessInfo processInfo].thermalState;\n", "",
         "startup-desktop", "thermal-read-before-registration-and-snapshot-after")
     add("missing-balanced-preference-observer", 'CFSTR("com.12233sjjs.relaxtune.changed")',
-        'CFSTR("RTMutantMissingPreferences")', "preferences", "basic-duration-scaled")
+        'CFSTR("RTMutantMissingPreferences")', "preferences", "basic-duration-native")
     add("ignore-balanced-preference-provider", "[balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : YES",
         "YES", "preferences", "basic-duration-scaled")
     add("query-os-in-setters", "atomic_load(&RTFCUPowerConstrained)",
