@@ -1,3 +1,10 @@
+0.5.15 TEST additional modification notice (2026-12-06):
+The FCU derivative additionally reads BalancedPower without writing preferences.
+It uses cached official power/thermal notifications to limit desktop acceleration;
+ordinary app acceleration is bypassed while balanced mode is on. Original FCU
+settings resume when it is off. ProMotion120 and its keepalive remain unchanged.
+No measured battery/refresh-rate or device runtime claim. See docs/BALANCED-POWER.md.
+
 0.5.14 TEST correction / 衍生引擎修改声明 (2026-12-05):
 The active FakeClockUp.dylib is rebuilt from pinned ichitaso source
 753f09310664a55b018b44459f3ee56beacacd81 with bounds/origin timing exemptions

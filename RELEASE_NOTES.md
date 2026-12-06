@@ -1,3 +1,20 @@
+# 0.5.15 TEST — bounded balanced power; forced refresh retained (2026-12-06)
+
+- Baseline 0.5.14; preserve scroll exemptions/finally restoration and Chinese panel.
+- New BalancedPower defaults ON, without migrating or rewriting prior preferences.
+- Keep the exact ProMotion120 loader/provider/filter and startup/restart semantics;
+  plugin BalancedPower does not suppress the donor or its display-link keepalive.
+- In balanced mode, ordinary apps retain native FCU timing. Desktop/WidgetRenderer
+  keeps eligible FCU acceleration except during public LPM or serious/critical heat.
+  Official notifications update cached atomics; no per-setter OS queries or polling.
+- Suspend only the opt-in SpringBoard zombie5s timer; OFF restores old saved policy.
+  This timer was already off by default, so no default5s wakeup savings claim.
+- No MemTrim, daemon, preference writes, background killing, LPM/thermal spoof,
+  guessed donor control or dlclose. Forced120 and battery savings are not measured.
+- See docs/BALANCED-POWER.md. New TEST branch only; no main/tag/Release/install.
+- After installation, respring and fully reopen apps. Static/native-mock tests do
+  not prove real iOS animations, trust, refresh rate, thermal behavior or energy.
+
 # 0.5.14 TEST — FCU scroll-timing compatibility (2026-12-05)
 
 - Based on 0.5.12; NO MemTrim, helper, maintainer script or daemon.

@@ -8,11 +8,26 @@
 #include <string.h>
 
 BOOL RTScrollFixtureEnterApp = NO;
+BOOL RTScrollFixtureLowPower = NO;
+NSProcessInfoThermalState RTScrollFixtureThermal = NSProcessInfoThermalStateNominal;
+NSUInteger RTScrollFixturePowerReads, RTScrollFixtureThermalReads;
+static NSUInteger RTScrollThermalReadsAtRegistration;
+@implementation RTScrollFixture_NotificationCenter
++ (instancetype)defaultCenter { static id value; if (!value) value = [self new]; return value; }
+- (id<NSObject>)addObserverForName:(NSNotificationName)name object:(id)object
+    queue:(NSOperationQueue *)queue usingBlock:(void (^)(NSNotification *))block {
+    if ([name isEqualToString:NSProcessInfoThermalStateDidChangeNotification])
+        RTScrollThermalReadsAtRegistration = RTScrollFixtureThermalReads;
+    return [super addObserverForName:name object:object queue:queue usingBlock:block];
+}
+@end
 @implementation RTScrollFixture_ProcessInfo
 + (instancetype)processInfo { static id value; if (!value) value = [self new]; return value; }
 - (NSArray<NSString *> *)arguments {
     return RTScrollFixtureEnterApp ? @[@"/Fixture.app/fixture"] : @[@"/fixture"];
 }
+- (BOOL)isLowPowerModeEnabled { RTScrollFixturePowerReads++; return RTScrollFixtureLowPower; }
+- (NSProcessInfoThermalState)thermalState { RTScrollFixtureThermalReads++; return RTScrollFixtureThermal; }
 @end
 
 @implementation CAAnimation
@@ -53,6 +68,11 @@ BOOL RTScrollFixtureEnterApp = NO;
 @implementation RTScrollFixture_SpringSubclass @end
 
 static NSDictionary *preferences;
+static CFPropertyListRef RTScrollCopyAppValue(CFStringRef key, CFStringRef domain) {
+    if (!CFEqual(key, CFSTR("BalancedPower")) || !CFEqual(domain, CFSTR("com.12233sjjs.relaxtune")))
+        [NSException raise:@"RTScrollUnexpectedCFRead" format:@"unexpected preference key/domain"];
+    return CFBridgingRetain(preferences[@"BalancedPower"]);
+}
 static NSString *caseName;
 static NSUInteger checks, failures, cases;
 static id readPreferences(id cls, SEL selector, NSString *path) {
@@ -74,7 +94,7 @@ static void closeTo(double value, double expected, const char *name) {
 static void configure(float factor, BOOL enabled, BOOL whitelist, BOOL inList, BOOL springboard, BOOL disable) {
     preferences = @{@"duration": @(factor), @"isEnabled": @(enabled),
                     @"whitelistMode": @(whitelist), @"Enable-org.fixture": @(inList),
-                    @"Disable-org.fixture": @(inList), @"disableSB": @(disable)};
+                    @"Disable-org.fixture": @(inList), @"disableSB": @(disable), @"BalancedPower": @NO};
     bundleID = @"org.fixture";
     isSpringBoard = springboard;
     isRestoring = NO;
@@ -274,7 +294,7 @@ int main(int argc, const char **argv) {
             Method reader = class_getClassMethod([NSDictionary class], @selector(dictionaryWithContentsOfFile:));
             if (!reader) [NSException raise:@"RTScrollMissingReader" format:@"Foundation reader missing"];
             method_setImplementation(reader, (IMP)readPreferences);
-            preferences = @{}; RTScrollFixtureEnterApp = YES;
+            preferences = @{@"BalancedPower": @NO}; RTScrollFixtureEnterApp = YES;
             RT_SCROLL_INSTALL();
             NSArray<NSString *> *normalCases = @[
                 @"protected-bounds", @"protected-origin", @"protected-x", @"protected-y",

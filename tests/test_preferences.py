@@ -52,8 +52,9 @@ assert entry["bundle"] == info["CFBundleExecutable"] == "RelaxTunePrefs"
 assert entry["detail"] == info["NSPrincipalClass"] == "RTRootController"
 switches = {item["key"]: item for item in settings if item["cell"] == "PSSwitchCell"}
 assert set(switches) == {"Enabled", "Network", "TCPNoDelay", "HighRefresh",
-                         "ZombieReap", "ReduceHomeScreenFade"}
+                         "ZombieReap", "ReduceHomeScreenFade", "BalancedPower"}
 expected = {
+    "BalancedPower": ("平衡省电（保留高刷）", True),
     "Enabled": ("功能开关（不含动画）", True),
     "Network": ("等待网络恢复", True),
     "TCPNoDelay": ("TCP 小包低延迟", False),

@@ -33,7 +33,7 @@ CASES = ("protected-bounds", "protected-origin", "protected-x", "protected-y",
          "springboard-disabled", "blacklist-allowed", "repeating", "restore-exception",
          "nested-restore", "tls-isolation", "late-keypath")
 EXPECTED_CHECKS = 486  # strict successful path including pthread_create/join
-CALL = "RTFCUShouldTimeScale(self, isEnabled, listedApps, isRestoring)"
+CALL = "RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)"
 
 
 def replace_once(text, old, new):
@@ -165,6 +165,7 @@ def generate_tree(build, name, source, policy, logos, review, commands, baseline
     shutil.copyfile(UPSTREAM / "Common.h", third / "Common.h")
     shutil.copyfile(UPSTREAM / "Common.h", src / "Common.h")  # pinned upstream relative include
     (src / "FakeClockUpScrollPolicy.h").write_text(policy)
+    shutil.copyfile(ROOT / "src/BalancedPowerPolicy.h", src / "BalancedPowerPolicy.h")
     input_path = src / ("Tweak.x" if baseline else "FakeClockUpCompatibility.x")
     input_path.write_text(source)
     result = command(["perl", logos, "-c", "generator=internal", input_path], "logos-" + name, review, commands)

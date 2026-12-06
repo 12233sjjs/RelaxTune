@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""0.5.14 rebuilt engine and selected .12 asset guards. No runtime claim.
+"""0.5.15 rebuilt engine/main and selected retained-asset guards. No runtime claim.
 
 The archived donor projection pins selected retained assets only; it is NOT a
 complete baseline code/metadata diff. Delivery additionally requires independent
-raw-DEB comparison to .12 (including normalized compiled binaries and metadata).
-The REAL engine must exactly match the compiled Theos product, not a manifest.
+raw-DEB comparison to .14, allowing only declared main/engine/settings changes.
+Both rebuilt modules must exactly match real compiled products, not a manifest.
 """
 import argparse, hashlib, json, plistlib, re, shutil, stat, struct, sys, tempfile
 from pathlib import Path
@@ -14,6 +14,7 @@ ENGINE='MobileSubstrate/DynamicLibraries/FakeClockUp.dylib'
 UPSTREAM='753f09310664a55b018b44459f3ee56beacacd81'
 UPSTREAM_SOURCE='ad2dcf0ee624b28769fb9f9b18f2ffd8dec5cbc23902139ca3899c238c79ff75'
 SOURCES=('src/FakeClockUpCompatibility.x','src/FakeClockUpScrollPolicy.h',
+         'src/BalancedPowerPolicy.h',
          'third_party/fakeclockup/upstream/Common.h','third_party/fakeclockup/upstream/Tweak.x')
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def source():
@@ -55,7 +56,7 @@ def inspect_engine(path,built):
  assert result['code_pages']>0 and len(result['directories'])==4
  assert {(d['sub'],d['ht']) for d in result['directories']}=={(0,1),(0,2),(0x80000002,1),(0x80000002,2)}, 'Expected signed Theos SHA1/SHA256 directories in each slice'
  return {'sha256':sha(path),'size':len(data),'signature':result}
-def package(root,built):
+def package(root,built,built_main):
  libraries=[p for p in (root/'Library',root/'var/jb/Library') if p.is_dir()]
  assert len(libraries)==1;library=libraries[0];actual=library/ENGINE
  for p in root.rglob('*'):
@@ -63,6 +64,13 @@ def package(root,built):
  for name in ('postinst','preinst','prerm','postrm'):
   assert not (root/'DEBIAN'/name).exists(), 'Unexpected maintainer script'
  info=inspect_engine(actual,built)
+ main=library/'MobileSubstrate/DynamicLibraries/RelaxTune.dylib'
+ assert main.read_bytes()==built_main.read_bytes(), 'Installed main module does not match actual compiled product'
+ info['main_product_sha256']=sha(main)
+ for path in (actual,main):
+  data=path.read_bytes()
+  for sub,offset,size in base.slices(data):
+   assert b'BalancedPower\0' in data[offset:offset+size], ('Missing compiled balanced-power preference',path,sub)
  # The full actual tree is copied, retaining extras and aliases for base rejection.
  # Guards on selected retained donor/filter/UI/provenance assets only. This
  # projection does NOT prove complete .12 instruction or archive metadata identity.
@@ -91,10 +99,11 @@ def package(root,built):
  print('PASS: rebuilt engine exact-to-product; selected archived assets, source settings/control and signature pages verified. Full raw .12 baseline/metadata comparison still required for delivery.')
  print(json.dumps(info,indent=2));return info
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('package',nargs='?',type=Path);p.add_argument('--built-engine',type=Path);p.add_argument('--report',type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('package',nargs='?',type=Path);p.add_argument('--built-engine',type=Path);p.add_argument('--built-main',type=Path);p.add_argument('--report',type=Path);a=p.parse_args()
  source()
  if a.package:
   assert a.built_engine and a.built_engine.is_file(),'Explicit compiled engine product required'
-  result=package(a.package.resolve(),a.built_engine.resolve())
+  assert a.built_main and a.built_main.is_file(),'Explicit compiled main module product required'
+  result=package(a.package.resolve(),a.built_engine.resolve(),a.built_main.resolve())
   if a.report:a.report.write_text(json.dumps(result,indent=2)+'\n')
  print('STATIC/PACKAGE ONLY: no iOS Settings/dyld/PAC/AMFI/WeChat runtime acceptance')

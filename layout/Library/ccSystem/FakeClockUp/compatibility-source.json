@@ -1,5 +1,5 @@
 {
-  "version": "0.5.14",
+  "version": "0.5.15",
   "status": "TEST-device-validation-required",
   "upstream_repository": "https://github.com/ichitaso/FakeClockUp",
   "upstream_revision": "753f09310664a55b018b44459f3ee56beacacd81",
@@ -7,11 +7,19 @@
   "original_engine_sha256": "d98db5e9d9f25160b9dea9cb555804d2d0bc89660072eac203139aac3130029f",
   "active_engine": "Theos source rebuild of src/FakeClockUpCompatibility.x, not original donor bytes",
   "sources": {
-    "src/FakeClockUpCompatibility.x": "772a9686d26f39da7a7ac9e1f406929054a7ef7aa26538d507f9d49c6ca76817",
+    "src/FakeClockUpCompatibility.x": "e6fd0af5361b1c6bf0d88e906bb16f4a447ec1f5aa9073c428b89c58b578ad1c",
     "src/FakeClockUpScrollPolicy.h": "63e2fe107ecd874d16ae10ef5234cd34051ede7d7ce4c6ab658e9be4d4dc85c7",
+    "src/BalancedPowerPolicy.h": "41b2d5790d4fffb3879e29bc668f11af387a2a8a23a97e5e1285dabddc0ad8e8",
     "third_party/fakeclockup/upstream/Common.h": "701411e743a3b59119af8472411923991b743c2b0c45b93c0f3dfde471bcbf33",
     "third_party/fakeclockup/upstream/Tweak.x": "ad2dcf0ee624b28769fb9f9b18f2ffd8dec5cbc23902139ca3899c238c79ff75"
   },
   "device_tested": false,
-  "no_memtrim": true
+  "no_memtrim": true,
+  "balanced_power": {
+    "default_enabled": true,
+    "saved_preferences_rewritten": false,
+    "power_policy": "notification-cached; ordinary apps native; desktop LPM/serious/critical bypass",
+    "forced_refresh_provider": "unchanged; keepalive retained",
+    "energy_measured": false
+  }
 }

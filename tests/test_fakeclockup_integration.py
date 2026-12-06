@@ -176,7 +176,7 @@ def check_notice(path):
 def check_control(path):
     fields = dict(line.split(":", 1) for line in path.read_text().splitlines()
                   if line and not line[0].isspace() and ":" in line)
-    assert fields["Version"].strip() == "0.5.14", path
+    assert fields["Version"].strip() == "0.5.15", path
     assert fields["Description"].strip().startswith("TEST:"), path
     conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
     assert {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2",
@@ -288,6 +288,26 @@ def check_library(library, packaged=False):
         print("PASS: packaged RelaxTune binary has no retired hook symbols/class markers (inert Settings retained)")
 
 
+def preserved_source_bytes(path):
+    """Remove ONLY the exact .15 additive settings lines before old hash checks.
+
+    Historical manifest facts remain historical; do not learn expectations from
+    edited production files. Any other old-source byte change still fails.
+    """
+    data = (ROOT / path).read_bytes()
+    additions = {
+        "src/Settings.h": (b"extern atomic_bool RTBalancedPower;\n",),
+        "src/Settings.m": (
+            b"atomic_bool RTBalancedPower = true;\n",
+            b'    atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", YES));\n',
+        ),
+    }
+    for addition in additions.get(path, ()):
+        assert data.count(addition) == 1, ("Missing/duplicated audited additive setting", path)
+        data = data.replace(addition, b"", 1)
+    return data
+
+
 def check_source():
     check_manifest(ROOT / "third_party/fakeclockup/manifest.json")
     for path in (ROOT / "prefs").rglob("*"):
@@ -300,7 +320,7 @@ def check_source():
                   "pushController:controller animate:YES"):
         assert token in bridge, ("Missing source bundle bridge", token)
     for name, digest in PRESERVED.items():
-        assert sha256(ROOT / name) == digest, f"Non-animation baseline changed: {name}"
+        assert hashlib.sha256(preserved_source_bytes(name)).hexdigest() == digest, f"Non-animation baseline changed beyond audited additive settings: {name}"
     makefile = (ROOT / "Makefile").read_text().replace("\\\n", " ")
     compiled = re.findall(r"^RelaxTune_FILES\s*(?:\+|:|\?)?=\s*(.*)$", makefile, re.M)
     assert len(compiled) == 1
@@ -316,7 +336,7 @@ def check_source():
     assert "RTInstallVisualDimmingHooks(RTSpringBoard);" in tweak
     check_control(ROOT / "control")
     check_library(ROOT / "layout/Library")
-    print("PASS: eight active files, original nine-file provenance, Chinese UI, single integrated entry, conflicts, five compiled sources, 14 preserved baseline files")
+    print("PASS: eight archived active assets, nine-file provenance, Chinese UI, single entry, conflicts, five compiled sources; 12 baseline files unchanged and 2 settings files differ only by audited BalancedPower additions")
 
 
 def main():

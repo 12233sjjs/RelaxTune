@@ -5,6 +5,29 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#import <CoreFoundation/CoreFoundation.h>
+// Isolated in-process Darwin bridge; never post to the device/system bus.
+static CFNotificationCallback RTScrollDarwinCallbacks[16];
+static CFStringRef RTScrollDarwinNames[16];
+static unsigned RTScrollDarwinCount;
+static inline void RTScrollAddObserver(CFNotificationCenterRef center, const void *observer,
+    CFNotificationCallback callback, CFStringRef name, const void *object,
+    CFNotificationSuspensionBehavior behavior) {
+    (void)center; (void)observer; (void)object; (void)behavior;
+    if (RTScrollDarwinCount >= 16) abort();
+    RTScrollDarwinNames[RTScrollDarwinCount] = name;
+    RTScrollDarwinCallbacks[RTScrollDarwinCount++] = callback;
+}
+static inline void RTScrollPostDarwin(NSString *name) {
+    for (unsigned i = 0; i < RTScrollDarwinCount; i++)
+        if ([(__bridge NSString *)RTScrollDarwinNames[i] isEqualToString:name])
+            RTScrollDarwinCallbacks[i](NULL, NULL, RTScrollDarwinNames[i], NULL, NULL);
+}
+#define CFNotificationCenterAddObserver RTScrollAddObserver
+static CFPropertyListRef RTScrollCopyAppValue(CFStringRef key, CFStringRef domain) CF_RETURNS_RETAINED;
+static inline Boolean RTScrollSynchronize(CFStringRef domain) { (void)domain; return true; }
+#define CFPreferencesCopyAppValue RTScrollCopyAppValue
+#define CFPreferencesAppSynchronize RTScrollSynchronize
 
 // Fake public CA classes never register Apple's runtime class names.
 static inline Class RTScrollFixtureGetClass(const char *name) {
@@ -30,6 +53,15 @@ extern BOOL RTScrollFixtureEnterApp;
 @interface RTScrollFixture_ProcessInfo : NSObject
 + (instancetype)processInfo;
 @property(nonatomic, readonly) NSArray<NSString *> *arguments;
+@property(nonatomic, readonly, getter=isLowPowerModeEnabled) BOOL lowPowerModeEnabled;
+@property(nonatomic, readonly) NSProcessInfoThermalState thermalState;
 @end
+extern BOOL RTScrollFixtureLowPower;
+extern NSProcessInfoThermalState RTScrollFixtureThermal;
+extern NSUInteger RTScrollFixturePowerReads, RTScrollFixtureThermalReads;
+@interface RTScrollFixture_NotificationCenter : NSNotificationCenter
++ (instancetype)defaultCenter;
+@end
+#define NSNotificationCenter RTScrollFixture_NotificationCenter
 #define NSProcessInfo RTScrollFixture_ProcessInfo
 #endif

@@ -1,8 +1,8 @@
 Package: com.12233sjjs.relaxtune
 Name: cc优化系统
-Version: 0.5.14
+Version: 0.5.15
 Architecture: iphoneos-arm64
-Description: TEST: FakeClockUp scroll-timing compatibility; Chinese settings, Relaxin connection controls and ProMotion120 1.0.15-1 retained. No MemTrim.
+Description: TEST: Balanced power with forced high refresh retained; event-driven FCU policy, scroll compatibility and Chinese settings. No MemTrim; device energy validation required.
 Maintainer: 12233sjjs
 Author: 12233sjjs
 Section: Tweaks

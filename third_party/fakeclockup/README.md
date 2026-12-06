@@ -1,6 +1,13 @@
-# FakeClockUp provenance: active 0.5.14 derivative versus archived donor
+# FakeClockUp provenance: active 0.5.15 derivative versus archived donor
 
-**0.5.14 TEST correction:** the installed engine is rebuilt from pinned upstream
+**0.5.15 TEST:** retain the .14 scroll policy and finally-safe loop restoration;
+add notification-cached balanced-power eligibility. App acceleration is bypassed
+while BalancedPower is ON; desktop/WidgetRenderer acceleration is additionally
+suspended for LPM or serious/critical thermal state. Saved FCU preferences are
+read-only and OFF restores prior FCU selection. ProMotion120 is not gated.
+See [balanced-power boundaries](../../docs/BALANCED-POWER.md).
+
+**0.5.14 TEST correction (still applicable):** the installed engine is rebuilt from pinned upstream
 `753f09310664a55b018b44459f3ee56beacacd81` using the modified files recorded in
 `compatibility-source.json`. It is NOT the unmodified donor binary. The original
 engine retained in `layout` is only an input and is overwritten by the single

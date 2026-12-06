@@ -3,6 +3,7 @@
 #import <sys/wait.h>
 #import <dispatch/dispatch.h>
 #import "Settings.h"
+#import "BalancedPowerPolicy.h"
 #include <stdlib.h>
 
 static BOOL RTSpringBoard;
@@ -21,7 +22,8 @@ static void RTSettingsChanged(CFNotificationCenterRef center, void *observer,
 
 static void RTUpdateZombieReaping(void) {
     if (!RTSpringBoard) return;
-    BOOL enabled = atomic_load(&RTEnabled) && atomic_load(&RTZombieReap);
+    BOOL enabled = RTBalancedShouldRunZombieTimer(atomic_load(&RTEnabled),
+        atomic_load(&RTZombieReap), atomic_load(&RTBalancedPower));
     if (enabled && !RTZombieTimer) {
         dispatch_queue_t queue = dispatch_get_global_queue(QOS_CLASS_UTILITY, 0);
         RTZombieTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
