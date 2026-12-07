@@ -21,6 +21,11 @@ jobs:
           mkdir -p work
           cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc tests/test_core.c src/DSP.c -lm -o work/test_core
           ./work/test_core
+      - name: Install pinned Logos for portable operation-counter generation
+        run: |
+          git clone https://github.com/theos/logos.git work/logos
+          git -C work/logos checkout --detach 365a4e7028234e90bc2cbc724e5c87607130d3b3
+          echo "RT_CI_LOGOS=$GITHUB_WORKSPACE/work/logos/bin/logos.pl" >> "$GITHUB_ENV"
       - name: Validate property lists and settings
         run: |
           python3 tests/test_preferences.py
@@ -32,7 +37,7 @@ jobs:
           python3 tests/test_scroll_package.py
           python3 tests/test_scroll_compatibility.py --validate-only
           python3 tests/test_balanced_power.py --validate-only
-          python3 tests/test_fcu_overhead.py --validate-only
+          python3 tests/test_fcu_overhead.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 tools/fakeclockup/check_localization.py
           python3 tools/fakeclockup/test_negative_controls.py
           python3 tests/test_visual_dimming.py
@@ -107,7 +112,7 @@ jobs:
           python3 tests/test_scroll_package.py
           python3 tests/test_scroll_compatibility.py --validate-only
           python3 tests/test_balanced_power.py --validate-only
-          python3 tests/test_fcu_overhead.py --validate-only
+          python3 tests/test_fcu_overhead.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 tools/fakeclockup/check_localization.py
           python3 tools/fakeclockup/test_negative_controls.py
       - name: Compare actual FCU property operations with the pinned 0.5.15 source
