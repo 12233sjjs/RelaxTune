@@ -21,8 +21,18 @@ assert re.findall(r'%hook\s+(\w+)', source) == [
 assert re.findall(r'^- \([^\n]+', source, flags=re.M) == [
     '- (BOOL)fadesHomeScreen {', '- (BOOL)fadesHomeScreen {']
 assert source.count('BOOL original = %orig;') == 2
-assert source.count('NSSelectorFromString(@"fadesHomeScreen")') == 2
-assert '@"isUIUnlocking"' in source
+assert source.count('@selector(fadesHomeScreen)') == 2
+assert '@selector(isUIUnlocking)' in source
+assert 'RTVisualBoolSignature([animator methodSignatureForSelector:' in source
+assert 'RTVisualObjectSignature([animator methodSignatureForSelector:target])' in source
+assert 'RTVisualBoolSignature([cls instanceMethodSignatureForSelector:' in source
+assert 'NSSelectorFromString' not in source
+assert 'const SEL lockSelectors[]' in source
+assert 'for (NSString *name in @[' not in source
+import sys
+sys.path.insert(0, str(root / 'tools'))
+from visual_dimming_scope import audited_original
+audited_original(root)
 assert 'if (!springboard) return;' in source
 assert source.index('if (!springboard) return;') < source.index('%init(')
 for required in ('RTEnabled', 'RTReduceHomeScreenFade', 'RTAnimationExcluded',

@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207, codex/relaxtune-120hz-animation-20261207]
   workflow_dispatch:
 
 permissions:
@@ -41,6 +41,8 @@ jobs:
           python3 tools/fakeclockup/check_localization.py
           python3 tools/fakeclockup/test_negative_controls.py
           python3 tests/test_visual_dimming.py
+          python3 tools/visual_dimming_scope.py
+          python3 tests/test_visual_dimming_hotpath.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 - <<'PY'
           import pathlib, plistlib
           for path in pathlib.Path(".").rglob("*.plist"):
@@ -145,17 +147,16 @@ jobs:
           name: RelaxTune-scroll-compatibility-tests
           path: work/scroll-compatibility-review/
           if-no-files-found: warn
-      - name: Test experimental desktop fade hooks against Objective-C fixtures
-        run: |
-          perl "$THEOS/bin/logos.pl" -c generator=internal src/VisualDimming.x > work/VisualDimming-test.m
-          clang -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-function -fobjc-arc \
-            -include tests/visual_dimming_fixture_namespace.h \
-            -framework Foundation -Itests/stubs -Isrc \
-            work/VisualDimming-test.m tests/test_visual_dimming.m src/Settings.m -o work/test_visual_dimming
-          ./work/test_visual_dimming
-          for mode in --bad-fade-abi --bad-target-abi --missing-manager --bad-lock-abi --missing-app-class --app-process --subclass-abi-drift --inherited-crossfade --partial-lock-state; do
-            ./work/test_visual_dimming "$mode"
-          done
+      - name: Compare actual desktop-fade hot paths with pinned .17 and native controls
+        env:
+          RT_VISUAL_REVIEW_DIR: ${{ github.workspace }}/work/visual-hotpath-review
+        run: python3 tests/test_visual_dimming_hotpath.py --logos "$THEOS/bin/logos.pl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RelaxTune-visual-hotpath-tests
+          path: work/visual-hotpath-review/
+          if-no-files-found: warn
       - name: Build ${{ matrix.scheme }}
         run: |
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }} -j2
@@ -211,7 +212,9 @@ jobs:
             echo "Package origin: Theos source rebuild; distinct from the audited prebuilt dist/ DEB"
             xcodebuild -version
             echo "Core tests: passed in test job"
-            echo "FakeClockUp: source-rebuilt 0.5.17 TEST derivative; engine/main/prefs exact-to-products; retained donor assets and Chinese panel; standalone entry absent"
+            echo "FakeClockUp: unchanged .17 source; engine/main/prefs exact-to-products; retained donor assets and Chinese panel; standalone entry absent"
+            echo "Desktop-fade .18: compile-time selectors and stack SEL loop only; all live signature/lock/icon guards retained; original experimental option still OFF by default"
+            echo "Visual native: actual Logos current/pinned .17 behavior, query counts, targeted compiled controls; NOT FPS/Hz/CPU/energy/device proof; app scroll and original high-refresh provider unchanged"
             echo "FCU overhead: actual Logos property IMP operation counts on comparable paths vs pinned full 0.5.15 source and its policy; manual-mode setup differences disclosed; NOT CPU/energy/battery/FPS proof"
             echo "Manual modes: BalancedPower false normal / true saving; normal desktop FCU with thermal protection; both apps native; saving all FCU native and optional zombie5s suppressed; system LPM independent; high-refresh retained"
             echo "Manual-mode native: actual Logos FCU/timer + Settings + C truth tables + preference-read normalization and targeted compile-success controls; NOT energy/120Hz/device proof"

@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Exact, pinned .17 -> .18 VisualDimming transform; no learned production hash."""
+from pathlib import Path
+import hashlib
+
+BASE_SHA256 = '74e9273085c2f6a7d3ba4ab5f28321c8641ff80b843bd86d17c4277eb663ff4d'
+OLD_LOOP = '''    for (NSString *name in @[@"isUILocked", @"isLockScreenVisible", @"isUIUnlocking"]) {
+        SEL selector = NSSelectorFromString(name);
+'''
+NEW_LOOP = '''    // Fixed selectors need no per-query NSString conversion or NSArray literal.
+    // Only selector names are static: signatures and live lock state are still
+    // checked in the same short-circuit order on every query; nothing is cached.
+    const SEL lockSelectors[] = {
+        @selector(isUILocked), @selector(isLockScreenVisible), @selector(isUIUnlocking)
+    };
+    for (unsigned i = 0; i < sizeof(lockSelectors) / sizeof(lockSelectors[0]); ++i) {
+        SEL selector = lockSelectors[i];
+'''
+
+
+def transform(data):
+    assert hashlib.sha256(data).hexdigest() == BASE_SHA256, 'Pinned .17 source drift'
+    text = data.decode('utf-8')
+    for name, count in [('sharedInstance', 1), ('fadesHomeScreen', 2), ('targetIcon', 2)]:
+        old = f'NSSelectorFromString(@"{name}")'
+        assert text.count(old) == count
+        text = text.replace(old, f'@selector({name})')
+    assert text.count(OLD_LOOP) == 1
+    return text.replace(OLD_LOOP, NEW_LOOP, 1).encode('utf-8')
+
+
+def audited_original(root):
+    root = Path(root)
+    baseline = (root / 'tests/visual_dimming_baseline.x').read_bytes()
+    actual = (root / 'src/VisualDimming.x').read_bytes()
+    assert actual == transform(baseline), 'Only the exact selector/stack-array transform is authorized'
+    return baseline
+
+
+if __name__ == '__main__':
+    import sys
+    root = Path(__file__).resolve().parents[1]
+    audited_original(root)
+    # Semantic near-misses must not acquire authorization via a new hash.
+    actual = (root / 'src/VisualDimming.x').read_bytes()
+    for old, new in [(b'if (!RTVisualBoolSignature(signature)) return NO;', b'if (NO) return NO;'),
+                     (b'if (!atomic_load(&RTEnabled)', b'if (false'),
+                     (b'@selector(isUIUnlocking)', b'@selector(isUILocked)'),
+                     (b'isKindOfClass:appIconClass', b'isKindOfClass:NSObject.class')]:
+        assert actual.count(old) == 1
+        assert actual.replace(old, new) != transform((root / 'tests/visual_dimming_baseline.x').read_bytes())
+    print('PASS: exact .17 baseline, .18 audited transform; 4 semantic near-miss controls rejected')

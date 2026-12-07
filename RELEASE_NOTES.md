@@ -1,3 +1,21 @@
+# 0.5.18 TEST — desktop fade query hot-path cleanup (2026-12-07)
+
+- Baseline .17; only VisualDimming production code changes. Use compile-time
+  selectors and a stack SEL array instead of string-to-selector conversions and
+  a temporary NSArray literal on the experimental desktop fade path.
+- Preserve every runtime signature check, target-icon restriction, exact-class
+  guard, live lock getter, exception fallback, preference and Reduce Motion gate.
+  Never cache the ABI verdict, lock state, manager or method implementation.
+- ReduceHomeScreenFade remains opt-in and OFF by default; the disabled path is
+  unchanged. No promised benefit when this feature is off. No new UI/defaults.
+- Original ProMotion120 1.0.15-1, loader/filter/keepalive, FCU and app/scroll timing
+  remain byte-identical in source/inputs. Do not claim this fixes app scrolling,
+  high-temperature throttling or system Low Power Mode refresh policies.
+- Added pinned-source native mocks, operation-count comparison and targeted
+  compile-success controls. These are NOT CPU, FPS, Hz, energy or device proof.
+- New TEST branch/Actions only, no main/tag/Release or automatic install. Respring
+  and reopen apps after upgrade; see docs/TRANSITION-HOTPATH.md for A/B limits.
+
 # 0.5.17 TEST — manual normal / power-saving modes (2026-12-07)
 
 - Replace the balanced switch with a mutually exclusive segmented selector.

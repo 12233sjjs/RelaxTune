@@ -4,6 +4,17 @@
 #import <objc/runtime.h>
 #include <string.h>
 
+// This translation-unit interposition only counts explicit source calls. It
+// forwards to Apple's real function; Foundation internals are NOT interposed.
+extern BOOL RTVisualFixtureWindow;
+extern NSUInteger RTVisualFixtureSelectorConversions;
+extern void RTVisualFixtureRecord(const char *kind, const char *name);
+static inline SEL RTVisualFixtureSelectorFromString(NSString *name) {
+    if (RTVisualFixtureWindow) RTVisualFixtureSelectorConversions++;
+    return NSSelectorFromString(name);
+}
+#define NSSelectorFromString RTVisualFixtureSelectorFromString
+
 // No production-named private classes are registered by this test process.
 extern int RTVisualFixtureMode;
 static inline const char *RTVisualFixtureClassName(const char *name) {
@@ -36,9 +47,11 @@ static inline const char *RTVisualFixtureClassName(const char *name) {
     return name;
 }
 static inline Class RTVisualFixtureClassFromString(NSString *name) {
+    RTVisualFixtureRecord("class:", name.UTF8String);
     return NSClassFromString([NSString stringWithUTF8String:RTVisualFixtureClassName(name.UTF8String)]);
 }
 static inline Class RTVisualFixtureGetClass(const char *name) {
+    RTVisualFixtureRecord("class:", name);
     return objc_getClass(RTVisualFixtureClassName(name));
 }
 #define NSClassFromString RTVisualFixtureClassFromString

@@ -19,12 +19,18 @@ static BOOL RTVisualObjectSignature(NSMethodSignature *signature) {
 
 static BOOL RTVisualDeviceUnlocked(void) {
     Class managerClass = NSClassFromString(@"SBLockScreenManager");
-    SEL shared = NSSelectorFromString(@"sharedInstance");
+    SEL shared = @selector(sharedInstance);
     if (!RTVisualObjectSignature([managerClass methodSignatureForSelector:shared])) return NO;
     id manager = ((id (*)(id, SEL))objc_msgSend)(managerClass, shared);
     if (!manager) return NO;
-    for (NSString *name in @[@"isUILocked", @"isLockScreenVisible", @"isUIUnlocking"]) {
-        SEL selector = NSSelectorFromString(name);
+    // Fixed selectors need no per-query NSString conversion or NSArray literal.
+    // Only selector names are static: signatures and live lock state are still
+    // checked in the same short-circuit order on every query; nothing is cached.
+    const SEL lockSelectors[] = {
+        @selector(isUILocked), @selector(isLockScreenVisible), @selector(isUIUnlocking)
+    };
+    for (unsigned i = 0; i < sizeof(lockSelectors) / sizeof(lockSelectors[0]); ++i) {
+        SEL selector = lockSelectors[i];
         NSMethodSignature *signature = [manager methodSignatureForSelector:selector];
         if (!RTVisualBoolSignature(signature)) return NO;
         if (((BOOL (*)(id, SEL))objc_msgSend)(manager, selector)) return NO;
@@ -40,9 +46,9 @@ static BOOL RTVisualShouldReduceFade(id animator) {
         cls != NSClassFromString(@"SBCrossfadeIconZoomAnimator")) return NO;
     @try {
         if (!RTVisualBoolSignature([animator methodSignatureForSelector:
-                NSSelectorFromString(@"fadesHomeScreen")])) return NO;
+                @selector(fadesHomeScreen)])) return NO;
         Class appIconClass = NSClassFromString(@"SBApplicationIcon");
-        SEL target = NSSelectorFromString(@"targetIcon");
+        SEL target = @selector(targetIcon);
         if (!appIconClass ||
             !RTVisualObjectSignature([animator methodSignatureForSelector:target])) return NO;
         id icon = ((id (*)(id, SEL))objc_msgSend)(animator, target);
@@ -73,9 +79,9 @@ static BOOL RTVisualShouldReduceFade(id animator) {
 
 static BOOL RTVisualCanHook(Class cls) {
     return cls && RTVisualBoolSignature([cls instanceMethodSignatureForSelector:
-        NSSelectorFromString(@"fadesHomeScreen")]) &&
+        @selector(fadesHomeScreen)]) &&
         RTVisualObjectSignature([cls instanceMethodSignatureForSelector:
-        NSSelectorFromString(@"targetIcon")]);
+        @selector(targetIcon)]);
 }
 
 void RTInstallVisualDimmingHooks(BOOL springboard) {

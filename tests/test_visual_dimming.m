@@ -8,9 +8,46 @@
 #include <string.h>
 
 int RTVisualFixtureMode;
+BOOL RTVisualFixtureWindow;
+NSUInteger RTVisualFixtureSelectorConversions;
+static NSUInteger signatureQueries, classQueries, checks, failures, cases;
+static char trace[4096];
+static const char *activeCase = "normal";
+static SEL faultSelector, throwGetter;
+static int signatureFault; // 1: wrong result, 2: wrong arity, 3: nil, 4: exception
+static NSUInteger directNativeCalls;
 static BOOL reducedMotion, missingManager, throwsManager;
 static BOOL locked, lockVisible, unlocking;
-BOOL UIAccessibilityIsReduceMotionEnabled(void) { return reducedMotion; }
+void RTVisualFixtureRecord(const char *kind, const char *name) {
+    if (!RTVisualFixtureWindow) return;
+    if (strcmp(kind, "signature:") == 0) signatureQueries++;
+    if (strcmp(kind, "class:") == 0) classQueries++;
+    size_t length = strlen(trace);
+    snprintf(trace + length, sizeof(trace) - length, "%s%s;", kind, name);
+}
+static void check(BOOL value, const char *name) {
+    checks++;
+    if (!value) {
+        failures++;
+        fprintf(stderr, "ASSERTION_FAILED case=%s check=%s\n", activeCase, name);
+    }
+}
+static NSMethodSignature *fixtureSignature(SEL selector, NSMethodSignature *real) {
+    RTVisualFixtureRecord("signature:", sel_getName(selector));
+    if (selector != faultSelector) return real;
+    if (signatureFault == 4) [NSException raise:@"FixtureSignature" format:@"expected"];
+    if (signatureFault == 3) return nil;
+    if (signatureFault == 2) return [NSMethodSignature signatureWithObjCTypes:"B@:@"];
+    if (signatureFault == 1) return [NSMethodSignature signatureWithObjCTypes:"d@:"];
+    return real;
+}
+static void getter(SEL selector) {
+    RTVisualFixtureRecord("", sel_getName(selector));
+    if (selector == throwGetter) [NSException raise:@"FixtureGetter" format:@"expected"];
+}
+BOOL UIAccessibilityIsReduceMotionEnabled(void) {
+    RTVisualFixtureRecord("", "motion"); return reducedMotion;
+}
 
 @interface SBApplicationIcon : NSObject @end
 @implementation SBApplicationIcon @end
@@ -26,15 +63,22 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) { return reducedMotion; }
 - (BOOL)isUIUnlocking;
 @end
 @implementation SBLockScreenManager
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)selector {
+    return fixtureSignature(selector, [super methodSignatureForSelector:selector]);
+}
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)selector {
+    return fixtureSignature(selector, [super methodSignatureForSelector:selector]);
+}
 + (instancetype)sharedInstance {
+    getter(_cmd);
     if (throwsManager) [NSException raise:@"FixtureLock" format:@"expected test exception"];
     static SBLockScreenManager *manager;
     if (!manager) manager = [self new];
     return missingManager ? nil : manager;
 }
-- (BOOL)isUILocked { return locked; }
-- (BOOL)isLockScreenVisible { return lockVisible; }
-- (BOOL)isUIUnlocking { return unlocking; }
+- (BOOL)isUILocked { getter(_cmd); return locked; }
+- (BOOL)isLockScreenVisible { getter(_cmd); return lockVisible; }
+- (BOOL)isUIUnlocking { getter(_cmd); return unlocking; }
 @end
 
 @interface SBScaleIconZoomAnimator : NSObject
@@ -51,15 +95,23 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) { return reducedMotion; }
     if (self) { _nativeFade = YES; _icon = [SBApplicationIcon new]; }
     return self;
 }
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)selector {
+    return fixtureSignature(selector, [super methodSignatureForSelector:selector]);
+}
 - (id)targetIcon {
+    getter(_cmd);
     if (self.throwsTarget) [NSException raise:@"FixtureTarget" format:@"expected test exception"];
     return self.icon;
 }
-- (BOOL)fadesHomeScreen { self.originalCalls++; return self.nativeFade; }
+- (BOOL)fadesHomeScreen {
+    RTVisualFixtureRecord("", "original"); self.originalCalls++; return self.nativeFade;
+}
 @end
 @interface SBCrossfadeIconZoomAnimator : SBScaleIconZoomAnimator @end
 @implementation SBCrossfadeIconZoomAnimator
-- (BOOL)fadesHomeScreen { self.originalCalls++; return self.nativeFade; }
+- (BOOL)fadesHomeScreen {
+    RTVisualFixtureRecord("", "original"); self.originalCalls++; return self.nativeFade;
+}
 @end
 @interface SBFolderIconZoomAnimator : SBScaleIconZoomAnimator @end
 @implementation SBFolderIconZoomAnimator @end
@@ -71,7 +123,7 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) { return reducedMotion; }
 - (id)targetIcon;
 @end
 @implementation RTVisualFixture_BadFadeAnimator
-- (double)fadesHomeScreen { return 0.75; }
+- (double)fadesHomeScreen { directNativeCalls++; return 0.75; }
 - (id)targetIcon { return [SBApplicationIcon new]; }
 @end
 @interface RTVisualFixture_BadTargetAnimator : NSObject
@@ -79,8 +131,8 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) { return reducedMotion; }
 - (double)targetIcon;
 @end
 @implementation RTVisualFixture_BadTargetAnimator
-- (BOOL)fadesHomeScreen { return YES; }
-- (double)targetIcon { return 0.25; }
+- (BOOL)fadesHomeScreen { directNativeCalls++; return YES; }
+- (double)targetIcon { check(NO, "bad-target-imp-never-called"); return 0.25; }
 @end
 @interface RTVisualFixture_BadLockManager : NSObject
 + (instancetype)sharedInstance;
@@ -122,77 +174,232 @@ static void baseline(void) {
     atomic_store(&RTAnimationExcluded, false);
     atomic_store(&RTAnimations, true);
     locked = lockVisible = unlocking = reducedMotion = missingManager = throwsManager = NO;
+    faultSelector = throwGetter = NULL;
+    signatureFault = 0;
+}
+// Expected order is an independent protocol specification, not hook code.
+static const char *expectedTrace(SBScaleIconZoomAnimator *animator, const char *stop) {
+    static char expected[4096];
+    const char *cross = object_getClass(animator) == [SBScaleIconZoomAnimator class] ? "" :
+        "class:SBCrossfadeIconZoomAnimator;";
+    snprintf(expected, sizeof(expected), "original;motion;class:SBScaleIconZoomAnimator;%s"
+        "signature:fadesHomeScreen;class:SBApplicationIcon;signature:targetIcon;targetIcon;"
+        "class:SBLockScreenManager;signature:sharedInstance;sharedInstance;"
+        "signature:isUILocked;isUILocked;signature:isLockScreenVisible;isLockScreenVisible;"
+        "signature:isUIUnlocking;isUIUnlocking;", cross);
+    if (stop) {
+        char *end = strstr(expected, stop);
+        check(end != NULL, "expected-trace-marker-exists");
+        if (end) end[strlen(stop)] = '\0';
+    }
+    return expected;
+}
+static NSUInteger occurrences(const char *haystack, const char *needle) {
+    NSUInteger count = 0;
+    while ((haystack = strstr(haystack, needle))) { count++; haystack += strlen(needle); }
+    return count;
+}
+static void probe(SBScaleIconZoomAnimator *animator, BOOL value, const char *name,
+                  const char *order) {
+    NSUInteger before = animator.originalCalls;
+    trace[0] = '\0'; signatureQueries = classQueries = RTVisualFixtureSelectorConversions = 0;
+    RTVisualFixtureWindow = YES;
+    BOOL result;
+    @try { result = [animator fadesHomeScreen]; }
+    @finally { RTVisualFixtureWindow = NO; }
+    check(result == value, name);
+    check(animator.originalCalls == before + 1, "original-exact-once");
+    if (order) {
+        check(strcmp(trace, order) == 0, "short-circuit-order");
+        check(signatureQueries == occurrences(order, "signature:"), "signature-query-count");
+        check(classQueries == occurrences(order, "class:"), "class-query-count");
+    }
+    printf("RT_VISUAL_SAMPLE {\"case\":\"%s\",\"check\":\"%s\",\"animator\":\"%s\","
+           "\"result\":%d,\"original_calls\":%lu,\"selector_conversions\":%lu,"
+           "\"signature_queries\":%lu,\"class_queries\":%lu,\"trace\":\"%s\"}\n",
+           activeCase, name, class_getName(object_getClass(animator)), (int)result,
+           (unsigned long)(animator.originalCalls - before),
+           (unsigned long)RTVisualFixtureSelectorConversions,
+           (unsigned long)signatureQueries, (unsigned long)classQueries, trace);
 }
 static void expect(SBScaleIconZoomAnimator *animator, BOOL value) {
-    NSUInteger calls = animator.originalCalls;
-    assert([animator fadesHomeScreen] == value);
-    assert(animator.originalCalls == calls + 1);
+    probe(animator, value, "native-abi-or-mode-preserved", NULL);
 }
-static void testAnimator(SBScaleIconZoomAnimator *animator) {
-    baseline();
-    atomic_store(&RTReduceHomeScreenFade, false); expect(animator, YES);
-    atomic_store(&RTReduceHomeScreenFade, true); expect(animator, NO);
-    atomic_store(&RTEnabled, false); expect(animator, YES);
-    atomic_store(&RTEnabled, true);
-    atomic_store(&RTAnimationExcluded, true); expect(animator, YES);
-    atomic_store(&RTAnimationExcluded, false);
-    reducedMotion = YES; expect(animator, YES); reducedMotion = NO;
-    locked = YES; expect(animator, YES); locked = NO;
-    lockVisible = YES; expect(animator, YES); lockVisible = NO;
-    unlocking = YES; expect(animator, YES); unlocking = NO;
-    missingManager = YES; expect(animator, YES); missingManager = NO;
-    throwsManager = YES; expect(animator, YES); throwsManager = NO;
-    animator.throwsTarget = YES; expect(animator, YES); animator.throwsTarget = NO;
-    animator.icon = [SBFolderIcon new]; expect(animator, YES);
-    animator.icon = nil; expect(animator, YES);
-    animator.icon = [NSObject new]; expect(animator, YES);
-    animator.icon = [RTVisualFixture_AppSubclass new]; expect(animator, NO);
-    animator.nativeFade = NO; expect(animator, NO);
-    animator.nativeFade = YES;
-    // The visual setting is independent of animation speed/acceleration.
-    atomic_store(&RTAnimations, false); expect(animator, NO);
-    atomic_store(&RTAnimations, true);
-    atomic_store(&RTReduceHomeScreenFade, false); expect(animator, YES);
+static void testCase(const char *name, SBScaleIconZoomAnimator *animator) {
+    baseline(); animator.nativeFade = YES; animator.throwsTarget = NO;
+    animator.icon = [SBApplicationIcon new];
+    activeCase = name;
+    if (strcmp(name, "hot-unlocked") == 0) {
+        probe(animator, NO, "unlocked-reduced", expectedTrace(animator, NULL));
+        probe(animator, NO, "unlocked-rechecked", expectedTrace(animator, NULL));
+    } else if (strcmp(name, "disabled") == 0) {
+        atomic_store(&RTEnabled, false);
+        probe(animator, YES, "disabled-native", "original;");
+        atomic_store(&RTEnabled, true); atomic_store(&RTReduceHomeScreenFade, false);
+        probe(animator, YES, "setting-disabled-native", "original;");
+        atomic_store(&RTReduceHomeScreenFade, true); atomic_store(&RTAnimationExcluded, true);
+        probe(animator, YES, "excluded-native", "original;");
+        atomic_store(&RTAnimationExcluded, false); reducedMotion = YES;
+        probe(animator, YES, "reduced-motion-native", "original;motion;");
+        reducedMotion = NO;
+        probe(animator, NO, "reenabled-reduced", expectedTrace(animator, NULL));
+    } else if (strcmp(name, "lock-state") == 0) {
+        BOOL *states[] = { &locked, &lockVisible, &unlocking };
+        const char *stops[] = { "isUILocked;", "isLockScreenVisible;", "isUIUnlocking;" };
+        for (NSUInteger i = 0; i < 3; i++) {
+            *states[i] = YES;
+            // Include the signature AND getter, not just the matching substring.
+            char stop[96]; snprintf(stop, sizeof(stop), "signature:%s%s", stops[i], stops[i]);
+            probe(animator, YES, "locked-native", expectedTrace(animator, stop));
+            *states[i] = NO;
+            probe(animator, NO, "unlocked-after-lock", expectedTrace(animator, NULL));
+        }
+    } else if (strcmp(name, "target-types") == 0) {
+        animator.icon = [SBFolderIcon new];
+        probe(animator, YES, "folder-native", expectedTrace(animator, "targetIcon;targetIcon;"));
+        animator.icon = nil;
+        probe(animator, YES, "nil-target-native", expectedTrace(animator, "targetIcon;targetIcon;"));
+        animator.icon = [NSObject new];
+        probe(animator, YES, "unknown-target-native", expectedTrace(animator, "targetIcon;targetIcon;"));
+        animator.icon = [RTVisualFixture_AppSubclass new];
+        probe(animator, NO, "app-subclass-reduced", expectedTrace(animator, NULL));
+    } else if (strcmp(name, "runtime-signatures") == 0) {
+        SEL selectors[] = { @selector(fadesHomeScreen), @selector(targetIcon),
+            @selector(sharedInstance), @selector(isUILocked),
+            @selector(isLockScreenVisible), @selector(isUIUnlocking) };
+        const char *assertions[] = { "animator-signature-native", "target-signature-native",
+            "manager-signature-native", "locked-signature-native",
+            "visible-signature-native", "unlocking-signature-native" };
+        for (NSUInteger i = 0; i < 6; i++) {
+            for (int fault = 1; fault <= 4; fault++) {
+                faultSelector = selectors[i]; signatureFault = fault;
+                char stop[96]; snprintf(stop, sizeof(stop), "signature:%s;", sel_getName(faultSelector));
+                probe(animator, YES, assertions[i], expectedTrace(animator, stop));
+                faultSelector = NULL; signatureFault = 0;
+                probe(animator, NO, "signature-restored-reduced", expectedTrace(animator, NULL));
+            }
+        }
+    } else if (strcmp(name, "getter-exceptions") == 0) {
+        SEL selectors[] = { @selector(targetIcon), @selector(sharedInstance),
+            @selector(isUILocked), @selector(isLockScreenVisible), @selector(isUIUnlocking) };
+        for (NSUInteger i = 0; i < 5; i++) {
+            throwGetter = selectors[i];
+            char stop[128]; const char *getterName = sel_getName(throwGetter);
+            snprintf(stop, sizeof(stop), "signature:%s;%s;", getterName, getterName);
+            probe(animator, YES, "getter-exception-native", expectedTrace(animator, stop));
+            throwGetter = NULL;
+            probe(animator, NO, "getter-restored-reduced", expectedTrace(animator, NULL));
+        }
+        missingManager = YES;
+        probe(animator, YES, "nil-manager-native", expectedTrace(animator, "sharedInstance;sharedInstance;"));
+        missingManager = NO; throwsManager = YES;
+        probe(animator, YES, "manager-exception-native", expectedTrace(animator, "sharedInstance;sharedInstance;"));
+        throwsManager = NO; animator.throwsTarget = YES;
+        probe(animator, YES, "target-exception-native", expectedTrace(animator, "targetIcon;targetIcon;"));
+        animator.throwsTarget = NO;
+    } else if (strcmp(name, "native-false") == 0) {
+        animator.nativeFade = NO;
+        probe(animator, NO, "native-false-preserved", "original;");
+    } else if (strcmp(name, "animation-independent") == 0) {
+        atomic_store(&RTAnimations, false);
+        probe(animator, NO, "speed-disabled-still-reduced", expectedTrace(animator, NULL));
+        atomic_store(&RTAnimations, true);
+        probe(animator, NO, "speed-enabled-still-reduced", expectedTrace(animator, NULL));
+    } else if (strcmp(name, "dynamic-classes") == 0) {
+        RTVisualFixtureMode = 5;
+        probe(animator, YES, "late-missing-app-native", expectedTrace(animator, "class:SBApplicationIcon;"));
+        RTVisualFixtureMode = 3;
+        probe(animator, YES, "late-missing-manager-native", expectedTrace(animator, "class:SBLockScreenManager;"));
+        RTVisualFixtureMode = 0;
+        probe(animator, NO, "classes-restored-reduced", expectedTrace(animator, NULL));
+    } else {
+        check(NO, "known-case-required");
+    }
 }
 
 int main(int argc, const char **argv) {
     @autoreleasepool {
         const char *mode = argc > 1 ? argv[1] : "normal";
-        if (strcmp(mode, "--bad-fade-abi") == 0) RTVisualFixtureMode = 1;
-        else if (strcmp(mode, "--bad-target-abi") == 0) RTVisualFixtureMode = 2;
-        else if (strcmp(mode, "--missing-manager") == 0) RTVisualFixtureMode = 3;
-        else if (strcmp(mode, "--bad-lock-abi") == 0) RTVisualFixtureMode = 4;
-        else if (strcmp(mode, "--missing-app-class") == 0) RTVisualFixtureMode = 5;
-        else if (strcmp(mode, "--subclass-abi-drift") == 0) RTVisualFixtureMode = 6;
-        else if (strcmp(mode, "--inherited-crossfade") == 0) RTVisualFixtureMode = 7;
-        else if (strcmp(mode, "--partial-lock-state") == 0) RTVisualFixtureMode = 8;
-        Class dynamicCrossfade = Nil;
-        if (RTVisualFixtureMode == 6 || RTVisualFixtureMode == 7)
-            dynamicCrossfade = registerCrossfade(RTVisualFixtureMode == 6);
-        baseline();
-        BOOL springboard = strcmp(mode, "--app-process") != 0;
-        RTInstallVisualDimmingHooks(springboard);
-        if (RTVisualFixtureMode == 1) {
-            assert([[RTVisualFixture_BadFadeAnimator new] fadesHomeScreen] == 0.75);
-        } else if (RTVisualFixtureMode == 2) {
-            assert([[RTVisualFixture_BadTargetAnimator new] fadesHomeScreen] == YES);
-        } else if (RTVisualFixtureMode == 6) {
-            id animator = [dynamicCrossfade new];
-            assert(((double (*)(id, SEL))objc_msgSend)(animator, @selector(fadesHomeScreen)) == 0.75);
-            assert([(SBScaleIconZoomAnimator *)animator originalCalls] == 1);
-        } else if (RTVisualFixtureMode == 7) {
-            expect([dynamicCrossfade new], NO);
-        } else if (RTVisualFixtureMode || !springboard) {
-            expect([SBScaleIconZoomAnimator new], YES);
-            expect([SBCrossfadeIconZoomAnimator new], YES);
-        } else {
-            testAnimator([SBScaleIconZoomAnimator new]);
-            testAnimator([SBCrossfadeIconZoomAnimator new]);
+        const char *selected = argc == 3 && strcmp(mode, "--case") == 0 ? argv[2] : NULL;
+        if (selected) mode = "normal";
+        activeCase = mode;
+        @try {
+            if (strcmp(mode, "--bad-fade-abi") == 0) RTVisualFixtureMode = 1;
+            else if (strcmp(mode, "--bad-target-abi") == 0) RTVisualFixtureMode = 2;
+            else if (strcmp(mode, "--missing-manager") == 0) RTVisualFixtureMode = 3;
+            else if (strcmp(mode, "--bad-lock-abi") == 0) RTVisualFixtureMode = 4;
+            else if (strcmp(mode, "--missing-app-class") == 0) RTVisualFixtureMode = 5;
+            else if (strcmp(mode, "--subclass-abi-drift") == 0) RTVisualFixtureMode = 6;
+            else if (strcmp(mode, "--inherited-crossfade") == 0) RTVisualFixtureMode = 7;
+            else if (strcmp(mode, "--partial-lock-state") == 0) RTVisualFixtureMode = 8;
+            Class dynamicCrossfade = Nil;
+            if (RTVisualFixtureMode == 6 || RTVisualFixtureMode == 7)
+                dynamicCrossfade = registerCrossfade(RTVisualFixtureMode == 6);
             baseline();
-            expect([SBFolderIconZoomAnimator new], YES);
-            expect([RTVisualFixture_UnknownAnimator new], YES);
+            SEL fade = @selector(fadesHomeScreen);
+            IMP scaleBefore = class_getMethodImplementation([SBScaleIconZoomAnimator class], fade);
+            IMP crossBefore = class_getMethodImplementation([SBCrossfadeIconZoomAnimator class], fade);
+            IMP badFadeBefore = class_getMethodImplementation([RTVisualFixture_BadFadeAnimator class], fade);
+            IMP badTargetBefore = class_getMethodImplementation([RTVisualFixture_BadTargetAnimator class], fade);
+            BOOL springboard = strcmp(mode, "--app-process") != 0;
+            RTInstallVisualDimmingHooks(springboard);
+            if (RTVisualFixtureMode == 1) {
+                cases++;
+                check(class_getMethodImplementation([RTVisualFixture_BadFadeAnimator class], fade) == badFadeBefore,
+                      "bad-fade-native-imp-preserved");
+                check([[RTVisualFixture_BadFadeAnimator new] fadesHomeScreen] == 0.75, "bad-fade-native-double");
+                check(directNativeCalls == 1, "bad-fade-original-once");
+            } else if (RTVisualFixtureMode == 2) {
+                cases++;
+                check(class_getMethodImplementation([RTVisualFixture_BadTargetAnimator class], fade) == badTargetBefore,
+                      "bad-target-native-imp-preserved");
+                check([[RTVisualFixture_BadTargetAnimator new] fadesHomeScreen] == YES, "bad-target-native-bool");
+                check(directNativeCalls == 1, "bad-target-original-once");
+            } else if (RTVisualFixtureMode == 6) {
+                cases++;
+                id animator = [dynamicCrossfade new];
+                // The call here uses the REAL double ABI; the safe super call is BOOL.
+                check(((double (*)(id, SEL))objc_msgSend)(animator, fade) == 0.75, "drift-native-double");
+                check([(SBScaleIconZoomAnimator *)animator originalCalls] == 1, "drift-original-once");
+            } else if (RTVisualFixtureMode == 7) {
+                cases++; expect([dynamicCrossfade new], NO);
+            } else if (RTVisualFixtureMode || !springboard) {
+                cases++;
+                if (!springboard) {
+                    check(class_getMethodImplementation([SBScaleIconZoomAnimator class], fade) == scaleBefore,
+                          "app-process-scale-unhooked");
+                    check(class_getMethodImplementation([SBCrossfadeIconZoomAnimator class], fade) == crossBefore,
+                          "app-process-crossfade-unhooked");
+                }
+                expect([SBScaleIconZoomAnimator new], YES);
+                expect([SBCrossfadeIconZoomAnimator new], YES);
+            } else {
+                NSArray *normalCases = @[@"hot-unlocked", @"disabled", @"lock-state", @"target-types",
+                    @"runtime-signatures", @"getter-exceptions", @"native-false",
+                    @"animation-independent", @"dynamic-classes", @"unknown-classes"];
+                for (NSString *name in normalCases) {
+                    if (selected && strcmp(selected, name.UTF8String) != 0) continue;
+                    cases++; activeCase = name.UTF8String;
+                    if ([name isEqualToString:@"unknown-classes"]) {
+                        baseline();
+                        const char *order = "original;motion;class:SBScaleIconZoomAnimator;class:SBCrossfadeIconZoomAnimator;";
+                        probe([SBFolderIconZoomAnimator new], YES, "folder-animator-native", order);
+                        probe([RTVisualFixture_UnknownAnimator new], YES, "unknown-animator-native", order);
+                    } else {
+                        testCase(name.UTF8String, [SBScaleIconZoomAnimator new]);
+                        testCase(name.UTF8String, [SBCrossfadeIconZoomAnimator new]);
+                    }
+                }
+                check(cases > 0, "selected-case-exists");
+            }
+        } @catch (NSException *exception) {
+            RTVisualFixtureWindow = NO;
+            fprintf(stderr, "UNEXPECTED_EXCEPTION %s\n", exception.name.UTF8String);
+            check(NO, "no-unexpected-exception");
         }
-        printf("PASS: desktop fade fixture %s\n", mode);
+        printf("RT_VISUAL_RESULT cases=%lu checks=%lu failures=%lu\n",
+               (unsigned long)cases, (unsigned long)checks, (unsigned long)failures);
+        if (!failures) printf("PASS: desktop fade fixture %s\n", mode);
     }
-    return 0;
+    return failures ? 1 : 0;
 }

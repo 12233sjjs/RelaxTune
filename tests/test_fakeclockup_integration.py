@@ -176,7 +176,7 @@ def check_notice(path):
 def check_control(path):
     fields = dict(line.split(":", 1) for line in path.read_text().splitlines()
                   if line and not line[0].isspace() and ":" in line)
-    assert fields["Version"].strip() == "0.5.17", path
+    assert fields["Version"].strip() == "0.5.18", path
     assert fields["Description"].strip().startswith("TEST:"), path
     conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
     assert {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2",
@@ -291,9 +291,9 @@ def check_library(library, packaged=False):
 def preserved_source_bytes(path):
     """Remove ONLY the exact audited setting lines before old hash checks.
 
-    The .15 addition now has the explicit .17 normal-mode default; all other
-    historical manifest facts remain historical. Do not learn expectations from
-    edited production files. Any other old-source byte change still fails.
+    The .15 addition now has the explicit .17 normal-mode default; .18 permits
+    only the exact pinned VisualDimming selector/stack-array transform. Other
+    historical manifest facts remain historical. Any extra byte change fails.
     """
     data = (ROOT / path).read_bytes()
     additions = {
@@ -306,6 +306,16 @@ def preserved_source_bytes(path):
     for addition in additions.get(path, ()):
         assert data.count(addition) == 1, ("Missing/duplicated audited additive setting", path)
         data = data.replace(addition, b"", 1)
+    if path == "src/VisualDimming.x":
+        data = data.replace(b'@selector(sharedInstance)', b'NSSelectorFromString(@"sharedInstance")')
+        data = data.replace(b'@selector(fadesHomeScreen)', b'NSSelectorFromString(@"fadesHomeScreen")')
+        data = data.replace(b'@selector(targetIcon)', b'NSSelectorFromString(@"targetIcon")')
+        old_loop = b'''    // Fixed selectors need no per-query NSString conversion or NSArray literal.\n    // Only selector names are static: signatures and live lock state are still\n    // checked in the same short-circuit order on every query; nothing is cached.\n    const SEL lockSelectors[] = {\n        @selector(isUILocked), @selector(isLockScreenVisible), @selector(isUIUnlocking)\n    };\n    for (unsigned i = 0; i < sizeof(lockSelectors) / sizeof(lockSelectors[0]); ++i) {\n        SEL selector = lockSelectors[i];\n'''
+        new_loop = b'''    for (NSString *name in @[@"isUILocked", @"isLockScreenVisible", @"isUIUnlocking"]) {\n        SEL selector = NSSelectorFromString(name);\n'''
+        assert data.count(old_loop) == 1
+        data = data.replace(old_loop, new_loop, 1)
+        import hashlib
+        assert hashlib.sha256(data).hexdigest() == "74e9273085c2f6a7d3ba4ab5f28321c8641ff80b843bd86d17c4277eb663ff4d"
     return data
 
 
@@ -337,7 +347,7 @@ def check_source():
     assert "RTInstallVisualDimmingHooks(RTSpringBoard);" in tweak
     check_control(ROOT / "control")
     check_library(ROOT / "layout/Library")
-    print("PASS: eight archived active assets, nine-file provenance, Chinese UI, single entry, conflicts, five compiled sources; 12 baseline files unchanged and 2 settings files differ only by audited BalancedPower additions")
+    print("PASS: eight archived active assets, nine-file provenance, Chinese UI, single entry, conflicts, five compiled sources; 11 baseline files unchanged, 2 settings files only audited BalancedPower additions, and VisualDimming only the exact pinned selector/stack-array transform")
 
 
 def main():
