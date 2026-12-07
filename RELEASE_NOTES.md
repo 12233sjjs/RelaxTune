@@ -1,3 +1,20 @@
+# 0.5.17 TEST — manual normal / power-saving modes (2026-12-07)
+
+- Replace the balanced switch with a mutually exclusive segmented selector.
+  Keep BalancedPower as storage: false/0 normal, true/1 saving; absent defaults
+  to normal. Preserve explicit old choices and all other stored preferences.
+- Normal: native app timing; desktop/WidgetRenderer uses original FCU controls,
+  with serious/critical thermal suspension. Saving: all new FCU timing native,
+  and suspend the optional five-second zombie timer without overwriting its value.
+- No system Low Power Mode prerequisite or automatic mode switching. Remove its
+  FCU getter and observer; retain event-cached desktop thermal protection.
+- Both modes retain .16 conditional association accesses, scroll exemptions,
+  repeat restoration, TLS/finally and exact high-refresh provider/keepalive.
+- No new timers, MemTrim, background killing, temperature spoofing or LPM writes.
+- Static/native-mock evidence is not device energy/FPS, UIKit or signing trust.
+  New TEST branch/Actions only; no main/tag/Release/automatic installation.
+- See docs/POWER-MODES.md; respring and reopen Settings/apps after upgrade.
+
 # 0.5.16 TEST — reduce redundant FCU record access (2026-12-07)
 
 - Baseline 0.5.15, with no preference/UI/default changes or new timers/observers.

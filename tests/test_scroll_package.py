@@ -56,7 +56,7 @@ def inspect_engine(path,built):
  assert result['code_pages']>0 and len(result['directories'])==4
  assert {(d['sub'],d['ht']) for d in result['directories']}=={(0,1),(0,2),(0x80000002,1),(0x80000002,2)}, 'Expected signed Theos SHA1/SHA256 directories in each slice'
  return {'sha256':sha(path),'size':len(data),'signature':result}
-def package(root,built,built_main):
+def package(root,built,built_main,built_prefs):
  libraries=[p for p in (root/'Library',root/'var/jb/Library') if p.is_dir()]
  assert len(libraries)==1;library=libraries[0];actual=library/ENGINE
  for p in root.rglob('*'):
@@ -66,6 +66,9 @@ def package(root,built,built_main):
  info=inspect_engine(actual,built)
  main=library/'MobileSubstrate/DynamicLibraries/RelaxTune.dylib'
  assert main.read_bytes()==built_main.read_bytes(), 'Installed main module does not match actual compiled product'
+ prefs=library/'PreferenceBundles/RelaxTunePrefs.bundle/RelaxTunePrefs'
+ assert prefs.read_bytes()==built_prefs.read_bytes(), 'Installed preferences do not match actual compiled product'
+ info['prefs_product_sha256']=sha(prefs)
  info['main_product_sha256']=sha(main)
  for path in (actual,main):
   data=path.read_bytes()
@@ -99,11 +102,12 @@ def package(root,built,built_main):
  print('PASS: rebuilt engine exact-to-product; selected archived assets, source settings/control and signature pages verified. Full raw .12 baseline/metadata comparison still required for delivery.')
  print(json.dumps(info,indent=2));return info
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('package',nargs='?',type=Path);p.add_argument('--built-engine',type=Path);p.add_argument('--built-main',type=Path);p.add_argument('--report',type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('package',nargs='?',type=Path);p.add_argument('--built-engine',type=Path);p.add_argument('--built-main',type=Path);p.add_argument('--built-prefs',type=Path);p.add_argument('--report',type=Path);a=p.parse_args()
  source()
  if a.package:
   assert a.built_engine and a.built_engine.is_file(),'Explicit compiled engine product required'
   assert a.built_main and a.built_main.is_file(),'Explicit compiled main module product required'
-  result=package(a.package.resolve(),a.built_engine.resolve(),a.built_main.resolve())
+  assert a.built_prefs and a.built_prefs.is_file(),'Explicit compiled preferences product required'
+  result=package(a.package.resolve(),a.built_engine.resolve(),a.built_main.resolve(),a.built_prefs.resolve())
   if a.report:a.report.write_text(json.dumps(result,indent=2)+'\n')
  print('STATIC/PACKAGE ONLY: no iOS Settings/dyld/PAC/AMFI/WeChat runtime acceptance')

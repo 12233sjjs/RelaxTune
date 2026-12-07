@@ -176,7 +176,7 @@ def check_notice(path):
 def check_control(path):
     fields = dict(line.split(":", 1) for line in path.read_text().splitlines()
                   if line and not line[0].isspace() and ":" in line)
-    assert fields["Version"].strip() == "0.5.16", path
+    assert fields["Version"].strip() == "0.5.17", path
     assert fields["Description"].strip().startswith("TEST:"), path
     conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
     assert {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2",
@@ -289,17 +289,18 @@ def check_library(library, packaged=False):
 
 
 def preserved_source_bytes(path):
-    """Remove ONLY the exact .15 additive settings lines before old hash checks.
+    """Remove ONLY the exact audited setting lines before old hash checks.
 
-    Historical manifest facts remain historical; do not learn expectations from
+    The .15 addition now has the explicit .17 normal-mode default; all other
+    historical manifest facts remain historical. Do not learn expectations from
     edited production files. Any other old-source byte change still fails.
     """
     data = (ROOT / path).read_bytes()
     additions = {
         "src/Settings.h": (b"extern atomic_bool RTBalancedPower;\n",),
         "src/Settings.m": (
-            b"atomic_bool RTBalancedPower = true;\n",
-            b'    atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", YES));\n',
+            b"atomic_bool RTBalancedPower = false; // Manual normal mode; retain any saved choice.\n",
+            b'    atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", NO));\n',
         ),
     }
     for addition in additions.get(path, ()):

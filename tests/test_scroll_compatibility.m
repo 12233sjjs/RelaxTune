@@ -100,7 +100,14 @@ static void configure(float factor, BOOL enabled, BOOL whitelist, BOOL inList, B
     isRestoring = NO;
     settingsChanged(NULL, NULL, NULL, NULL, NULL);
 }
-static void active(float factor) { configure(factor, YES, YES, YES, NO, NO); }
+static void active(float factor) {
+    // Exercise actual eligible setters, not the now-always-native App path.
+    // Keep configure() neutral: the independent mode suite owns its snapshots.
+    configure(factor, YES, YES, YES, YES, NO);
+    RTScrollFixtureLowPower = NO;
+    RTScrollFixtureThermal = NSProcessInfoThermalStateNominal;
+    RT_SCROLL_REFRESH_STATE();
+}
 static CAPropertyAnimation *property(Class cls, NSString *path) {
     CAPropertyAnimation *value = [cls new]; value.keyPath = path; return value;
 }
@@ -162,8 +169,9 @@ static void conservative(void) {
     exercise(@"opacity", NO, [RTScrollFixture_BasicSubclass class], [RTScrollFixture_SpringSubclass class]);
 }
 static void bypass(NSString *mode) {
-    if ([mode isEqualToString:@"disabled"]) configure(0.4f, NO, YES, YES, NO, NO);
-    else if ([mode isEqualToString:@"unlisted"]) configure(0.4f, YES, YES, NO, NO, NO);
+    active(0.4f); // Prove the other gates permit scaling before isolating one.
+    if ([mode isEqualToString:@"disabled"]) configure(0.4f, NO, YES, YES, YES, NO);
+    else if ([mode isEqualToString:@"unlisted"]) configure(0.4f, YES, YES, YES, YES, YES);
     else if ([mode isEqualToString:@"blacklisted"]) configure(0.4f, YES, NO, YES, NO, NO);
     else configure(0.4f, YES, YES, YES, YES, YES);
     check(!isEnabled || !listedApps, "settings-bypass-state");
@@ -277,8 +285,9 @@ static void runCase(NSString *name) {
     else if ([@[@"disabled", @"unlisted", @"blacklisted", @"springboard-disabled"] containsObject:name]) bypass(name);
     else if ([name isEqualToString:@"blacklist-allowed"]) {
         configure(0.4f, YES, NO, NO, NO, NO);
+        // Keep legacy blacklist parsing, but .17 never scales ordinary Apps.
         check(isEnabled && listedApps, "blacklist-allowed-state");
-        exercise(@"opacity", NO, [CABasicAnimation class], [CASpringAnimation class]);
+        exercise(@"opacity", YES, [CABasicAnimation class], [CASpringAnimation class]);
     } else if ([name isEqualToString:@"repeating"]) repeating();
     else if ([name isEqualToString:@"restore-exception"]) exceptionRestore();
     else if ([name isEqualToString:@"nested-restore"]) nestedRestore();

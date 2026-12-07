@@ -61,7 +61,7 @@ static NSString *RTOverheadClassName(Class cls) {
 }
 static const NSUInteger RTOverheadFresh = 32, RTOverheadWrites = 4;
 static void RTOverheadHot(BOOL spring, BOOL scroll, BOOL eligible) {
-    RTOverheadMode(!scroll && !eligible, NO, NO);
+    RTOverheadMode(!scroll && !eligible, scroll || eligible, NO);
     Class cls = spring ? [CASpringAnimation class] : [CABasicAnimation class];
     CALayer *layer = [CALayer new];
     NSMutableArray *animations = [NSMutableArray new];
@@ -89,7 +89,7 @@ static void RTOverheadHot(BOOL spring, BOOL scroll, BOOL eligible) {
     check(!isRestoring, "hot-tls-unchanged");
 }
 static void RTOverheadRepeat(float repeat, double original) {
-    RTOverheadMode(NO, NO, NO);
+    RTOverheadMode(NO, YES, NO);
     BOOL restore = repeat > 0;
     for (Class cls in @[[CABasicAnimation class], [CASpringAnimation class]]) {
         CAPropertyAnimation *animation = property(cls, @"opacity");
@@ -134,24 +134,30 @@ static void RTOverheadExternal(void) {
     }
 }
 static void RTOverheadStale(NSString *mode) {
-    BOOL lpm = [mode isEqualToString:@"lpm"];
+    BOOL desktopSaving = [mode isEqualToString:@"desktop-saving"];
     BOOL thermal = [mode isEqualToString:@"thermal"];
     BOOL scroll = [mode isEqualToString:@"scroll"];
+    // .15 saving keeps cool desktop eligible; .17 requires normal desktop.
+    // For a mode-only transition, .15 uses App off->on, .17 desktop normal->saving.
+    BOOL desktop = !RT_OVERHEAD_BASELINE || ![mode isEqualToString:@"balanced"];
+    BOOL initialMode = RT_OVERHEAD_BASELINE && (desktopSaving || thermal);
     for (Class cls in @[[CABasicAnimation class], [CASpringAnimation class]]) {
-        RTOverheadMode(lpm || thermal, lpm || thermal, NO);
+        RTOverheadMode(initialMode, desktop, NO);
         CAPropertyAnimation *animation = property(cls, @"opacity");
         animation.duration = 3.25;
         check(animation.fcuOriginalDuration.doubleValue == 3.25, "stale-old-record-created");
         closeTo(animation.duration, 3.25 * durationMulti, "stale-old-duration-scaled");
         if (scroll) animation.keyPath = @"bounds.origin.x";
-        else if ([mode isEqualToString:@"disabled"]) configure(0.4f, NO, YES, YES, NO, NO);
-        else if ([mode isEqualToString:@"unlisted"]) configure(0.4f, YES, YES, NO, NO, NO);
-        else {
-            RTOverheadMode(YES, lpm || thermal, lpm);
-            if (thermal) {
-                RTScrollFixtureThermal = NSProcessInfoThermalStateSerious;
-                RTFCURefreshPowerState();
-            }
+        else if ([mode isEqualToString:@"disabled"]) configure(0.4f, NO, YES, YES, YES, NO);
+        else if ([mode isEqualToString:@"unlisted"]) configure(0.4f, YES, YES, YES, YES, YES);
+        else if (thermal) {
+            RTScrollFixtureThermal = NSProcessInfoThermalStateSerious;
+            RTFCURefreshPowerState();
+        } else if (desktopSaving) {
+            // Old .15: its desktop LPM gate. Current: manual saving, LPM is OFF.
+            RTOverheadMode(YES, YES, RT_OVERHEAD_BASELINE);
+        } else {
+            RTOverheadMode(YES, desktop, NO);
         }
         animation.repeatCount = 2;
         CALayer *layer = [CALayer new];
@@ -171,7 +177,7 @@ static void RTOverheadStale(NSString *mode) {
     }
 }
 static void RTOverheadDeferredRepeat(void) {
-    RTOverheadMode(NO, NO, NO);
+    RTOverheadMode(NO, YES, NO);
     for (Class cls in @[[CABasicAnimation class], [CASpringAnimation class]]) {
         CAPropertyAnimation *animation = property(cls, @"opacity");
         CALayer *layer = [CALayer new];
@@ -196,7 +202,7 @@ static void RTOverheadDeferredRepeat(void) {
     }
 }
 static void RTOverheadNilAnimation(void) {
-    RTOverheadMode(NO, NO, NO);
+    RTOverheadMode(NO, YES, NO);
     CALayer *layer = [CALayer new];
     RTOverheadBegin(); [layer addAnimation:nil forKey:nil];
     RTOverheadEnd(@"nil", 1, 0, 0, 0);
@@ -221,7 +227,7 @@ static void RTOverheadRun(NSString *name) {
     else if ([name isEqualToString:@"zero-original"]) RTOverheadRepeat(2, 0);
     else if ([name isEqualToString:@"external-first"]) RTOverheadExternal();
     else if ([name isEqualToString:@"stale-balanced"]) RTOverheadStale(@"balanced");
-    else if ([name isEqualToString:@"stale-lpm"]) RTOverheadStale(@"lpm");
+    else if ([name isEqualToString:@"stale-desktop-saving"]) RTOverheadStale(@"desktop-saving");
     else if ([name isEqualToString:@"stale-scroll"]) RTOverheadStale(@"scroll");
     else if ([name isEqualToString:@"stale-disabled"]) RTOverheadStale(@"disabled");
     else if ([name isEqualToString:@"stale-unlisted"]) RTOverheadStale(@"unlisted");

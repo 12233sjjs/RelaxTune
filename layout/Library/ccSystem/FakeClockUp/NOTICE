@@ -1,3 +1,13 @@
+0.5.17 TEST additional modification notice (2026-12-07):
+Manual normal/saving selector replaces the balanced switch, preserving its saved
+BalancedPower bool value (false normal, true saving; absent defaults normal).
+Both modes keep native app timing; normal desktop acceleration respects original
+FCU controls and serious/critical thermal state; saving desktop timing is native.
+Remove the system-LPM getter/observer from this derivative, not the OS setting.
+Retain .16 association access reductions, scroll timing, repeat/TLS safeguards,
+Chinese panel and unchanged ProMotion120 provider/keepalive. No energy measured.
+See docs/POWER-MODES.md. The versioned notices below are historical.
+
 0.5.16 TEST additional modification notice (2026-12-07):
 The FCU derivative avoids nil-to-nil associated-duration writes and unused
 nonrepeating-animation record lookups. Actual stale records, repeat restoration,

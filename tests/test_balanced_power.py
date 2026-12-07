@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Production-source balanced-power tests. Native: macOS Foundation + real Logos.
-Portable: --validate-only runs real C truth tables/mutants and Logos generation;
-it NEVER labels Objective-C generation as compilation or native execution.
+"""RelaxTune .17 manual normal/saving production-source regression.
+Native: macOS Foundation + real Logos. Portable --validate-only executes the
+actual C predicates and mutations plus Logos generation, NOT Objective-C/native.
+BalancedPower is retained as storage: false=normal (default), true=saving.
 """
 from __future__ import annotations
 import argparse
@@ -20,10 +21,12 @@ TESTS = ROOT / "tests"
 SRC = ROOT / "src"
 POLICY = SRC / "BalancedPowerPolicy.h"
 REFRESH_BASELINE_SHA = "56f851a451b24ca68772561cdf5410fca5b2803a8f2c9815cc1c3f05e466cb24"
-CASES = ("startup-app", "startup-desktop", "startup-widget", "startup-lpm", "startup-serious", "startup-fair",
+CASES = ("startup-app", "startup-desktop", "startup-widget", "startup-lpm", "startup-serious",
+         "startup-critical", "startup-fair", "startup-saved-true", "startup-saved-false", "startup-invalid",
          "matrix", "notifications", "preferences", "no-queries", "stale")
-EXPECTED_CHECKS = {**{case: 26 for case in CASES[:6]}, "matrix": 10245,
-                   "notifications": 187, "preferences": 146, "no-queries": 646, "stale": 65}
+EXPECTED_CHECKS = {**{case: 29 for case in CASES[:10]}, "matrix": 10248,
+                   "notifications": 254, "preferences": 421, "no-queries": 690, "stale": 108}
+TIMER_CHECKS = 127
 spec = importlib.util.spec_from_file_location("scroll_fixture", TESTS / "test_scroll_compatibility.py")
 scroll = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(scroll)
@@ -38,32 +41,55 @@ def controls(source, header):
     def add(name, old, new, case, assertion, in_header=False):
         out.append((name, source if in_header else replace_once(source, old, new),
                     replace_once(header, old, new) if in_header else header, case, assertion))
-    add("ignore-balanced", "atomic_load(&RTFCUBalancedPower)", "false", "startup-app", "basic-duration-native")
-    add("ignore-constrained", "atomic_load(&RTFCUPowerConstrained)", "false", "startup-lpm", "basic-duration-native")
-    add("accelerate-apps", "return !balancedPower || (desktopProcess && !constrained);",
-        "return !balancedPower || (!desktopProcess || (desktopProcess && !constrained));", "startup-app", "basic-duration-native", True)
-    add("suppress-all-desktop", "return !balancedPower || (desktopProcess && !constrained);",
-        "(void)desktopProcess; (void)constrained; return !balancedPower;", "startup-desktop", "basic-duration-scaled", True)
-    add("missing-power-observation", "addObserverForName:NSProcessInfoPowerStateDidChangeNotification",
-        'addObserverForName:@"RTMutantMissingPower"', "notifications", "power-notification-refreshes-cache")
+    add("ignore-saving", "atomic_load(&RTFCUBalancedPower)", "false", "startup-saved-true", "basic-duration-native")
+    add("ignore-thermal", "atomic_load(&RTFCUPowerConstrained)", "false", "startup-serious", "basic-duration-native")
+    predicate = "return !balancedPower && desktopProcess && !constrained;"
+    add("restore-16-policy", predicate, "return !balancedPower || (desktopProcess && !constrained);",
+        "startup-app", "basic-duration-native", True)
+    add("accelerate-apps", predicate, "return !balancedPower && !constrained;",
+        "matrix", "basic-duration-native", True)
+    add("suppress-all-desktop", predicate, "return false;", "startup-desktop", "basic-duration-scaled", True)
     add("missing-thermal-observation", "addObserverForName:NSProcessInfoThermalStateDidChangeNotification",
         'addObserverForName:@"RTMutantMissingThermal"', "notifications", "thermal-notification-refreshes-cache")
+    add("restore-power-observation", "    RTFCUThermalObserver = [center",
+        "    [center addObserverForName:NSProcessInfoPowerStateDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) { RTFCURefreshPowerState(); }];\n    RTFCUThermalObserver = [center",
+        "notifications", "never-observes-lpm")
+    add("restore-lpm-read", "BOOL constrained = thermal == NSProcessInfoThermalStateSerious ||",
+        "BOOL constrained = process.isLowPowerModeEnabled || thermal == NSProcessInfoThermalStateSerious ||",
+        "startup-lpm", "no-startup-lpm-read")
     add("missing-initial-state", "    RTFCURefreshPowerState();\n}", "    (void)0;\n}",
         "startup-desktop", "thermal-read-before-registration-and-snapshot-after")
     add("missing-thermal-preread", "    (void)[NSProcessInfo processInfo].thermalState;\n", "",
         "startup-desktop", "thermal-read-before-registration-and-snapshot-after")
     add("missing-balanced-preference-observer", 'CFSTR("com.12233sjjs.relaxtune.changed")',
-        'CFSTR("RTMutantMissingPreferences")', "preferences", "basic-duration-native")
-    add("ignore-balanced-preference-provider", "[balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : YES",
-        "YES", "preferences", "basic-duration-scaled")
+        'CFSTR("RTMutantMissingPreferences")', "preferences", "saved-bool-or-segment-number-keeps-meaning")
+    provider = "[balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : NO"
+    add("ignore-saved-true", provider, "NO", "startup-saved-true", "missing-invalid-default-normal-and-saved-bool-preserved")
+    add("invert-old-bool", provider, "[balanced isKindOfClass:NSNumber.class] ? ![balanced boolValue] : NO",
+        "preferences", "saved-bool-or-segment-number-keeps-meaning")
+    add("fcu-default-saving", provider, "[balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : YES",
+        "startup-desktop", "missing-invalid-default-normal-and-saved-bool-preserved")
+    add("fcu-static-saving", "static atomic_bool RTFCUBalancedPower = false;",
+        "static atomic_bool RTFCUBalancedPower = true;", "startup-desktop", "normal-static-default")
     add("query-os-in-setters", "atomic_load(&RTFCUPowerConstrained)",
-        "([NSProcessInfo processInfo].isLowPowerModeEnabled || [NSProcessInfo processInfo].thermalState >= NSProcessInfoThermalStateSerious)",
+        "([NSProcessInfo processInfo].thermalState >= NSProcessInfoThermalStateSerious)",
         "no-queries", "no-per-setter-os-queries")
     add("stale-old-precondition", "if (!isRestoring && (!isEnabled || !RTFCUEffectiveListedApps() ||\n        RTFCUShouldPreserveScrollTiming(animation)))",
         "if (!isRestoring && isEnabled && RTFCUEffectiveListedApps() &&\n        RTFCUShouldPreserveScrollTiming(animation))", "stale", "suppressed-repeat-keeps-new-native-duration")
     add("fair-wrongly-constrained", "thermal == NSProcessInfoThermalStateSerious ||",
         "thermal == NSProcessInfoThermalStateFair || thermal == NSProcessInfoThermalStateSerious ||",
         "startup-fair", "basic-duration-scaled")
+    add("ignore-critical", "thermal == NSProcessInfoThermalStateCritical", "NO",
+        "startup-critical", "basic-duration-native")
+    add("migrate-fcu-preferences", "    NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];",
+        '    CFPreferencesSetAppValue(CFSTR("duration"), (__bridge CFPropertyListRef)@1, CFSTR("jp.novi.fakeclockup"));\n    NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];',
+        "preferences", "fcu-never-writes-preferences")
+    add("ignore-original-enabled", 'isEnabled = (BOOL)[dict[@"isEnabled"] ?: @YES boolValue];',
+        "isEnabled = YES;", "matrix", "basic-duration-native")
+    add("ignore-original-disableSB", 'disableSB = (BOOL)[dict[@"disableSB"] ?: @NO boolValue];',
+        "disableSB = NO;", "matrix", "basic-duration-native")
+    add("overwrite-original-duration", "durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;",
+        "durationMulti = 0.4;", "preferences", "saved-duration-preserved")
     return out
 
 def run_c(review, commands, report):
@@ -74,7 +100,10 @@ def run_c(review, commands, report):
         ("timer-ignore-mode", replace_once(header, "enabled && zombieReap && !balancedPower", "enabled && zombieReap && (balancedPower || !balancedPower)"), "timer"),
         ("timer-ignore-optin", replace_once(header, "enabled && zombieReap && !balancedPower", "enabled && (zombieReap || !zombieReap) && !balancedPower"), "timer"),
         ("animation-ignore-state", replace_once(header, "desktopProcess && !constrained", "desktopProcess && (constrained || !constrained)"), "animation"),
-        ("animation-allow-app", replace_once(header, "desktopProcess && !constrained", "(desktopProcess || !desktopProcess) && !constrained"), "animation")]
+        ("animation-allow-app", replace_once(header, "desktopProcess && !constrained", "(desktopProcess || !desktopProcess) && !constrained"), "animation"),
+        ("timer-ignore-enabled", replace_once(header, "enabled && zombieReap && !balancedPower", "(enabled || !enabled) && zombieReap && !balancedPower"), "timer"),
+        ("animation-ignore-saving", replace_once(header, "return !balancedPower && desktopProcess && !constrained;", "return (balancedPower || !balancedPower) && desktopProcess && !constrained;"), "animation"),
+        ("animation-restore-16", replace_once(header, "return !balancedPower && desktopProcess && !constrained;", "return !balancedPower || (desktopProcess && !constrained);"), "animation")]
     report["c_results"] = []
     for name, text, assertion in variants:
         tree = review / "c" / name; tree.mkdir(parents=True, exist_ok=True)
@@ -137,18 +166,66 @@ def execute(exe, name, case, assertion, timer, review, commands):
     result = scroll.command([exe] + ([] if timer else ["--case", case]), "run-" + name + "-" + case, review, commands)
     pattern = r"RT_BALANCED_TIMER checks=(\d+) failures=(\d+)" if timer else r"RT_BALANCED_RESULT cases=1 checks=(\d+) failures=(\d+)"
     match = re.search(pattern, result.stdout)
-    require(match and "UNEXPECTED_EXCEPTION" not in result.stderr,
-            name + ": no controlled result; crash/exception is not a kill", result)
+    expected = TIMER_CHECKS if timer else EXPECTED_CHECKS[case]
+    require(match and int(match[1]) == expected and "UNEXPECTED_EXCEPTION" not in result.stderr,
+            name + ": incomplete result; crash/exception/count drift is not a kill", result)
     if assertion:
         marker = ("ASSERTION_FAILED timer=" if timer else f"ASSERTION_FAILED case={case} check=") + assertion + "\n"
         require(result.returncode == 1 and int(match[2]) > 0 and marker in result.stderr,
                 name + ": missing targeted runtime kill " + assertion, result)
     else:
-        expected = 95 if timer else EXPECTED_CHECKS[case]
         require(result.returncode == 0 and int(match[1]) == expected and int(match[2]) == 0,
                 name + ": positive native assertions failed or count drifted", result)
     return {"name": name, "case": case, "checks": int(match[1]), "failures": int(match[2]),
-            "compiled": True, "executed": True, "negative": bool(assertion)}
+            "compiled": True, "executed": True, "negative": bool(assertion), "expected_assertion": assertion}
+
+def run_preferences_getter(review, report):
+    """Compile verbatim current source slices, never a handwritten getter model."""
+    path = ROOT / "prefs/RootController.m"
+    source = path.read_text()
+    patterns = (
+        r"static CFStringRef const RTDomain = .*?;",
+        r"static id RTReadPreference\(.*?\n}",
+        r"static void RTWritePreference\(.*?\n}",
+        r"- \(id\)readPreferenceValue:\(PSSpecifier \*\)specifier \{.*?\n}",
+        r"- \(void\)setPreferenceValue:\(id\)value specifier:\(PSSpecifier \*\)specifier \{.*?\n}")
+    blocks = []
+    for pattern in patterns:
+        found = re.findall(pattern, source, re.S)
+        require(len(found) == 1, "production preference source extraction must match once: " + pattern)
+        blocks.append(found[0])
+    getter = blocks[3]
+    require('isKindOfClass:NSNumber.class' in getter, "actual getter must normalize the retained mode key")
+    variants = [("preferences-current", getter, None),
+        ("preferences-skip-normalization", '- (id)readPreferenceValue:(PSSpecifier *)specifier {\n    return RTReadPreference([specifier propertyForKey:@"key"]) ?: [specifier propertyForKey:@"default"];\n}', "mode-getter-normalizes-to-bool"),
+        ("preferences-invalid-default-saving", replace_once(getter, "[value boolValue] : NO", "[value boolValue] : YES"), "mode-getter-normalizes-to-bool"),
+        ("preferences-getter-writes", replace_once(getter, 'id value = RTReadPreference(key);', 'id value = RTReadPreference(key);\n    RTWritePreference(@"UnexpectedMigration", @YES);'), "getter-never-writes-or-notifies")]
+    report["preference_source_binding"] = {
+        "source": str(path.relative_to(ROOT)), "source_sha256": digest(path),
+        "extracted_sha256": hashlib.sha256("\n".join(blocks).encode()).hexdigest(),
+        "scope": "verbatim RTDomain, RTReadPreference, RTWritePreference, getter and setter; Foundation + isolated PSSpecifier"}
+    report["preference_variants"] = []
+    for name, method, assertion in variants:
+        tree = review / "build" / name; tree.mkdir(parents=True, exist_ok=True)
+        wrapper = tree / "main.m"
+        wrapper.write_text("\n".join(blocks[:3]) + "\n@implementation RTRootController\n" + method + "\n" + blocks[4] + "\n@end\n#include " + json.dumps(str(TESTS / "test_manual_modes_preferences.m")) + "\n")
+        item = {"name": name, "expected_assertion": assertion, "compiled": False, "executed": False,
+                "wrapper_sha256": digest(wrapper), "expected_checks": 84}
+        report["preference_variants"].append(item)
+        if report["validation_only"]: continue
+        exe = native_compile(wrapper, name, TESTS / "manual_modes_preferences_namespace.h", review, report["commands"])
+        report["objc_compiled_variants"] += 1; item["compiled"] = True
+        result = scroll.command([exe], "run-" + name, review, report["commands"])
+        match = re.search(r"RT_MODE_PREFERENCES checks=(\d+) failures=(\d+)", result.stdout)
+        require(match and int(match[1]) == 84, name + ": missing complete native preference assertions", result)
+        if assertion:
+            require(result.returncode == 1 and int(match[2]) > 0 and "ASSERTION_FAILED preferences=" + assertion + "\n" in result.stderr,
+                    name + ": missing targeted compile-success runtime kill", result)
+        else:
+            require(result.returncode == 0 and int(match[2]) == 0, name + ": native getter/setter regression", result)
+        item.update(executed=True, checks=int(match[1]), failures=int(match[2]))
+        report["objc_executed_variants"] += 1
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -157,14 +234,17 @@ def main():
     parser.add_argument("--review-dir", type=Path, default=Path(os.environ.get("RT_BALANCED_REVIEW_DIR", str(ROOT.parent / "test-review/balanced"))))
     args = parser.parse_args()
     review = args.review_dir.resolve(); review.mkdir(parents=True, exist_ok=True)
-    report = {"passed": False, "native": False, "validation_only": args.validate_only,
-              "positive_cases": len(CASES) + 1, "expected_positive_checks": sum(EXPECTED_CHECKS.values()) + 95,
-              "expected_fcu_checks": EXPECTED_CHECKS, "expected_timer_checks": 95,
+    report = {"suite": "RelaxTune .17 manual normal/saving", "storage": "BalancedPower false=normal (default), true=saving",
+              "passed": False, "native": False, "validation_only": args.validate_only,
+              "positive_cases": len(CASES) + 2, "expected_positive_checks": sum(EXPECTED_CHECKS.values()) + TIMER_CHECKS + 84,
+              "expected_fcu_checks": EXPECTED_CHECKS, "expected_timer_checks": TIMER_CHECKS,
               "objc_compiled_variants": 0, "objc_executed_variants": 0, "commands": [],
               "limits": ["No real device, energy/FPS/thermal sensor or UIKit/CoreAnimation physics proof",
                          "Timer native fixture intercepts scheduling/reaping, never creates a real periodic task",
-                         "Production FCU hooks are generated by actual Logos; no handwritten hook implementation"]}
+                         "Production FCU hooks are generated by actual Logos; no handwritten hook implementation",
+                         "Preference native fixture compiles verbatim provider/getter/setter slices; not the entire Preferences UI"]}
     watched = [SRC / name for name in ("FakeClockUpCompatibility.x", "FakeClockUpScrollPolicy.h", "BalancedPowerPolicy.h", "Settings.h", "Settings.m", "Animation.h", "Tweak.x", "Refresh.x")]
+    watched += [ROOT / "prefs/RootController.m", ROOT / "prefs/Resources/Root.plist"]
     before = {p: p.read_bytes() for p in watched}
     try:
         require(args.validate_only or sys.platform == "darwin", "Native requires macOS Foundation; use --validate-only on Linux")
@@ -181,9 +261,12 @@ def main():
         variants = [("current", source, header, None, None), *controls(source, header)]
         for name, _, _, case, assertion in variants[1:]:
             require(case in CASES and assertion in fixture + (TESTS / "test_scroll_compatibility.m").read_text(), "invalid control " + name)
+        report["mutation_manifest"] = [{"name": name, "case": case, "expected_assertion": assertion}
+            for name, _, _, case, assertion in variants[1:]]
         run_c(review, report["commands"], report)
+        run_preferences_getter(review, report)
         logos = scroll.logos_path(args.logos)
-        require(logos or (args.validate_only and args.logos is None), "actual Logos unavailable; set --logos or THEOS")
+        require(logos, "actual Logos unavailable; set --logos or THEOS (also required in --validate-only)")
         report["logos"] = str(logos) if logos else None
         report["native_results"], report["generated_variants"] = [], []
         if logos:
@@ -191,7 +274,7 @@ def main():
                 wrapper = generate_fcu(review, name, text, policy, logos, report["commands"])
                 report["generated_variants"].append(name)
                 if args.validate_only: continue
-                exe = native_compile(wrapper, name, TESTS / "balanced_power_stubs/namespace.h", review, report["commands"])
+                exe = native_compile(wrapper, name, TESTS / "manual_modes_namespace.h", review, report["commands"])
                 report["objc_compiled_variants"] += 1
                 for selected in ([case] if case else CASES):
                     report["native_results"].append(execute(exe, name, selected, assertion, False, review, report["commands"]))
@@ -207,9 +290,15 @@ def main():
                 ("timer-ignore-balanced", replace_once(timer, call, "atomic_load(&RTEnabled) && atomic_load(&RTZombieReap)"), settings, "actual-timer-state"),
                 ("timer-ignore-desktop", replace_once(timer, "if (!RTSpringBoard) return;", "if (NO) return;"), settings, "actual-source-admission"),
                 ("timer-missing-cancel", replace_once(timer, "dispatch_source_cancel(RTZombieTimer);", "(void)RTZombieTimer;"), settings, "balanced-toggle-cancels-existing-timer"),
-                ("timer-settings-default-off", timer, replace_once(settings, 'RTRead(@"BalancedPower", YES)', 'RTRead(@"BalancedPower", NO)'), "actual-settings-defaults-balanced-on"),
-                ("timer-settings-ignore-provider", timer, replace_once(settings, 'RTRead(@"BalancedPower", YES)', 'YES'), "actual-settings-explicit-off-restores-legacy"),
-                ("timer-settings-migrate-optin", timer, settings.replace('atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", YES));', 'atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", YES));\n    if (atomic_load(&RTBalancedPower)) CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanFalse, CFSTR("com.12233sjjs.relaxtune"));'), "preferences-never-written")]
+                ("timer-settings-default-saving", timer, replace_once(settings, 'RTRead(@"BalancedPower", NO)', 'RTRead(@"BalancedPower", YES)'), "actual-settings-defaults-normal"),
+                ("timer-settings-static-saving", timer, replace_once(settings, 'atomic_bool RTBalancedPower = false;', 'atomic_bool RTBalancedPower = true;'), "actual-settings-static-normal-default"),
+                ("timer-settings-ignore-provider", timer, replace_once(settings, 'RTRead(@"BalancedPower", NO)', 'NO'), "actual-settings-saved-values-and-fallback"),
+                ("timer-settings-migrate-optin", timer, replace_once(settings, 'atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", NO));', 'atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", NO));\n    if (atomic_load(&RTBalancedPower)) CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanFalse, CFSTR("com.12233sjjs.relaxtune"));'), "preferences-never-written"),
+                ("timer-settings-callback-missing-update", replace_once(timer, "        RTUpdateZombieReaping();\n    });", "        (void)0;\n    });"), settings, "actual-settings-callback-restores-timer"),
+                ("timer-ignore-optin", replace_once(timer, call, "atomic_load(&RTEnabled) && !atomic_load(&RTBalancedPower)"), settings, "actual-source-admission"),
+                ("timer-ignore-enabled", replace_once(timer, call, "atomic_load(&RTZombieReap) && !atomic_load(&RTBalancedPower)"), settings, "actual-source-admission")]
+            report["timer_mutation_manifest"] = [{"name": name, "expected_assertion": assertion}
+                for name, _, _, assertion in timer_variants[1:]]
             for name, text, settings_text, assertion in timer_variants:
                 wrapper = generate_timer(review, name, text, logos, report["commands"], settings_text)
                 report["generated_variants"].append(name)
@@ -221,12 +310,13 @@ def main():
         if args.validate_only:
             report["portable_passed"] = True
             report["portable_generation_passed"] = bool(logos)
-            print(f"PASS portable ONLY: C=16 checks + 4 compile-success kills; Logos={len(report['generated_variants'])}; Objective-C/native NOT run")
+            print(f"PASS .17 portable ONLY: C=16 checks + {len(report['c_results']) - 1} compile-success kills; "
+                  f"Logos={len(report['generated_variants'])}; getter source variants={len(report['preference_variants'])}; Objective-C/native NOT run")
         else:
             report.update(passed=True, native=True)
-            print(f"PASS native actual-source balanced FCU/timer: variants={report['objc_executed_variants']}; "
-                  f"cases={len(CASES) + 1}; compile-success negatives={len(variants) - 1 + len(timer_variants) - 1}; "
-                  f"positive assertions={sum(EXPECTED_CHECKS.values()) + 95}; C truth tables=16")
+            print(f"PASS native .17 actual-source manual modes FCU/timer/preferences: variants={report['objc_executed_variants']}; "
+                  f"cases={report['positive_cases']}; compile-success negatives={len(variants) - 1 + len(timer_variants) - 1 + len(report['preference_variants']) - 1}; "
+                  f"positive assertions={report['expected_positive_checks']}; C truth tables=16")
         return 0
     except (OSError, RuntimeError, subprocess.SubprocessError, AttributeError) as error:
         report["error"] = str(error)
@@ -237,6 +327,11 @@ def main():
         report["production_inputs_unchanged"] = not changed
         if changed: report.update(passed=False, changed_inputs=changed)
         report["source_sha256"] = {str(p.relative_to(ROOT)): digest(p) for p in watched}
+        fixture_names = ("test_balanced_power.py", "test_balanced_power.m", "test_balanced_power.c", "test_balanced_timer.m",
+            "test_preferences.py", "test_app_policy.m", "test_manual_modes_preferences.m", "manual_modes_namespace.h",
+            "manual_modes_preferences_namespace.h", "test_scroll_compatibility.py", "test_scroll_compatibility.m",
+            "balanced_power_stubs/namespace.h", "balanced_power_stubs/timer_namespace.h", "scroll_compatibility_stubs/namespace.h")
+        report["fixture_sha256"] = {"tests/" + name: digest(TESTS / name) for name in fixture_names}
         (review / ("local-validation.json" if args.validate_only else "native-results.json")).write_text(json.dumps(report, indent=2) + "\n")
         if changed:
             print("FAIL production inputs changed during verification: " + ", ".join(changed), file=sys.stderr)

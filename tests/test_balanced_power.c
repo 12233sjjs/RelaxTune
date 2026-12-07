@@ -16,7 +16,7 @@ int main(void) {
     for (unsigned balanced = 0; balanced < 2; balanced++)
         for (unsigned desktop = 0; desktop < 2; desktop++)
             for (unsigned constrained = 0; constrained < 2; constrained++) {
-                bool expected = balanced == 0 || (desktop == 1 && constrained == 0);
+                bool expected = balanced == 0 && desktop == 1 && constrained == 0;
                 checks++;
                 if (RTBalancedAllowsAnimation(balanced, desktop, constrained) != expected) {
                     fprintf(stderr, "ASSERTION_FAILED animation balanced=%u desktop=%u constrained=%u\n", balanced, desktop, constrained);

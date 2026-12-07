@@ -6,13 +6,15 @@
     <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>功能开关（不含动画）</string>
         <key>defaults</key><string>com.12233sjjs.relaxtune</string>
         <key>key</key><string>Enabled</string><key>default</key><true/></dict>
-    <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>平衡省电（保留高刷）</string>
-        <key>footerText</key><string>新增测试功能，默认开启；省电效果未做真机测量。保留强制高刷，仍由功能开关与120Hz开关控制，供体及其保活不改；高刷开关仍需重载桌面并重开App。此模式下应用内不加速，正常电源状态保留桌面动画加速；系统低电量模式或严重/临界温度时暂停新的桌面调速，状态恢复后自动恢复。暂停下方可选的五秒僵尸回收轮询，原开关值保留；不清后台、不改系统低电量模式或温控。关闭此模式恢复原功能设置。实际刷新率与续航以设备为准。</string></dict>
-    <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>平衡省电（保留高刷）</string>
+    <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>运行模式（保留高刷）</string>
+        <key>footerText</key><string>手动选择，不需要开启系统低电量模式，也不随它自动切换。正常模式：应用内原速，保留桌面动画加速；省电模式：桌面也恢复原速，暂停可选的五秒僵尸回收轮询，原设置值保留。两档保留高刷控制与滚动保护；严重发热时暂停桌面调速，不关闭系统温控。未保存选择时默认正常；旧平衡省电的开启/关闭值分别对应省电/正常。选择后对新动画生效，不追改正在播放的动画。省电效果未做真机测量。</string></dict>
+    <dict><key>cell</key><string>PSSegmentCell</string><key>label</key><string>运行模式</string>
         <key>defaults</key><string>com.12233sjjs.relaxtune</string>
-        <key>key</key><string>BalancedPower</string><key>default</key><true/></dict>
+        <key>key</key><string>BalancedPower</string><key>default</key><false/>
+        <key>validTitles</key><array><string>正常模式</string><string>省电模式</string></array>
+        <key>validValues</key><array><integer>0</integer><integer>1</integer></array></dict>
     <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>FakeClockUp 动画</string>
-        <key>footerText</key><string>0.5.15测试：保留0.5.14滚动时序兼容策略，不关闭惯性、到边回弹或下拉刷新，实际效果待验证。平衡省电开启时仅桌面/小组件渲染进程可参与动画加速，且低电量或严重/临界温度时暂停新的调速；关闭平衡省电后恢复独立开关、时长系数和App名单。上方功能开关仍不控制动画；FakeClockUp使用独立开关，原有动画偏好不重置。系数越小越快，默认0.4约2.5倍。旧0–10等级及单独唤醒/解锁设置仍不生效。安装升级后重载SpringBoard并重开App。</string></dict>
+        <key>footerText</key><string>0.5.17测试：两档均保留滚动时序保护，不关闭惯性、到边回弹或下拉刷新。正常模式仅桌面/小组件渲染进程按FakeClockUp原开关与倍率加速，严重/临界温度时暂停；省电模式暂停所有新的动画调速。两档应用内均保持原速，App名单与其他动画偏好只保留、不删除。系统低电量开关不决定档位。上方功能开关仍不控制动画；系数越小越快，默认0.4约2.5倍。旧0–10等级及单独唤醒/解锁设置仍不生效。安装升级后重载SpringBoard并重开App。</string></dict>
     <dict><key>cell</key><string>PSButtonCell</string>
         <key>label</key><string>FakeClockUp 动画设置</string>
         <key>id</key><string>RTFakeClockUpSettings</string>

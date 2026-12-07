@@ -8,13 +8,19 @@ static void timerCheck(BOOL okay, const char *name) {
 }
 int main(void) {
     @autoreleasepool {
+        timerCheck(!atomic_load(&RTBalancedPower), "actual-settings-static-normal-default");
         RTTimerPreferences = @{}; RTLoadSettings();
-        timerCheck(atomic_load(&RTBalancedPower), "actual-settings-defaults-balanced-on");
+        timerCheck(!atomic_load(&RTBalancedPower), "actual-settings-defaults-normal");
         timerCheck(!atomic_load(&RTZombieReap), "actual-settings-zombie-default-off");
-        RTTimerPreferences = @{@"BalancedPower": @NO, @"ZombieReap": @YES}; RTLoadSettings();
-        timerCheck(!atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap), "actual-settings-explicit-off-restores-legacy");
-        RTTimerPreferences = @{@"BalancedPower": @"invalid", @"ZombieReap": @YES}; RTLoadSettings();
-        timerCheck(atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap), "actual-settings-invalid-mode-defaults-on");
+        timerCheck(RTTimerPreferences.count == 0, "missing-mode-not-materialized");
+        for (id value in @[NSNull.null, @NO, @YES, @0, @1, @2, @(-1), @(NAN), @"invalid", @[], @{}]) {
+            NSMutableDictionary *saved = [@{@"ZombieReap": @YES, @"HighRefresh": @YES, @"unrelated": @17} mutableCopy];
+            if (value != NSNull.null) saved[@"BalancedPower"] = value;
+            RTTimerPreferences = [saved copy]; RTLoadSettings();
+            BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
+            timerCheck(atomic_load(&RTBalancedPower) == saving && atomic_load(&RTZombieReap), "actual-settings-saved-values-and-fallback");
+            timerCheck([RTTimerPreferences isEqualToDictionary:saved] && atomic_load(&RTHighRefresh), "saved-optin-and-high-refresh-unchanged");
+        }
         timerCheck(RTTimerPreferenceWrites == 0, "preferences-never-written");
         for (unsigned desktop = 0; desktop < 2; desktop++)
         for (unsigned enabled = 0; enabled < 2; enabled++)
@@ -50,9 +56,38 @@ int main(void) {
         RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
         timerCheck(RTTimerPreferenceSyncs == before + 1 && RTTimerRefreshes == 1, "actual-settings-callback-updates-policy");
         timerCheck(atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap) && RTZombieTimer == nil, "actual-settings-keeps-optin-suppressed");
+        RTTimerPreferences = @{@"ZombieReap": @YES};
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(!atomic_load(&RTBalancedPower) && RTZombieTimer != nil, "missing-mode-with-optin-restores-normal-timer");
+        timerCheck(RTTimerPreferences[@"BalancedPower"] == nil && atomic_load(&RTZombieReap), "missing-mode-optin-never-migrated");
+        RTTimerPreferences = @{@"BalancedPower": @YES, @"ZombieReap": @YES};
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
         RTTimerPreferences = @{@"BalancedPower": @NO, @"ZombieReap": @YES};
         RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
         timerCheck(!atomic_load(&RTBalancedPower) && RTZombieTimer != nil, "actual-settings-callback-restores-timer");
+        RTTimerPreferences = @{@"BalancedPower": @YES, @"ZombieReap": @YES};
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(atomic_load(&RTBalancedPower) && RTZombieTimer == nil, "settings-saving-cancels-live-timer");
+        unsigned creates = RTTimerCreates, cancels = RTTimerCancels;
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(creates == RTTimerCreates && cancels == RTTimerCancels, "repeated-saving-callback-is-idempotent");
+        RTTimerPreferences = @{@"BalancedPower": @NO, @"ZombieReap": @YES};
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(RTZombieTimer != nil && RTTimerCreates == creates + 1, "normal-callback-recreates-once");
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(RTTimerCreates == creates + 1, "repeated-normal-callback-is-idempotent");
+        RTTimerPreferences = @{@"BalancedPower": @NO, @"ZombieReap": @YES, @"Enabled": @NO};
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(RTZombieTimer == nil && RTTimerCancels == cancels + 1, "enabled-off-cancels-live-timer");
+        RTTimerPreferences = @{@"BalancedPower": @NO, @"ZombieReap": @NO};
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(RTZombieTimer == nil && RTTimerCreates == creates + 1, "optin-off-keeps-timer-stopped");
+        RTTimerPreferences = @{@"BalancedPower": @NO, @"ZombieReap": @YES};
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(RTZombieTimer != nil && RTTimerCreates == creates + 2, "optin-reenabled-restarts-once");
+        RTTimerPreferences = @{@"BalancedPower": @NO, @"ZombieReap": @NO};
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(RTZombieTimer == nil && RTTimerCancels == cancels + 2, "optin-off-cancels-live-timer");
         timerCheck(RTTimerPreferenceWrites == 0, "preferences-never-written");
         printf("RT_BALANCED_TIMER checks=%u failures=%u\n", RTTimerChecks, RTTimerFailures);
         return RTTimerFailures ? 1 : 0;

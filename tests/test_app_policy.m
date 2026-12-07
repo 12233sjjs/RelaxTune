@@ -7,13 +7,27 @@
 static void testAccelerationPreferences(void) {
     CFStringRef domain = CFSTR("com.12233sjjs.relaxtune");
     NSArray<NSString *> *keys = @[@"AnimationFactor", @"AnimationAcceleration", @"WakeAcceleration",
-        @"UnlockAcceleration", @"WakeAnimations", @"UnlockAnimations"];
+        @"UnlockAcceleration", @"WakeAnimations", @"UnlockAnimations", @"BalancedPower", @"ZombieReap", @"HighRefresh"];
     NSMutableDictionary *original = [NSMutableDictionary dictionary];
     for (NSString *key in keys) {
         original[key] = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, domain)) ?: NSNull.null;
         CFPreferencesSetAppValue((__bridge CFStringRef)key, NULL, domain);
     }
     @try {
+        RTLoadSettings();
+        assert(!atomic_load(&RTBalancedPower)); // Missing key means normal, not .16 saving.
+        assert(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain) == NULL);
+        CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanTrue, domain);
+        CFPreferencesSetAppValue(CFSTR("HighRefresh"), kCFBooleanTrue, domain);
+        for (id value in @[@NO, @YES, @0, @1, @2, @(-1), @"invalid", @[], @{}]) {
+            CFPreferencesSetAppValue(CFSTR("BalancedPower"), (__bridge CFPropertyListRef)value, domain);
+            RTLoadSettings();
+            BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
+            assert(atomic_load(&RTBalancedPower) == saving);
+            assert(atomic_load(&RTZombieReap) && atomic_load(&RTHighRefresh));
+            id stored = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain));
+            assert([stored isEqual:value]); // No migration, normalization or default writes.
+        }
         // Old duration ratios must not be reinterpreted as acceleration levels.
         CFPreferencesSetAppValue(CFSTR("AnimationFactor"), (__bridge CFPropertyListRef)@10, domain);
         RTLoadSettings();
@@ -63,7 +77,7 @@ int main(void) {
         assert(!RTIsAnimationExcluded(@"com.example.allowed", @[@"com.example.blocked"]));
         assert(!RTIsAnimationExcluded(nil, @[@"com.example.blocked"]));
         testAccelerationPreferences();
-        puts("PASS: blacklist-independent app eligibility and manual animation exclusions");
+        puts("PASS: blacklist-independent app eligibility, exclusions and .17 manual-mode saved/default preferences");
     }
     return 0;
 }

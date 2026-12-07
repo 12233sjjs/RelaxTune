@@ -1,7 +1,7 @@
-// FakeClockUp derivative for RelaxTune 0.5.16 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.17 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
-// event-driven balanced-power eligibility without changing saved FCU preferences.
+// manual normal/saving modes with thermal protection; saved FCU values preserved.
 // Does not disable UIScrollView bouncing, inertia, or pull-to-refresh.
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
@@ -30,10 +30,10 @@ static BOOL disableSB;
 static BOOL listedApps;
 static float durationMulti;
 static __thread BOOL isRestoring;
-static atomic_bool RTFCUBalancedPower = true;
+static atomic_bool RTFCUBalancedPower = false;
+// Historical internal names retained; this cache now contains thermal state only.
 static atomic_bool RTFCUPowerConstrained = true;
 static NSLock *RTFCUPowerStateLock;
-static id RTFCUPowerObserver;
 static id RTFCUThermalObserver;
 
 static BOOL RTFCUEffectiveListedApps(void) {
@@ -48,8 +48,7 @@ static void RTFCURefreshPowerState(void) {
     [RTFCUPowerStateLock lock];
     NSProcessInfo *process = [NSProcessInfo processInfo];
     NSProcessInfoThermalState thermal = process.thermalState;
-    BOOL constrained = process.isLowPowerModeEnabled ||
-        thermal == NSProcessInfoThermalStateSerious ||
+    BOOL constrained = thermal == NSProcessInfoThermalStateSerious ||
         thermal == NSProcessInfoThermalStateCritical;
     atomic_store(&RTFCUPowerConstrained, constrained);
     [RTFCUPowerStateLock unlock];
@@ -61,10 +60,6 @@ static void RTFCUStartPowerObservation(void) {
     // registration. Snapshot again after subscribing to close the startup gap.
     (void)[NSProcessInfo processInfo].thermalState;
     NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
-    RTFCUPowerObserver = [center addObserverForName:NSProcessInfoPowerStateDidChangeNotification
-        object:nil queue:nil usingBlock:^(NSNotification *notification) {
-            RTFCURefreshPowerState();
-        }];
     RTFCUThermalObserver = [center addObserverForName:NSProcessInfoThermalStateDidChangeNotification
         object:nil queue:nil usingBlock:^(NSNotification *notification) {
             RTFCURefreshPowerState();
@@ -79,7 +74,7 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
     CFPreferencesAppSynchronize(domain);
     id balanced = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain));
     atomic_store(&RTFCUBalancedPower,
-        [balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : YES);
+        [balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : NO);
     NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];
     isEnabled = (BOOL)[dict[@"isEnabled"] ?: @YES boolValue];
     disableSB = (BOOL)[dict[@"disableSB"] ?: @NO boolValue];
@@ -170,8 +165,8 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
         bundleID = hostBundleID();
         isSpringBoard = [bundleID isEqualToString:@"com.apple.springboard"] ||
                        [bundleID hasPrefix:@"com.apple.chrono.WidgetRenderer"];
-        // App-process eligibility is independent of power state in either mode;
-        // only desktop/WidgetRenderer needs these system-state observers.
+        // App timing is native in both manual modes. Only desktop/WidgetRenderer
+        // needs thermal observation; system Low Power Mode is never queried here.
         if (isSpringBoard) RTFCUStartPowerObservation();
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
                                         settingsChanged, CFSTR("com.12233sjjs.relaxtune.changed"), NULL,

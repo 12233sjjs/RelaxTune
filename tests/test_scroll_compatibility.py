@@ -156,7 +156,8 @@ def validate():
                        "No animation-copy/commit coverage; keyPath-late does not retroactively repair duration"]}
 
 
-def generate_tree(build, name, source, policy, logos, review, commands, baseline=False):
+def generate_tree(build, name, source, policy, logos, review, commands, baseline=False,
+                  balanced_policy=None):
     tree = build / name
     src = tree / "src"
     src.mkdir(parents=True, exist_ok=True)
@@ -165,7 +166,8 @@ def generate_tree(build, name, source, policy, logos, review, commands, baseline
     shutil.copyfile(UPSTREAM / "Common.h", third / "Common.h")
     shutil.copyfile(UPSTREAM / "Common.h", src / "Common.h")  # pinned upstream relative include
     (src / "FakeClockUpScrollPolicy.h").write_text(policy)
-    shutil.copyfile(ROOT / "src/BalancedPowerPolicy.h", src / "BalancedPowerPolicy.h")
+    (src / "BalancedPowerPolicy.h").write_text(
+        (ROOT / "src/BalancedPowerPolicy.h").read_text() if balanced_policy is None else balanced_policy)
     input_path = src / ("Tweak.x" if baseline else "FakeClockUpCompatibility.x")
     input_path.write_text(source)
     result = command(["perl", logos, "-c", "generator=internal", input_path], "logos-" + name, review, commands)
@@ -181,6 +183,8 @@ def generate_tree(build, name, source, policy, logos, review, commands, baseline
     wrapper = tree / "main.m"
     wrapper.write_text('#include "src/Generated.m"\n' +
                        '#define RT_SCROLL_INSTALL() ' + constructors[0] + '(0, NULL, NULL)\n' +
+                       '#define RT_SCROLL_REFRESH_STATE() ' +
+                       ('((void)0)' if baseline else 'RTFCURefreshPowerState()') + '\n' +
                        '#include ' + json.dumps(str(FIXTURE)) + '\n')
     return wrapper
 

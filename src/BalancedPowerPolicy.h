@@ -4,7 +4,8 @@
 #include <stdbool.h>
 
 // High-refresh eligibility intentionally remains in the unchanged loader;
-// balanced mode does not suppress the user's HighRefresh setting.
+// neither manual mode suppresses the user's HighRefresh setting.
+// BalancedPower is the retained storage key: false = normal, true = saving.
 
 // Retain the user's opt-in setting but suppress its periodic work in this mode.
 static inline bool RTBalancedShouldRunZombieTimer(bool enabled,
@@ -13,13 +14,13 @@ static inline bool RTBalancedShouldRunZombieTimer(bool enabled,
     return enabled && zombieReap && !balancedPower;
 }
 
-// "constrained" is a cached Low Power Mode or serious/critical thermal state.
-// Turning this mode off restores the existing FCU enable/list policy, not a new
-// global enable. The caller must still apply those original eligibility gates.
+// "constrained" is cached serious/critical thermal state, never system LPM.
+// Apps keep native timing in both modes. Only normal-mode desktop animations
+// may use the original FCU enable/list/multiplier gates applied by the caller.
 static inline bool RTBalancedAllowsAnimation(bool balancedPower,
                                              bool desktopProcess,
                                              bool constrained) {
-    return !balancedPower || (desktopProcess && !constrained);
+    return !balancedPower && desktopProcess && !constrained;
 }
 
 #endif

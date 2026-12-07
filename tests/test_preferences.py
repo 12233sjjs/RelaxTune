@@ -52,9 +52,18 @@ assert entry["bundle"] == info["CFBundleExecutable"] == "RelaxTunePrefs"
 assert entry["detail"] == info["NSPrincipalClass"] == "RTRootController"
 switches = {item["key"]: item for item in settings if item["cell"] == "PSSwitchCell"}
 assert set(switches) == {"Enabled", "Network", "TCPNoDelay", "HighRefresh",
-                         "ZombieReap", "ReduceHomeScreenFade", "BalancedPower"}
+                         "ZombieReap", "ReduceHomeScreenFade"}
+mode = [item for item in settings if item.get("key") == "BalancedPower"]
+assert len(mode) == 1, "Exactly one manual mode selector must retain the existing Boolean key"
+assert mode[0]["cell"] == "PSSegmentCell"
+assert mode[0]["defaults"] == "com.12233sjjs.relaxtune"
+assert mode[0]["default"] is False, "Fresh installations start in normal mode"
+assert mode[0]["validTitles"] == ["正常模式", "省电模式"]
+assert mode[0]["validValues"] == [0, 1]
+assert all(type(value) is int for value in mode[0]["validValues"]), "Segment values must be integer 0/1"
+assert not any(item.get("key") in {"PowerMode", "SavingMode", "NormalMode"} for item in settings), \
+    "Do not fork or migrate the existing BalancedPower preference"
 expected = {
-    "BalancedPower": ("平衡省电（保留高刷）", True),
     "Enabled": ("功能开关（不含动画）", True),
     "Network": ("等待网络恢复", True),
     "TCPNoDelay": ("TCP 小包低延迟", False),
@@ -78,7 +87,8 @@ assert links == [{"cell": "PSButtonCell", "label": "FakeClockUp 动画设置",
 assert not any(item.get("bundle") == "FakeClockUp" for item in settings), \
     "Do not restore the broken nested raw PreferenceLoader entry"
 assert any("FakeClockUp" in item.get("footerText", "") and
-           "独立开关" in item["footerText"] and "不控制动画" in item["footerText"]
+           ("独立开关" in item["footerText"] or "FakeClockUp原开关" in item["footerText"]) and
+           "不控制动画" in item["footerText"]
            for item in settings), "Explain that the RelaxTune switch does not control FakeClockUp"
 buttons = [item for item in settings if item.get("action") == "rtEditAnimationExclusions:"]
 assert len(buttons) == 1 and buttons[0] == {
@@ -115,4 +125,4 @@ if len(sys.argv) == 1:
         assert removed not in lifecycle_source, f"Removed power path: {removed}"
     assert not (root / "src/PowerPolicy.c").exists()
     assert not (root / "src/PowerPolicy.h").exists()
-print("PASS: PreferenceLoader metadata, independent original FakeClockUp settings, preserved non-animation controls")
+print("PASS: .17 manual normal/saving selector, Boolean-key compatibility, independent FCU and preserved non-animation controls")

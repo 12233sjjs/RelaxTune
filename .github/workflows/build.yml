@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207]
   workflow_dispatch:
 
 permissions:
@@ -35,8 +35,8 @@ jobs:
           python3 tests/test_fakeclockup_integration.py
           python3 tests/test_fakeclockup_guards.py
           python3 tests/test_scroll_package.py
-          python3 tests/test_scroll_compatibility.py --validate-only
-          python3 tests/test_balanced_power.py --validate-only
+          python3 tests/test_scroll_compatibility.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
+          python3 tests/test_balanced_power.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 tests/test_fcu_overhead.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 tools/fakeclockup/check_localization.py
           python3 tools/fakeclockup/test_negative_controls.py
@@ -110,8 +110,8 @@ jobs:
           python3 tests/test_fakeclockup_integration.py
           python3 tests/test_fakeclockup_guards.py
           python3 tests/test_scroll_package.py
-          python3 tests/test_scroll_compatibility.py --validate-only
-          python3 tests/test_balanced_power.py --validate-only
+          python3 tests/test_scroll_compatibility.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
+          python3 tests/test_balanced_power.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 tests/test_fcu_overhead.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 tools/fakeclockup/check_localization.py
           python3 tools/fakeclockup/test_negative_controls.py
@@ -166,7 +166,18 @@ jobs:
           dpkg-deb -e packages/*.deb work/extracted/DEBIAN
           python3 tests/test_preferences.py work/extracted
           python3 tests/test_promotion_adapter.py work/extracted
-          python3 tests/test_scroll_package.py work/extracted --built-engine .theos/obj/FakeClockUp.dylib --built-main .theos/obj/RelaxTune.dylib --report packages/SCROLL-ENGINE-VERIFICATION.json
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil, subprocess
+          # Only merged outputs under the object directory, never staged payloads.
+          products = [p for p in Path('.theos/obj').rglob('RelaxTunePrefs')
+                      if p.is_file() and p.parent.name == 'RelaxTunePrefs.bundle'
+                      and Path('.theos/obj').resolve() in p.resolve().parents
+                      and set(subprocess.check_output(['lipo', '-archs', str(p)], text=True).split()) == {'arm64', 'arm64e'}]
+          assert len(products) == 1, products
+          shutil.copy2(products[0], 'packages/compiled-RelaxTunePrefs')
+          PY
+          python3 tests/test_scroll_package.py work/extracted --built-engine .theos/obj/FakeClockUp.dylib --built-main .theos/obj/RelaxTune.dylib --built-prefs packages/compiled-RelaxTunePrefs --report packages/SCROLL-ENGINE-VERIFICATION.json
           cp .theos/obj/FakeClockUp.dylib packages/compiled-FakeClockUp.dylib
           cp .theos/obj/RelaxTune.dylib packages/compiled-RelaxTune.dylib
           python3 - <<'PY'
@@ -200,10 +211,10 @@ jobs:
             echo "Package origin: Theos source rebuild; distinct from the audited prebuilt dist/ DEB"
             xcodebuild -version
             echo "Core tests: passed in test job"
-            echo "FakeClockUp: source-rebuilt 0.5.16 TEST derivative; engine/main exact-to-products; retained donor assets and Chinese panel; standalone entry absent"
-            echo "FCU overhead: actual Logos property IMP operation counts vs pinned full 0.5.15 source; compile-success targeted controls; NOT CPU/energy/battery/FPS proof"
-            echo "BalancedPower: app FCU bypass; cached desktop LPM/thermal policy; optional zombie5s suppressed; high-refresh loader/provider/keepalive retained"
-            echo "BalancedPower native: actual Logos FCU/timer + C truth tables + targeted compile-success controls; NOT energy/120Hz/device proof"
+            echo "FakeClockUp: source-rebuilt 0.5.17 TEST derivative; engine/main/prefs exact-to-products; retained donor assets and Chinese panel; standalone entry absent"
+            echo "FCU overhead: actual Logos property IMP operation counts on comparable paths vs pinned full 0.5.15 source and its policy; manual-mode setup differences disclosed; NOT CPU/energy/battery/FPS proof"
+            echo "Manual modes: BalancedPower false normal / true saving; normal desktop FCU with thermal protection; both apps native; saving all FCU native and optional zombie5s suppressed; system LPM independent; high-refresh retained"
+            echo "Manual-mode native: actual Logos FCU/timer + Settings + C truth tables + preference-read normalization and targeted compile-success controls; NOT energy/120Hz/device proof"
             echo "FCU scroll policy: exact bounds/origin property exemptions; not a UIScrollView ownership detector, late-keyPath/group gaps remain"
             echo "FCU native: actual Logos setters + pinned upstream sentinel + targeted compile-success mutations; mocks, NOT iOS physics or dyld proof"
             echo "FakeClockUp and preserved app-policy checks: NOT animation runtime/device safety proof"

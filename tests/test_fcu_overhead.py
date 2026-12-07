@@ -24,10 +24,12 @@ SOURCE = ROOT / "src/FakeClockUpCompatibility.x"
 FIXTURE = TESTS / "test_fcu_overhead.m"
 BASELINE = TESTS / "fcu_overhead_baseline.x"
 BASELINE_COMMIT = "4f99b706a8db34cdcffdbc8f8eb32784d24adf03"
+BASELINE_POLICY = TESTS / "fcu_overhead_baseline_policy.h"
+BASELINE_POLICY_SHA = "41b2d5790d4fffb3879e29bc668f11af387a2a8a23a97e5e1285dabddc0ad8e8"
 BASELINE_SHA = "e6fd0af5361b1c6bf0d88e906bb16f4a447ec1f5aa9073c428b89c58b578ad1c"
 CASES = ("app-basic", "app-spring", "scroll-basic", "scroll-spring", "eligible-basic", "eligible-spring",
          "repeat-zero", "repeat-negative", "repeat-nan", "repeat-infinite", "repeat-negative-infinite",
-         "repeat-positive", "zero-original", "external-first", "stale-balanced", "stale-lpm", "stale-scroll",
+         "repeat-positive", "zero-original", "external-first", "stale-balanced", "stale-desktop-saving", "stale-scroll",
          "stale-disabled", "stale-unlisted", "stale-thermal", "nonrepeat-to-repeat", "nil-animation",
          "legacy-restore-exception", "legacy-nested-restore", "legacy-tls-isolation")
 EXPECTED_CHECKS = {case: (133 if i < 6 else 24 if i < 13 else 14 if i == 13 else 18)
@@ -49,6 +51,8 @@ LIMITS = [
     "Standard Logos getter semantics only: eliding/moving getters changes observable getter side effects; no promise for all third-party overrides.",
     "No timer creation, preference writes, build/package/install/push or device measurements.",
     "Nested/exception/TLS assertions are reused verbatim from the existing scroll fixture, with counters OFF (not counter evidence).",
+    "Compared paths use explicit version-specific eligibility setup; .17 is NOT policy-equivalent to .15 and this is NOT an identical-policy-input benchmark.",
+    "stale-desktop-saving uses old .15 desktop LPM suppression versus .17 manual saving with LPM OFF; independent manual-mode tests establish .17 LPM independence.",
 ]
 
 def digest(path):
@@ -83,6 +87,7 @@ def controls(source):
 def validate():
     ast.parse(Path(__file__).read_text())
     require(digest(BASELINE) == BASELINE_SHA, "0.5.15 complete-source baseline SHA mismatch")
+    require(digest(BASELINE_POLICY) == BASELINE_POLICY_SHA, "0.5.15 policy header SHA mismatch")
     source, fixture = SOURCE.read_text(), FIXTURE.read_text()
     baseline = BASELINE.read_text()
     require("Apache-2.0" in baseline and "novi / ichitaso" in baseline, "baseline attribution missing")
@@ -111,6 +116,7 @@ def validate():
         require(changed != source and case in CASES and assertion in fixture, "invalid control " + name)
     require(len({item[0] for item in variants}) == 6, "negative manifest drift")
     return {"baseline_commit": BASELINE_COMMIT, "baseline_sha256": digest(BASELINE),
+            "baseline_policy_sha256": digest(BASELINE_POLICY),
             "source_sha256": digest(SOURCE), "fixture_sha256": digest(FIXTURE),
             "positive_cases_per_variant": len(CASES), "positive_checks_per_variant": sum(EXPECTED_CHECKS.values()),
             "expected_case_checks": EXPECTED_CHECKS, "mutation_controls": len(variants),
@@ -123,10 +129,14 @@ def generate(review, name, source, logos, commands, baseline=False):
     try:
         scroll.FIXTURE = FIXTURE
         wrapper = scroll.generate_tree(review / "build", name, source, scroll.POLICY.read_text(),
-                                       logos, review, commands)
+                                       logos, review, commands,
+                                       balanced_policy=BASELINE_POLICY.read_text() if baseline else balanced.POLICY.read_text())
     finally:
         scroll.FIXTURE = old
     wrapper.write_text("#define RT_OVERHEAD_BASELINE " + str(int(baseline)) + "\n" + wrapper.read_text())
+    expected_policy = BASELINE_POLICY_SHA if baseline else digest(balanced.POLICY)
+    require(digest(wrapper.parent / "src/BalancedPowerPolicy.h") == expected_policy,
+            name + ": generated tree uses the wrong version's power policy")
     generated = (wrapper.parent / "src/Generated.m").read_text()
     require(generated.count("objc_getAssociatedObject(") == 1 and generated.count("objc_setAssociatedObject(") == 1,
             name + ": one actual associated operation per generated getter/setter required")
@@ -210,7 +220,7 @@ def compare(results):
 
 def write_report(review, report):
     portable = report.get("validation_only", True)
-    lines = ["# FCU 0.5.15 / 0.5.16 operation-counter review", "",
+    lines = ["# FCU 0.5.15 / 0.5.17 path-matched operation-counter review", "",
              "## Verdict", "",
              ("PASS native property-operation comparison and compile-success negatives."
               if report.get("passed") else
@@ -220,6 +230,7 @@ def write_report(review, report):
              "- Validation-only: " + str(portable),
              "- Baseline commit: `" + BASELINE_COMMIT + "`",
              "- Baseline full-source SHA-256: `" + BASELINE_SHA + "`",
+             "- Baseline policy-header SHA-256: `" + BASELINE_POLICY_SHA + "` (pinned old policy, never current header)",
              "- Current SHA-256: `" + report.get("source_sha256", "not validated") + "`",
              "- Generated variants: " + str(len(report.get("generated_variants", []))),
              "- Objective-C compiled/executed variants: " + str(report.get("objc_compiled_variants", 0)) + "/" + str(report.get("objc_executed_variants", 0)),
@@ -228,7 +239,8 @@ def write_report(review, report):
              "- Production/test inputs unchanged during invocation: " + str(report.get("inputs_unchanged", False)), "",
              "## Method and scope", "",
              "The same fixture includes the legacy CA stubs after actual internal-Logos output. It swizzles CAAnimation fcuOriginalDuration getter/setter using method_setImplementation, saves real IMPs and forwards every call. Logos-generated accessors each contain exactly one associated-object access. Setup and assertion getters are excluded by a frozen counter window. Every case starts a separate process, including external-first with no prior eligible FCU write.", "",
-             "32 fresh animations x 4 setDuration + nonrepeat add calls produce 128 iterations per hot case. The spring stub calls the real superclass setter hook. Balanced ON ordinary apps, protected scroll, normal eligible animation, zero NSNumber, repeatCount 0/negative/NaN/+infinity/-infinity/positive, external records, nonrepeat-to-repeat, nil animation, and stale records after disable/unlist/Balanced/LPM/thermal/scroll suppression are covered. The original nested/exception/TLS assertions also run on both sources with counters OFF.", "",
+             "32 fresh animations x 4 setDuration + nonrepeat add calls produce 128 iterations per hot case. The spring stub calls the real superclass setter hook. Saving ordinary apps, protected scroll on eligible desktop, normal eligible desktop animation, zero NSNumber, repeatCount 0/negative/NaN/+infinity/-infinity/positive, external records, nonrepeat-to-repeat, nil animation, and stale records after disable/desktop-disable/manual-mode/thermal/scroll suppression are covered. The original nested/exception/TLS assertions also run on both sources with counters OFF.", "",
+             "The source variants do NOT have equal power-policy semantics. Both use normal desktop for ordinary eligible/repeat/scroll paths. stale-balanced uses .15 App mode-off->balanced-on versus .17 desktop normal->saving. stale-desktop-saving uses .15 balanced desktop cool->LPM versus .17 desktop normal->saving with LPM OFF. stale-thermal holds .15 balanced-on / .17 normal while changing only thermal state. stale-unlisted uses desktop disableSB (otherwise eligible), not the always-native .17 App path. These are explicit path-matched property-operation comparisons, not identical-policy-input performance results. The independent manual-mode suite verifies App/LPM semantics.", "",
              "Every generation rewrites the wrapper and generated source before compiling. baseline/current and each mutation have distinct build/<name> trees. The saved baseline is a complete copyright-preserving source snapshot authenticated by SHA-256, so running does not fetch history or require any Git ref (including shallow/source-archive checkouts).", "",
              "## Independent review corrections", "",
              "- Freeze local G/S/N snapshots before any assertion getter; forward the exact saved Logos IMPs.",
@@ -281,7 +293,7 @@ def main():
               "expected_case_checks": EXPECTED_CHECKS, "expected_comparison_rows": 53,
               "native_processes": 0, "commands": [], "generated_variants": [],
               "native_results": [], "limits": LIMITS}
-    watched = [SOURCE, BASELINE, FIXTURE, Path(__file__), scroll.POLICY, balanced.POLICY,
+    watched = [SOURCE, BASELINE, BASELINE_POLICY, FIXTURE, Path(__file__), scroll.POLICY, balanced.POLICY,
                TESTS / "test_scroll_compatibility.m", TESTS / "test_scroll_compatibility.py",
                TESTS / "test_balanced_power.py", TESTS / "test_balanced_power.c",
                scroll.UPSTREAM / "Common.h"]
@@ -312,7 +324,8 @@ def main():
             report["objc_executed_variants"] += 1
         if args.validate_only:
             report.update(portable_passed=True, portable_generation_passed=True)
-            print("PASS portable ONLY: C=5 compiled/executed variants; actual Logos=8 variants; "
+            print(f"PASS portable ONLY: C={len(report['c_results'])} compiled/executed variants; "
+                  f"actual Logos={len(report['generated_variants'])} variants; "
                   "Objective-C compile/native counts/negative kills NOT run")
         else:
             report["comparison"] = compare(report["native_results"])
