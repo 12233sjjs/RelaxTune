@@ -2,6 +2,9 @@
 static unsigned RTTimerRefreshes, RTTimerChecks, RTTimerFailures;
 void RTRefreshRateDidChange(void) { RTTimerRefreshes++; }
 void RTInstallVisualDimmingHooks(BOOL springboard) { (void)springboard; }
+// This fixture isolates the unchanged timer policy; network lifecycle is tested
+// against both actual translation units by test_lazy_network.py.
+void RTInstallSocketHookIfNeeded(void) {}
 static void timerCheck(BOOL okay, const char *name) {
     RTTimerChecks++;
     if (!okay) { RTTimerFailures++; fprintf(stderr, "ASSERTION_FAILED timer=%s\n", name); }

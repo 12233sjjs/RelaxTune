@@ -113,16 +113,23 @@ if len(sys.argv) == 1:
     assert main_guard < main_ctor.index("RTLoadSettings();")
     assert main_guard < main_ctor.index("CFNotificationCenterAddObserver")
     assert main_guard < main_ctor.index("RTInstallVisualDimmingHooks")
-    assert main_guard < main_ctor.index("%init(RTApps)")
+    assert main_guard < main_ctor.index("RTInstallAppNetworkHooksIfNeeded();")
+    assert main_guard < main_ctor.index("RTInstallSocketHookIfNeeded();")
+    app_installer = lifecycle_source.split("void RTInstallAppNetworkHooksIfNeeded(void) {", 1)[1].split("\n}", 1)[0]
+    assert app_installer.index("!atomic_load(&RTNetwork)") < app_installer.index("%init(RTApps)")
+    assert "atomic_compare_exchange_strong(&RTAppNetworkHooksInstalled" in app_installer
     network_source = (root / "src/Network.x").read_text(encoding="utf-8")
     network_ctor = network_source.split("%ctor", 1)[1]
     network_guard = network_ctor.index("!RTShouldLoadAppHooks()")
     assert network_guard < network_ctor.index("RTLoadSettings();")
-    assert network_guard < network_ctor.index("MSHookFunction")
+    assert network_guard < network_ctor.index("RTInstallSocketHookIfNeeded();")
+    socket_installer = network_source.split("void RTInstallSocketHookIfNeeded(void) {", 1)[1].split("\n}", 1)[0]
+    assert socket_installer.index("!atomic_load(&RTTCPNoDelay)") < socket_installer.index("MSHookFunction")
+    assert "atomic_compare_exchange_strong(&RTSocketHookInstalled" in socket_installer
     for removed in ("RTApplyPower", "setPowerMode:", "LowPowerMode.framework",
                     "GameRestoreLowPower", "OwnsLowPower", "frontDisplayDidChange:",
                     "com.apple.springboard.lockstate"):
         assert removed not in lifecycle_source, f"Removed power path: {removed}"
     assert not (root / "src/PowerPolicy.c").exists()
     assert not (root / "src/PowerPolicy.h").exists()
-print("PASS: .17 manual normal/saving selector, Boolean-key compatibility, independent FCU and preserved non-animation controls")
+print("PASS: .19 lazy network entry guards, unchanged manual modes/defaults, independent FCU and preserved non-animation controls")

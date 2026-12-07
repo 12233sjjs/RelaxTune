@@ -19,6 +19,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/promotion120"))
+sys.path.insert(0, str(ROOT / "tools"))
+from lazy_network_scope import audit as audit_lazy_network, audited_original as lazy_network_original  # noqa: E402
 from codesign_util import verify  # noqa: E402
 from macho_inspect import Mach, slices  # noqa: E402
 
@@ -176,7 +178,7 @@ def check_notice(path):
 def check_control(path):
     fields = dict(line.split(":", 1) for line in path.read_text().splitlines()
                   if line and not line[0].isspace() and ":" in line)
-    assert fields["Version"].strip() == "0.5.18", path
+    assert fields["Version"].strip() == "0.5.19", path
     assert fields["Description"].strip().startswith("TEST:"), path
     conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
     assert {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2",
@@ -296,6 +298,9 @@ def preserved_source_bytes(path):
     historical manifest facts remain historical. Any extra byte change fails.
     """
     data = (ROOT / path).read_bytes()
+    if path in {"src/Network.x", "src/Settings.h"}:
+        # Validate the exact .19 transform before applying historical .9/.17 gates.
+        data = lazy_network_original(ROOT, path)
     additions = {
         "src/Settings.h": (b"extern atomic_bool RTBalancedPower;\n",),
         "src/Settings.m": (
@@ -320,6 +325,7 @@ def preserved_source_bytes(path):
 
 
 def check_source():
+    audit_lazy_network(ROOT)
     check_manifest(ROOT / "third_party/fakeclockup/manifest.json")
     for path in (ROOT / "prefs").rglob("*"):
         if path.is_file() and path.suffix in {".plist", ".m", ".h"}:
@@ -347,7 +353,7 @@ def check_source():
     assert "RTInstallVisualDimmingHooks(RTSpringBoard);" in tweak
     check_control(ROOT / "control")
     check_library(ROOT / "layout/Library")
-    print("PASS: eight archived active assets, nine-file provenance, Chinese UI, single entry, conflicts, five compiled sources; 11 baseline files unchanged, 2 settings files only audited BalancedPower additions, and VisualDimming only the exact pinned selector/stack-array transform")
+    print("PASS: pinned historical donor/manifests and Chinese single entry; exact .19 lazy-network three-file and .18 visual transforms; other historical source/default gates retained")
 
 
 def main():

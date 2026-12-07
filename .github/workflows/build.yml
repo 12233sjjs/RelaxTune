@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207, codex/relaxtune-120hz-animation-20261207]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207, codex/relaxtune-120hz-animation-20261207, codex/relaxtune-lazy-network-hooks-20261207]
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,8 @@ jobs:
           python3 tests/test_visual_dimming.py
           python3 tools/visual_dimming_scope.py
           python3 tests/test_visual_dimming_hotpath.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
+          python3 tools/lazy_network_scope.py
+          python3 tests/test_lazy_network.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 - <<'PY'
           import pathlib, plistlib
           for path in pathlib.Path(".").rglob("*.plist"):
@@ -157,6 +159,16 @@ jobs:
           name: RelaxTune-visual-hotpath-tests
           path: work/visual-hotpath-review/
           if-no-files-found: warn
+      - name: Test actual lazy network hook lifecycle with compiled controls
+        env:
+          RT_LAZY_NETWORK_REVIEW_DIR: ${{ github.workspace }}/work/lazy-network-review
+        run: python3 tests/test_lazy_network.py --logos "$THEOS/bin/logos.pl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RelaxTune-lazy-network-tests
+          path: work/lazy-network-review/
+          if-no-files-found: warn
       - name: Build ${{ matrix.scheme }}
         run: |
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }} -j2
@@ -223,6 +235,8 @@ jobs:
             echo "FakeClockUp and preserved app-policy checks: NOT animation runtime/device safety proof"
             echo "Settings bridge: actual handler native fixtures, pinned old-source and mutation controls"
             echo "Settings fixtures: platform mocks, NOT real iOS Settings navigation or dyld trust proof"
+            echo "Lazy-network .19: URLSession Enabled+Network and socket Enabled+TCPNoDelay first-use install; existing notification reload before install; process-lifetime CAS; no unhook/default changes"
+            echo "Lazy-network native: actual Logos source lifecycle and compiled targeted controls; NOT MB/CPU/FPS/energy/device or Substrate patch-chain proof"
             echo "Device validation: NOT PERFORMED"
           } > packages/BUILD-INFO-${{ matrix.scheme }}.txt
           (cd packages && shasum -a 256 *.deb > SHA256-${{ matrix.scheme }}.txt)

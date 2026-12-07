@@ -34,6 +34,10 @@ class ImportGateTests(unittest.TestCase):
         # paths: unexpected alias entries must not vanish from the positive fixture.
         shutil.copytree(gate.ROOT / "layout/Library", self.root / "layout/Library")
         shutil.copytree(gate.ROOT / "prefs", self.root / "prefs")
+        # The exact .18 source blobs are inputs to the .19 transform gate.
+        # Preserve them in isolated fixtures instead of requiring a Git checkout.
+        shutil.copytree(gate.ROOT / "tests/lazy_network_baseline",
+                        self.root / "tests/lazy_network_baseline")
         for name in ("manifest.json", "LICENSE", "NOTICE"):
             paths.add("third_party/fakeclockup/" + name)
         for name in paths:

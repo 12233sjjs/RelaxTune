@@ -9,12 +9,17 @@
 static BOOL RTSpringBoard;
 static dispatch_source_t RTZombieTimer;
 static int RTRespringToken = -1;
+static atomic_bool RTAppNetworkHooksInstalled = false;
 static void RTUpdateZombieReaping(void);
 
 static void RTSettingsChanged(CFNotificationCenterRef center, void *observer,
                                CFStringRef name, const void *object, CFDictionaryRef info) {
     dispatch_async(dispatch_get_main_queue(), ^{
         RTLoadSettings();
+        if (!RTSpringBoard && RTShouldLoadAppHooks()) {
+            RTInstallAppNetworkHooksIfNeeded();
+            RTInstallSocketHookIfNeeded();
+        }
         if (RTSpringBoard) RTRefreshRateDidChange();
         RTUpdateZombieReaping();
     });
@@ -57,6 +62,17 @@ static void RTUpdateZombieReaping(void) {
 %end
 %end
 
+// Installation is process-lifetime only: turning a feature off leaves an
+// existing hook in place, whose replacement still checks the current settings.
+void RTInstallAppNetworkHooksIfNeeded(void) {
+    if (RTSpringBoard || !RTShouldLoadAppHooks() ||
+        [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"] ||
+        !atomic_load(&RTEnabled) || !atomic_load(&RTNetwork)) return;
+    bool expected = false;
+    if (atomic_compare_exchange_strong(&RTAppNetworkHooksInstalled, &expected, true)) {
+        %init(RTApps);
+    }
+}
 
 %ctor {
     @autoreleasepool {
@@ -79,7 +95,8 @@ static void RTUpdateZombieReaping(void) {
                                       dispatch_get_main_queue(), ^(int token) { exit(0); });
             RTUpdateZombieReaping();
         } else {
-            %init(RTApps);
+            RTInstallAppNetworkHooksIfNeeded();
+            RTInstallSocketHookIfNeeded();
         }
     }
 }

@@ -1,6 +1,6 @@
 Package: com.12233sjjs.relaxtune
 Name: cc优化系统
-Version: 0.5.18
+Version: 0.5.19
 Architecture: iphoneos-arm64
 Description: TEST: Manual normal/power-saving modes independent of system Low Power Mode. Forced high refresh retained; no MemTrim; device energy validation required.
 Maintainer: 12233sjjs

@@ -1,6 +1,17 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.18 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；以 0.5.17 为基线，仅对实验性桌面淡化路径做选择子/临时数组减负，保留手动双模式、FCU 滚动保护、中文面板及原 ProMotion120 供体，不含 MemTrim，不适用于标准 rootless。
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.19 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；以 0.5.18 为基线，按需安装可选网络 hook，保留手动双模式、FCU 滚动保护、中文面板及原 ProMotion120 供体，不含 MemTrim，不适用于标准 rootless。
+
+## 0.5.19 TEST：未开启的网络功能不提前安装 hook
+
+- 只有总开关及“等待网络恢复”开启时才安装 URLSession 的两个配置方法 hook；只有总开关及“TCP 小包低延迟”开启时才安装 socket hook，两个功能独立。TCP 项仍默认关闭，Network 仍默认开启，不改任何已保存偏好或默认值。
+- App 运行中收到原设置通知后先重读偏好，再按需安装；每个进程最多安装一次。已安装的 hook 关闭后只透传，不冒险卸载；想恢复成从未安装的状态需完全退出并重开 App。
+- 默认配置主要避免未开启的 TCP socket hook，不会减少默认已开启的 URLSession hook，也不停止插件注入或供体保活；不是全局内存清理、FCU 减负或进程黑名单改造。
+- 高刷供体/加载器/过滤器、FCU、中文面板、桌面淡化及温控保护原样。无新定时器、observer、daemon、清后台或温控绕过。
+- 精确固定旧源门禁、真实 Logos 原生生命周期夹具与定向变异用于检查安装时机和设置语义；安装次数不是 MB、CPU、帧率、发热或续航收益。尚无真机效果测量。
+- 详见 [按需网络 hook 的范围、验证及回退](docs/LAZY-NETWORK-HOOKS.md)。仅新测试分支/Actions，不改 main、不发布 Release、不自动安装。升级后重载 SpringBoard 并完全退出、重开设置和 App。
+
+以下 0.5.18 及更早内容为历史说明，除本节明确变化外继续保留。
 
 ## 0.5.18 TEST：桌面/App 转场中的有限减负
 

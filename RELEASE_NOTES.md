@@ -1,3 +1,24 @@
+# 0.5.19 TEST — lazy optional network hook installation (2026-12-07)
+
+- Baseline .18; only Tweak.x, Network.x and two Settings.h declarations change
+  production code. URLSession's two configuration hooks are installed once only
+  when Enabled && Network; socket once only when Enabled && TCPNoDelay. Preserve
+  app eligibility and explicit SpringBoard exclusion, and keep the two policies
+  independent. Missing socket symbol leaves installation retryable.
+- The existing preference notification reloads before requesting installation.
+  Retain each hook after first installation; disabling leaves live-gated native
+  behavior, never unhook/repatch. Fully reopen the process for a clean no-hook A/B.
+- Defaults stay Enabled=true, Network=true, TCPNoDelay=false. Thus the default
+  benefit is skipping the unused socket hook, NOT removing URLSession hooks,
+  injector/library mappings, high-refresh keepalive or FCU hooks.
+- Keep original socket/TCP/errno and configuration forwarding policy, settings,
+  all high-refresh inputs/loader/filter, FCU, desktop fade and thermal protection.
+  No new observer/timer/daemon, background killing, power/thermal bypass or MemTrim.
+- Add pinned .18 exact transforms, real-Logos lifecycle fixtures and compiled
+  targeted controls. Counts are NOT MB, CPU, FPS/Hz, thermal/energy or device proof.
+- New TEST branch/Actions only; no main/tag/Release or automatic install.
+  Respring and fully reopen Settings/apps; see docs/LAZY-NETWORK-HOOKS.md.
+
 # 0.5.18 TEST — desktop fade query hot-path cleanup (2026-12-07)
 
 - Baseline .17; only VisualDimming production code changes. Use compile-time

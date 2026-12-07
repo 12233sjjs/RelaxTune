@@ -21,5 +21,7 @@ BOOL RTShouldLoadAppHooks(void);
 BOOL RTShouldLoadMainTweak(NSString *bundleIdentifier, BOOL isApplicationBundle);
 BOOL RTIsAnimationExcluded(NSString *identifier, NSArray *excludedIdentifiers);
 void RTRefreshRateDidChange(void);
+void RTInstallAppNetworkHooksIfNeeded(void);
+void RTInstallSocketHookIfNeeded(void);
 void RTInstallAnimationHooks(BOOL springboard);
 void RTInstallVisualDimmingHooks(BOOL springboard);
