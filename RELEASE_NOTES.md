@@ -1,3 +1,17 @@
+# 0.5.16 TEST — reduce redundant FCU record access (2026-12-07)
+
+- Baseline 0.5.15, with no preference/UI/default changes or new timers/observers.
+- Avoid nil-to-nil associated-record writes on native-duration paths; actual stale
+  records are still invalidated before any later repeating-animation restore.
+- Nonrepeating CALayer additions skip the unused original-duration lookup.
+- Preserve spring superclass forwarding, formulas, repeat guard, TLS and finally.
+- Retain exact high-refresh loader/provider/filter, keepalive and LPM behavior.
+- Compare real Logos hooks with a fixed .15 source using isolated association
+  counters; operation-count reduction is NOT measured CPU/energy/battery savings.
+- Retain all old native suites/controls; no mock is iOS/AMFI/PAC/120Hz acceptance.
+- New TEST branch/Actions only; no main/tag/Release or automatic installation.
+- See docs/FCU-LOW-OVERHEAD.md; respring and fully reopen apps after installation.
+
 # 0.5.15 TEST — bounded balanced power; forced refresh retained (2026-12-06)
 
 - Baseline 0.5.14; preserve scroll exemptions/finally restoration and Chinese panel.

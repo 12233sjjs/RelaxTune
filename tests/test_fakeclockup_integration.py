@@ -176,7 +176,7 @@ def check_notice(path):
 def check_control(path):
     fields = dict(line.split(":", 1) for line in path.read_text().splitlines()
                   if line and not line[0].isspace() and ":" in line)
-    assert fields["Version"].strip() == "0.5.15", path
+    assert fields["Version"].strip() == "0.5.16", path
     assert fields["Description"].strip().startswith("TEST:"), path
     conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
     assert {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2",

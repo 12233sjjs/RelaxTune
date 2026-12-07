@@ -1,8 +1,8 @@
 Package: com.12233sjjs.relaxtune
 Name: cc优化系统
-Version: 0.5.15
+Version: 0.5.16
 Architecture: iphoneos-arm64
-Description: TEST: Balanced power with forced high refresh retained; event-driven FCU policy, scroll compatibility and Chinese settings. No MemTrim; device energy validation required.
+Description: TEST: Reduce redundant FCU associated-record access while preserving balanced power and forced high refresh. No MemTrim; device energy validation required.
 Maintainer: 12233sjjs
 Author: 12233sjjs
 Section: Tweaks

@@ -1,3 +1,9 @@
+0.5.16 TEST additional modification notice (2026-12-07):
+The FCU derivative avoids nil-to-nil associated-duration writes and unused
+nonrepeating-animation record lookups. Actual stale records, repeat restoration,
+scaling formulas, preferences, power/thermal gates and donor keepalive are retained.
+Operation counts are not device battery or CPU measurements. See docs/FCU-LOW-OVERHEAD.md.
+
 0.5.15 TEST additional modification notice (2026-12-06):
 The FCU derivative additionally reads BalancedPower without writing preferences.
 It uses cached official power/thermal notifications to limit desktop acceleration;

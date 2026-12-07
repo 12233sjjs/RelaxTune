@@ -1,4 +1,4 @@
-// FakeClockUp derivative for RelaxTune 0.5.15 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.16 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
 // event-driven balanced-power eligibility without changing saved FCU preferences.
@@ -103,7 +103,11 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
 // Keep records during restoration and an eligible spring's superclass forward.
 static void RTFCUClearStaleDuration(CAAnimation *animation) {
     if (!isRestoring && (!isEnabled || !RTFCUEffectiveListedApps() ||
-        RTFCUShouldPreserveScrollTiming(animation))) animation.fcuOriginalDuration = nil;
+        RTFCUShouldPreserveScrollTiming(animation))) {
+        // The usual balanced/native path has no record. Avoid an unnecessary
+        // associated-object write; a real stale record must still be cleared.
+        if (animation.fcuOriginalDuration != nil) animation.fcuOriginalDuration = nil;
+    }
 }
 
 %hook CASpringAnimation
@@ -146,7 +150,9 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
 
 %hook CALayer
 - (void)addAnimation:(CAAnimation *)anim forKey:(NSString *)key {
-    NSNumber *original = anim.fcuOriginalDuration;
+    // Nonrepeating animations never consume this record; avoid the associated
+    // lookup in that common case. Keep the original repeat/restore guard below.
+    NSNumber *original = anim.repeatCount > 0 ? anim.fcuOriginalDuration : nil;
     if (original && anim.repeatCount > 0) {
         anim.fcuOriginalDuration = nil;
         BOOL previous = isRestoring;
