@@ -90,6 +90,11 @@ def controls(source, header):
         "disableSB = NO;", "matrix", "basic-duration-native")
     add("overwrite-original-duration", "durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;",
         "durationMulti = 0.4;", "preferences", "effective-duration-lower-bound")
+    # This mutation bypasses the saved-duration validation AND the runtime
+    # floor, so the native 0.25 preference must fail at effective duration.
+    name, mutated, policy, case, assertion = out[-1]
+    out[-1] = (name, replace_once(mutated, "durationMulti = RTFCUTransitionMultiplier(durationMulti);",
+                                  "durationMulti = durationMulti;"), policy, case, assertion)
     add("skip-transition-floor", "durationMulti = RTFCUTransitionMultiplier(durationMulti);",
         "durationMulti = durationMulti;", "preferences", "effective-duration-lower-bound")
     return out
