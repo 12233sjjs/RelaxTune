@@ -94,7 +94,7 @@ def controls(source, header):
     # floor, so the native 0.25 preference must fail at effective duration.
     name, mutated, policy, case, assertion = out[-1]
     out[-1] = (name, replace_once(mutated, "durationMulti = RTFCUTransitionMultiplier(durationMulti);",
-                                  "durationMulti = durationMulti;"), policy, case, assertion)
+                                  "(void)durationMulti;"), policy, case, assertion)
     add("skip-transition-floor", "durationMulti = RTFCUTransitionMultiplier(durationMulti);",
         "durationMulti = durationMulti;", "preferences", "effective-duration-lower-bound")
     return out
