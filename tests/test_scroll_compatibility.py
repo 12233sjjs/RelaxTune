@@ -166,6 +166,12 @@ def generate_tree(build, name, source, policy, logos, review, commands, baseline
     shutil.copyfile(UPSTREAM / "Common.h", third / "Common.h")
     shutil.copyfile(UPSTREAM / "Common.h", src / "Common.h")  # pinned upstream relative include
     (src / "FakeClockUpScrollPolicy.h").write_text(policy)
+    if not baseline and '#import "FCUTransitionPolicy.h"' in source:
+        transition_policy = ROOT / "src/FCUTransitionPolicy.h"
+        require(transition_policy.is_file(), "missing actual FCUTransitionPolicy.h")
+        shutil.copyfile(transition_policy, src / "FCUTransitionPolicy.h")
+        require((src / "FCUTransitionPolicy.h").read_bytes() == transition_policy.read_bytes(),
+                name + ": FCUTransitionPolicy.h copy mismatch")
     (src / "BalancedPowerPolicy.h").write_text(
         (ROOT / "src/BalancedPowerPolicy.h").read_text() if balanced_policy is None else balanced_policy)
     input_path = src / ("Tweak.x" if baseline else "FakeClockUpCompatibility.x")
