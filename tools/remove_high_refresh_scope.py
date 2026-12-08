@@ -18,7 +18,7 @@ BASELINE_FIXTURES=set(FIXTURE_PATHS.values()) | {'BASELINE-MANIFEST.json'}
 REMOVED=['src/Refresh.x','layout/Library/MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.dylib','layout/Library/MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.plist']
 EXISTING=['Makefile','control','src/Settings.h','src/Settings.m','src/Tweak.x','prefs/Resources/Root.plist','third_party/fakeclockup/manifest.json','layout/Library/ccSystem/FakeClockUp/manifest.json']
 ALLOWED_AUX={'build.yml','README.md','RELEASE_NOTES.md','docs/REMOVE-120HZ.md','docs/POWER-MODES.md','docs/FCU-LOW-OVERHEAD.md','docs/BALANCED-POWER.md','third_party/fakeclockup/README.md','layout/Library/ccSystem/FakeClockUp/NOTICE','.github/workflows/build.yml','tests/test_fakeclockup_integration.py','tests/test_fakeclockup_guards.py','tests/test_preferences.py','tests/test_promotion_adapter.py','tests/test_scroll_package.py','tests/test_balanced_power.py','tests/test_balanced_power.m','tests/test_balanced_timer.m','tests/lazy_network_stubs/namespace.h','tests/test_lazy_network.py','tests/test_lazy_network.m','tests/test_app_policy.m','tests/test_startup_reads.py','tests/test_startup_reads.m','tests/test_fcu_process_lifecycle.py','tests/test_fcu_overhead.py','src/FCUTransitionPolicy.h','tests/fcu_transition_baseline_023.x','tests/fcu_notice_baseline_023.txt','tests/fcu_package_notice_baseline_023.txt','tools/runtime_trim_scope.py'}
-ALLOWED_ADDS={'tools/run_remove_legacy_scopes.py','docs/REMOVE-120HZ.md','tools/remove_high_refresh_scope.py','tests/test_remove_high_refresh.py','tests/test_remove_high_refresh.m','tests/remove_high_refresh_baseline/BASELINE-MANIFEST.json','src/FCUTransitionPolicy.h','docs/ANIMATION-TRANSITION.md','tests/fcu_notice_baseline_023.txt','tests/fcu_package_notice_baseline_023.txt','tests/fcu_transition_baseline_023.x','tests/test_fcu_transition_policy.py'}
+ALLOWED_ADDS={'tools/run_remove_legacy_scopes.py','docs/REMOVE-120HZ.md','tools/remove_high_refresh_scope.py','tests/test_remove_high_refresh.py','tests/test_remove_high_refresh.m','tests/remove_high_refresh_baseline/BASELINE-MANIFEST.json','src/FCUTransitionPolicy.h','docs/ANIMATION-TRANSITION.md','tests/fcu_notice_baseline_023.txt','tests/fcu_package_notice_baseline_023.txt','tests/test_scroll_compatibility.baseline.py','tests/fcu_transition_baseline_023.x','tests/test_fcu_transition_policy.py'}
 # The baseline folder also holds pinned contents, but only listed binaries/docs count as additions.
 BASE_SHA={
 'Makefile':'a629a1578f623dff8df1f3accc615386e9f989c993a2049e1e62b7bbdf79a32b',
@@ -163,6 +163,15 @@ protection still immediately restores native timing. No device validation claim.
   elif p in ALLOWED_AUX:
    assert f.is_file() and not f.is_symlink(),('Missing allowed auxiliary file',p)
    assert stat.S_IMODE(f.stat().st_mode)==mode,'Auxiliary mode changed: '+p;aux_changed.append(p)
+  elif p=='tests/test_scroll_compatibility.py':
+   baseline=(root/'tests/test_scroll_compatibility.baseline.py').read_bytes()
+   assert sha(baseline)==row['sha256'],'Pinned scroll fixture source hash mismatch'
+   old=b'    (src / "FakeClockUpScrollPolicy.h").write_text(policy)\n    (src / "BalancedPowerPolicy.h").write_text(\n'
+   new=b'    (src / "FakeClockUpScrollPolicy.h").write_text(policy)\n    if not baseline and \'#import "FCUTransitionPolicy.h"\' in source:\n        transition_policy = ROOT / "src/FCUTransitionPolicy.h"\n        require(transition_policy.is_file(), "missing actual FCUTransitionPolicy.h")\n        shutil.copyfile(transition_policy, src / "FCUTransitionPolicy.h")\n        require((src / "FCUTransitionPolicy.h").read_bytes() == transition_policy.read_bytes(),\n                name + ": FCUTransitionPolicy.h copy mismatch")\n    (src / "BalancedPowerPolicy.h").write_text(\n'
+   assert baseline.count(old)==1,'Pinned scroll fixture insertion anchor mismatch'
+   projected_bytes=baseline.replace(old,new,1)
+   assert f.is_file() and f.read_bytes()==projected_bytes,'Unexpected scroll fixture change outside exact transition-header copy'
+   assert stat.S_IMODE(f.stat().st_mode)==mode,'File mode changed: '+p
   else:
    assert f.is_file() and sha(f.read_bytes())==row['sha256'],'Unexpected change: '+p
    assert stat.S_IMODE(f.stat().st_mode)==mode,'File mode changed: '+p
