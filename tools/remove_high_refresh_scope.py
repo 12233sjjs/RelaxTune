@@ -112,7 +112,7 @@ def audit(root):
   else:
    assert f.is_file() and sha(f.read_bytes())==row['sha256'],'Unexpected change: '+p
    assert stat.S_IMODE(f.stat().st_mode)==mode,'File mode changed: '+p
- names={p.relative_to(root).as_posix() for p in root.rglob('*') if (p.is_file() or p.is_symlink()) and not any(x in {'.git','work','validation','__pycache__','.theos','.pytest_cache'} for x in p.relative_to(root).parts) and p.suffix!='.pyc'}
+ names={p.relative_to(root).as_posix() for p in root.rglob('*') if (p.is_file() or p.is_symlink()) and not any(x in {'.git','work','validation','__pycache__','.theos','.pytest_cache','packages'} for x in p.relative_to(root).parts) and p.suffix!='.pyc'}
  base=set(files);added=sorted(names-base);assert all(x in ALLOWED_ADDS or x.startswith('tests/remove_high_refresh_baseline/') for x in added),added
  assert 'HighRefresh' not in (root/'src/Settings.h').read_text()+'\n'+(root/'src/Settings.m').read_text()
  assert 'RTRefreshRateDidChange' not in '\n'.join((root/'src'/n).read_text() for n in ['Tweak.x','Settings.h','Settings.m'])

@@ -257,7 +257,7 @@ jobs:
             xcodebuild -version
             echo "Core tests: passed in test job"
             echo "FakeClockUp: .20 process admission only; desktop .17 hooks/policy retained; engine/main/prefs exact-to-products; donor assets/Chinese panel retained"
-            echo "Runtime .23: 120Hz provider/filter/loader/runtime preference removed; ordinary App main-library startup reads 2 to 1; legacy HighRefresh is not read or rewritten"
+            echo "Runtime 0.5.23: 120Hz provider/filter/loader/runtime preference removed; ordinary App main-library startup reads 2 to 1; legacy HighRefresh is not read or rewritten"
             echo "Runtime native: actual .20/current startup and legacy-value preservation, FCU process identities and lazy visual lifecycle; NOT iOS/performance/energy/memory proof"
             echo "Desktop-fade .18: compile-time selectors and stack SEL loop only; all live signature/lock/icon guards retained; original experimental option still OFF by default"
             echo "Visual native: actual Logos current/pinned .17 behavior, query counts, targeted compiled controls; NOT FPS/Hz/CPU/energy/device proof; app scroll retained; high-refresh provider absent"
@@ -275,6 +275,7 @@ jobs:
           } > packages/BUILD-INFO-${{ matrix.scheme }}.txt
           (cd packages && shasum -a 256 *.deb > SHA256-${{ matrix.scheme }}.txt)
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: RelaxTune-${{ matrix.scheme }}
           path: packages/*
