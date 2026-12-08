@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207, codex/relaxtune-120hz-animation-20261207, codex/relaxtune-lazy-network-hooks-20261207, codex/relaxtune-runtime-trim-20261208]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207, codex/relaxtune-120hz-animation-20261207, codex/relaxtune-lazy-network-hooks-20261207, codex/relaxtune-runtime-trim-20261208, codex/relaxtune-remove-promotion120-20261208]
   workflow_dispatch:
 
 permissions:
@@ -43,11 +43,10 @@ jobs:
           python3 tests/test_visual_dimming.py
           python3 tools/visual_dimming_scope.py
           python3 tests/test_visual_dimming_hotpath.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
-          python3 tools/runtime_trim_scope.py
+          python3 tools/run_remove_legacy_scopes.py
           python3 tests/test_startup_reads.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 tests/test_fcu_process_lifecycle.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 tests/test_lazy_visual.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
-          python3 tools/lazy_network_scope.py
           python3 tests/test_lazy_network.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 - <<'PY'
           import pathlib, plistlib
@@ -193,7 +192,7 @@ jobs:
           name: RelaxTune-lazy-visual-tests
           path: work/lazy-visual-review/
           if-no-files-found: warn
-      - name: Compare actual startup preference reads with pinned .19
+      - name: Compare actual startup and dormant legacy settings with pinned .20
         env:
           RT_STARTUP_REVIEW_DIR: ${{ github.workspace }}/work/startup-read-review
         run: python3 tests/test_startup_reads.py --logos "$THEOS/bin/logos.pl"
@@ -236,7 +235,6 @@ jobs:
           library = libraries[0]
           for relative in (
               'MobileSubstrate/DynamicLibraries/RelaxTune.dylib',
-              'MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.dylib',
               'MobileSubstrate/DynamicLibraries/FakeClockUp.dylib',
               'PreferenceBundles/RelaxTunePrefs.bundle/RelaxTunePrefs',
               'PreferenceBundles/FakeClockUp.bundle/FakeClockUp',
@@ -259,12 +257,12 @@ jobs:
             xcodebuild -version
             echo "Core tests: passed in test job"
             echo "FakeClockUp: .20 process admission only; desktop .17 hooks/policy retained; engine/main/prefs exact-to-products; donor assets/Chinese panel retained"
-            echo "Runtime .20: ordinary apps skip FCU hooks/reads/observers; visual installs on first Enabled+ReduceHomeScreenFade; Network duplicate ctor removed; App main-library startup reads 3 to 2"
-            echo "Runtime native: actual .19/current startup permutations, FCU process identities and lazy visual lifecycle; NOT iOS/performance/energy/memory proof"
+            echo "Runtime .23: 120Hz provider/filter/loader/runtime preference removed; ordinary App main-library startup reads 2 to 1; legacy HighRefresh is not read or rewritten"
+            echo "Runtime native: actual .20/current startup and legacy-value preservation, FCU process identities and lazy visual lifecycle; NOT iOS/performance/energy/memory proof"
             echo "Desktop-fade .18: compile-time selectors and stack SEL loop only; all live signature/lock/icon guards retained; original experimental option still OFF by default"
-            echo "Visual native: actual Logos current/pinned .17 behavior, query counts, targeted compiled controls; NOT FPS/Hz/CPU/energy/device proof; app scroll and original high-refresh provider unchanged"
+            echo "Visual native: actual Logos current/pinned .17 behavior, query counts, targeted compiled controls; NOT FPS/Hz/CPU/energy/device proof; app scroll retained; high-refresh provider absent"
             echo "FCU overhead: actual Logos property IMP operation counts on comparable paths vs pinned full 0.5.15 source and its policy; manual-mode setup differences disclosed; NOT CPU/energy/battery/FPS proof"
-            echo "Manual modes: BalancedPower false normal / true saving; normal desktop FCU with thermal protection; both apps native; saving all FCU native and optional zombie5s suppressed; system LPM independent; high-refresh retained"
+            echo "Manual modes: BalancedPower false normal / true saving; normal desktop FCU with thermal protection; both apps native; saving all FCU native and optional zombie5s suppressed; system LPM independent; no embedded high-refresh module"
             echo "Manual-mode native: actual Logos FCU/timer + Settings + C truth tables + preference-read normalization and targeted compile-success controls; NOT energy/120Hz/device proof"
             echo "FCU scroll policy: exact bounds/origin property exemptions; not a UIScrollView ownership detector, late-keyPath/group gaps remain"
             echo "FCU native: actual Logos setters + pinned upstream sentinel + targeted compile-success mutations; mocks, NOT iOS physics or dyld proof"

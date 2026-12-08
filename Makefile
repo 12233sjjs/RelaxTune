@@ -2,10 +2,10 @@ ARCHS = arm64 arm64e
 TARGET = iphone:clang:latest:16.0
 THEOS_PACKAGE_SCHEME ?= roothide
 
-# The imported provider is the supplied arm64e RootHide binary, not a rebuilt
-# rootless module. Do not silently package it as a standard rootless build.
+# This is a RootHide-only package because the build links libroothide; the
+# provider binary is retained only in history/test fixtures, not production.
 ifneq ($(THEOS_PACKAGE_SCHEME),roothide)
-$(error This ProMotion120 integration requires THEOS_PACKAGE_SCHEME=roothide)
+$(error This RelaxTune package requires THEOS_PACKAGE_SCHEME=roothide)
 endif
 
 include $(THEOS)/makefiles/common.mk
@@ -17,7 +17,7 @@ FakeClockUp_FILES = src/FakeClockUpCompatibility.x
 FakeClockUp_FRAMEWORKS = UIKit QuartzCore Foundation CoreFoundation
 FakeClockUp_CFLAGS = -fobjc-arc -Isrc
 FakeClockUp_LDFLAGS = -lroothide
-RelaxTune_FILES = src/Tweak.x src/VisualDimming.x src/Refresh.x src/Network.x src/Settings.m
+RelaxTune_FILES = src/Tweak.x src/VisualDimming.x src/Network.x src/Settings.m
 RelaxTune_FRAMEWORKS = UIKit QuartzCore Foundation
 RelaxTune_CFLAGS = -Isrc
 RelaxTune_OBJCFLAGS = -fobjc-arc

@@ -1,6 +1,12 @@
+import hashlib
 import pathlib
 import plistlib
 import sys
+
+repo_root = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(repo_root / "tools"))
+import remove_high_refresh_scope as high_refresh
+high_refresh.audit(repo_root)
 
 
 def read(path):
@@ -8,12 +14,25 @@ def read(path):
         return plistlib.load(stream)
 
 
-root = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(".")
+root = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else repo_root
 if len(sys.argv) > 1:
     libraries = [root / "Library", root / "var/jb/Library"]
     libraries = [path for path in libraries if path.exists()]
     assert len(libraries) == 1, "Package must contain exactly one installation prefix"
     library = libraries[0]
+    removed_hashes = {
+        "6bbf167b03ff3f89643475bb44449ac03b5a8a6498dba852cf7aa04914d1be07",
+        "73d6d16c4dfeca984eea330f6e9408fd8b4ced6dfa45cf779f8590ceee0718ed",
+    }
+    for candidate in root.rglob("*"):
+        assert candidate.name not in {"RelaxTuneProMotion120.dylib", "RelaxTuneProMotion120.plist"}, candidate
+        if candidate.is_file() and not candidate.is_symlink():
+            assert hashlib.sha256(candidate.read_bytes()).hexdigest() not in removed_hashes, \
+                f"Pinned provider/filter bytes under renamed path: {candidate}"
+    dynlib_names = {p.name for p in (library / "MobileSubstrate/DynamicLibraries").glob("*.dylib")
+                    if p.is_file() and not p.is_symlink()}
+    assert dynlib_names == {"RelaxTune.dylib", "FakeClockUp.dylib"}, dynlib_names
+    assert sum(1 for p in library.rglob("*") if p.is_file() and not p.is_symlink()) == 23
     entry_file = library / "PreferenceLoader/Preferences/RelaxTune.plist"
     bundle = library / "PreferenceBundles/RelaxTunePrefs.bundle"
     info_file = bundle / "Info.plist"
@@ -27,6 +46,7 @@ if len(sys.argv) > 1:
         binary = path.read_bytes()
         for removed in (b"SBPocketStateMonitor", b"SBThermalController", b"RTLowPower",
                         b"RTPocketThermal", b"RTSunlightThermal", b"RTPowerDecision",
+                        b"RTHighRefresh", b"RTRefreshRateDidChange", b"RelaxTuneProMotion120", b"HighRefresh",
                         b"RTGamePower", b"RTGamePerformance", b"GamePerformance",
                         b"GameRestoreLowPower", b"OwnsLowPower", b"RTApplyPower",
                         b"_PMLowPowerMode", b"_CDBatterySaver", b"setPowerMode:",
@@ -38,10 +58,10 @@ else:
     root_file = root / "prefs/Resources/Root.plist"
     filter_file = root / "RelaxTune.plist"
 
-assert set(read(filter_file)["Filter"]["Bundles"]) == {
+assert read(filter_file)["Filter"]["Bundles"] == [
     "com.apple.UIKit", "com.apple.springboard", "com.apple.UserNotificationsUIServer",
     "com.apple.springboard.SpringBoardOutofCallUI"
-}
+]
 
 entry = read(entry_file)["entry"]
 info = read(info_file)
@@ -51,7 +71,7 @@ assert entry["cell"] == "PSLinkCell"
 assert entry["bundle"] == info["CFBundleExecutable"] == "RelaxTunePrefs"
 assert entry["detail"] == info["NSPrincipalClass"] == "RTRootController"
 switches = {item["key"]: item for item in settings if item["cell"] == "PSSwitchCell"}
-assert set(switches) == {"Enabled", "Network", "TCPNoDelay", "HighRefresh",
+assert set(switches) == {"Enabled", "Network", "TCPNoDelay",
                          "ZombieReap", "ReduceHomeScreenFade"}
 mode = [item for item in settings if item.get("key") == "BalancedPower"]
 assert len(mode) == 1, "Exactly one manual mode selector must retain the existing Boolean key"
@@ -61,13 +81,24 @@ assert mode[0]["default"] is False, "Fresh installations start in normal mode"
 assert mode[0]["validTitles"] == ["正常模式", "省电模式"]
 assert mode[0]["validValues"] == [0, 1]
 assert all(type(value) is int for value in mode[0]["validValues"]), "Segment values must be integer 0/1"
+assert mode[0]["label"] == "运行模式"
+assert not any(item.get("key") == "HighRefresh" or item.get("label") == "刷新率" for item in settings)
+mode_groups = [item for item in settings if item.get("cell") == "PSGroupCell" and item.get("label") == "运行模式"]
+assert len(mode_groups) == 1
+mode_footer = mode_groups[0].get("footerText", "")
+assert "本版本不内置120Hz模块" in mode_footer and "刷新率由iOS和设备硬件自行控制" in mode_footer
+assert "保留滚动保护" in mode_footer and "两档保留高刷控制" not in mode_footer
+assert settings == read(repo_root / "prefs/Resources/Root.plist")["items"], \
+    "Packaged Root.plist must exactly match the audited .22 source settings"
+for path in (repo_root / "src/Settings.h", repo_root / "src/Settings.m", repo_root / "src/Tweak.x"):
+    text = path.read_text(encoding="utf-8")
+    assert "RTHighRefresh" not in text and "RTRefreshRateDidChange" not in text
 assert not any(item.get("key") in {"PowerMode", "SavingMode", "NormalMode"} for item in settings), \
     "Do not fork or migrate the existing BalancedPower preference"
 expected = {
     "Enabled": ("功能开关（不含动画）", True),
     "Network": ("等待网络恢复", True),
     "TCPNoDelay": ("TCP 小包低延迟", False),
-    "HighRefresh": ("ProMotion 120Hz（重启生效）", True),
     "ZombieReap": ("自动清理僵尸进程", False),
     "ReduceHomeScreenFade": ("减少桌面淡化（实验）", False),
 }

@@ -1,8 +1,29 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.20 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；以 0.5.19 为基线，减少普通 App 的无效 FCU 初始化、桌面淡化的未启用 hook 和重复启动设置读取，不含 MemTrim，不适用于标准 rootless。
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.23 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；以 0.5.20 为基线，移除内置及自动加载的120Hz供体模块，不含MemTrim，不适用于标准rootless。
 
-## 0.5.20 TEST：三项有界运行时减负
+## 0.5.23 TEST：移除内置120Hz模块
+
+- 从生产包完整删除ProMotion120供体二进制、专用Filter、`Refresh.x` loader、`RTHighRefresh`状态和HighRefresh设置开关；不加adaptive替代实现。
+- 已保存的`HighRefresh`值不读取、不清除、不迁移、不写回，仅作为休眠历史偏好。回退到旧版后原值仍在。
+- 主注入Filter、FCU手动正常/省电模式、滚动与温控保护、网络、桌面淡化及其他设置保留。删除供体不表示设备硬件/系统/其他已装插件不能高刷。
+- 当前DEB通过递归无供体/filter/loader的包检查；历史.20供体仅在测试输入投影中，不能进入当前生产包。
+- 详见 [移除高刷模块范围和回退](docs/REMOVE-120HZ.md)。仅新测试分支/Actions，不改main、不发Release、不自动安装；升级后重载SpringBoard并重开设置/App。可回退已验收的0.5.20 TEST。
+
+以下0.5.22及更早条目是历史说明；其中“保留高刷”不代表本版功能。
+
+## 已撤销的0.5.22本地候选（未构建、未交付）
+
+- 从生产包移除 ProMotion120 供体二进制、专用 Filter、`Refresh.x` 自动加载器、`RTHighRefresh` 运行状态和设置页 HighRefresh 开关。
+- 用户偏好域中已保存的 `HighRefresh` 值保持原样：本版不读取、清除、迁移或写回，仅将旧值作为 dormant legacy 偏好。
+- 主注入 Filter、FCU 正常/省电模式、温控和滚动保护、网络按需 Hook、桌面淡化及其他设置保持原行为。删除仅针对高刷供体，FCU 独立冲突项仍保留。
+- 本插件不再提供或强制120Hz；iOS、其它插件和硬件仍可各自决定刷新率。这不代表设备或其它插件关闭了高刷新。
+- 测试门禁继续验证 FCU/滚动/设置等历史逻辑，并以冻结的 .20 供体输入做临时投影；当前 .22 实际DEB需递归证明无provider/filter副本和加载Token。
+- 详见 [移除高刷模块范围和回退](docs/REMOVE-120HZ.md)。仅新测试分支/Actions，不改main、不发Release、不自动安装。升级后重载SpringBoard并重开设置/App；可用0.5.20 TEST包回退。
+
+以下0.5.20及更早条目均为对应历史版本记录；其中“保留高刷/供体原样”不描述本版。
+
+## 0.5.20 TEST：三项有界运行时减负（历史，当前包继承）
 
 - 普通 App / 普通扩展从启动起不再安装 FCU 动画 hook，也不订阅 FCU 的两条设置通知；原 SpringBoard 与 `com.apple.chrono.WidgetRenderer` 前缀/扩展宿主分类保留，其温控、手动模式及滚动保护不变。不是缩小注入过滤器，不保证 dylib 不映射。
 - 桌面淡化仅在总开关和“减少桌面淡化”开启时安装，每类分别一次；缺类/签名不符可在后续安装请求重试。关闭后不卸 hook，全部实时 ABI/目标/锁状态/Reduce Motion 检查保留。实验默认仍关闭。

@@ -16,11 +16,14 @@ import re
 import stat
 import struct
 import sys
+import tempfile
+import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/promotion120"))
 sys.path.insert(0, str(ROOT / "tools"))
 from runtime_trim_scope import audit as audit_runtime_trim, audited_original as runtime_trim_original  # noqa: E402
+import remove_high_refresh_scope as removed_refresh  # noqa: E402
 from lazy_network_scope import audit as audit_lazy_network, audited_original as lazy_network_original  # noqa: E402
 from codesign_util import verify  # noqa: E402
 from macho_inspect import Mach, slices  # noqa: E402
@@ -326,7 +329,7 @@ def preserved_source_bytes(path):
     return data
 
 
-def check_source():
+def _check_source_020():
     audit_runtime_trim(ROOT)
     audit_lazy_network(ROOT)
     check_manifest(ROOT / "third_party/fakeclockup/manifest.json")
@@ -359,6 +362,90 @@ def check_source():
     print("PASS: pinned historical donor/manifests and Chinese single entry; exact .19 lazy-network three-file and .18 visual transforms; other historical source/default gates retained")
 
 
+
+def check_source():
+    global ROOT
+    # Gate the current .22 tree first; old facts are exercised only in a disposable .20 view.
+    removed_refresh.audit(ROOT)
+    with tempfile.TemporaryDirectory(prefix="fcu-remove-high-refresh-source-") as tmp:
+        historical = removed_refresh.project_020(ROOT, Path(tmp) / "repo")
+        original = ROOT
+        try:
+            ROOT = historical
+            _check_source_020()
+        finally:
+            ROOT = original
+
+
+def check_removed_package(package):
+    global ROOT
+    package = Path(package).resolve()
+    libraries = [p for p in (package / "Library", package / "var/jb/Library") if p.is_dir()]
+    assert len(libraries) == 1, "Package must contain exactly one supported Library prefix"
+    library = libraries[0]
+    provider_hashes = {
+        "6bbf167b03ff3f89643475bb44449ac03b5a8a6498dba852cf7aa04914d1be07",
+        "73d6d16c4dfeca984eea330f6e9408fd8b4ced6dfa45cf779f8590ceee0718ed",
+    }
+    forbidden_names = {"RelaxTuneProMotion120.dylib", "RelaxTuneProMotion120.plist"}
+    for path in package.rglob("*"):
+        assert path.name not in forbidden_names, ("Removed provider/filter remains in package", path)
+        if path.is_symlink():
+            assert not path.resolve().is_file(), ("Unexpected package symlink", path)
+        if path.is_file() and not path.is_symlink():
+            data = path.read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
+            assert digest not in provider_hashes, ("Pinned provider/filter bytes under renamed path", path)
+            if data[:4] in (b'\xca\xfe\xba\xbe', b'\xbe\xba\xfe\xca', b'\xcf\xfa\xed\xfe'):
+                for marker in (b"@loader_path/RelaxTuneProMotion120.dylib", b"RTRefreshRateDidChange",
+                               b"RTHighRefresh", b"HighRefresh"):
+                    assert marker not in data, ("High-refresh loader/state remains", path, marker)
+    active_dylibs = {p.relative_to(library).as_posix() for p in library.rglob("*.dylib")
+                     if p.is_file() and not p.is_symlink()}
+    assert active_dylibs == {"MobileSubstrate/DynamicLibraries/RelaxTune.dylib",
+                             "MobileSubstrate/DynamicLibraries/FakeClockUp.dylib"}, active_dylibs
+    payload_count = sum(1 for p in library.rglob("*") if p.is_file() and not p.is_symlink())
+    assert payload_count == 34, (".22 package must contain 34 payload files", payload_count)
+    root_plist = plist(library / "PreferenceBundles/RelaxTunePrefs.bundle/Root.plist")
+    assert not any(item.get("key") == "HighRefresh" or item.get("label") == "刷新率"
+                   for item in root_plist["items"])
+    control = package / "DEBIAN/control"
+    if control.is_file():
+        fields = dict(line.split(":", 1) for line in control.read_text().splitlines()
+                      if line and not line[0].isspace() and ":" in line)
+        expected = dict(line.split(":", 1) for line in (ROOT / "control").read_text().splitlines()
+                        if line and not line[0].isspace() and ":" in line)
+        for key, value in expected.items():
+            if key != 'Architecture':
+                assert fields.get(key, "").strip() == value.strip(), ("Package control differs from .23 source", key)
+        assert fields.get('Architecture','').strip() == 'iphoneos-arm64e'
+        assert fields.get("Version", "").strip() == "0.5.23"
+        conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
+        assert conflicts == {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2"}
+    with tempfile.TemporaryDirectory(prefix="fcu-remove-high-refresh-package-") as tmp:
+        historical = removed_refresh.project_020(ROOT, Path(tmp) / "source")
+        projected = Path(tmp) / "Library"
+        shutil.copytree(library, projected, symlinks=True)
+        frozen = ROOT / "tests/remove_high_refresh_baseline"
+        provider_dir = projected / "MobileSubstrate/DynamicLibraries"
+        shutil.copy2(frozen / "payload/RelaxTuneProMotion120.dylib", provider_dir / "RelaxTuneProMotion120.dylib")
+        shutil.copy2(frozen / "payload/RelaxTuneProMotion120.plist", provider_dir / "RelaxTuneProMotion120.plist")
+        shutil.copy2(frozen / "prefs/Resources/Root.plist", projected / "PreferenceBundles/RelaxTunePrefs.bundle/Root.plist")
+        shutil.copy2(ROOT / 'layout/Library/MobileSubstrate/DynamicLibraries/FakeClockUp.dylib',
+                     projected / 'MobileSubstrate/DynamicLibraries/FakeClockUp.dylib')
+        for name in ('manifest.json','NOTICE'):
+            shutil.copy2(historical / 'layout/Library/ccSystem/FakeClockUp' / name,
+                         projected / 'ccSystem/FakeClockUp' / name)
+        assert sum(1 for p in projected.rglob("*") if p.is_file() and not p.is_symlink()) == 25
+        original = ROOT
+        try:
+            ROOT = historical
+            check_library(projected, packaged=True)
+        finally:
+            ROOT = original
+    print("PASS: .22 package has 34 files/no pinned provider bytes; isolated .20 projection has 36 and passes donor/signature/UI gates")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", nargs="?", type=Path, help="dpkg-deb -x/-R extraction root")
@@ -366,18 +453,14 @@ def main():
     check_source()
     if args.package:
         package = args.package.resolve()
+        check_removed_package(package)
         libraries = [p for p in (package / "Library", package / "var/jb/Library") if p.is_dir()]
-        assert len(libraries) == 1, "Package must have exactly one supported Library prefix"
         library = libraries[0]
-        check_library(library, packaged=True)
         for path in package.rglob("*.dylib"):
             assert path.is_relative_to(library), f"Stray/duplicate payload outside selected prefix: {path}"
-        control = package / "DEBIAN/control"
-        if control.is_file():
-            check_control(control)
-        else:
-            print("NOTE: package control unavailable (-x only); source control checked; CI also uses -e")
-        print("PASS: extracted-package original engine, pinned Chinese UI, single integrated entry, no duplicate or retired engine")
+        if not (package / "DEBIAN/control").is_file():
+            print("NOTE: package control unavailable (-x only); source control checked; CI must also use -e")
+        print("PASS: current .22 package removal and isolated historical donor/signature checks")
     print("STATIC/PACKAGE CHECKS ONLY: no iOS device runtime, signing trust, or compatibility claim")
 
 

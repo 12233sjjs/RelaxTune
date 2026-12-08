@@ -21,7 +21,6 @@ static void RTSettingsChanged(CFNotificationCenterRef center, void *observer,
             RTInstallSocketHookIfNeeded();
         }
         if (RTSpringBoard) RTInstallVisualDimmingHooks(YES);
-        if (RTSpringBoard) RTRefreshRateDidChange();
         RTUpdateZombieReaping();
     });
 }

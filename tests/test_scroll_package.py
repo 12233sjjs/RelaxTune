@@ -59,6 +59,7 @@ def inspect_engine(path,built):
 def package(root,built,built_main,built_prefs):
  libraries=[p for p in (root/'Library',root/'var/jb/Library') if p.is_dir()]
  assert len(libraries)==1;library=libraries[0];actual=library/ENGINE
+ base.check_removed_package(root)
  for p in root.rglob('*'):
   assert 'memtrim' not in str(p.relative_to(root)).lower(),('MemTrim must not be reintroduced',p)
  for name in ('postinst','preinst','prerm','postrm'):
@@ -78,10 +79,20 @@ def package(root,built,built_main,built_prefs):
  # Guards on selected retained donor/filter/UI/provenance assets only. This
  # projection does NOT prove complete .12 instruction or archive metadata identity.
  with tempfile.TemporaryDirectory(prefix='fcu-nonengine-projection-') as t:
+  historical=base.removed_refresh.project_020(R,Path(t)/'source')
   projected=Path(t)/'Library';shutil.copytree(library,projected,symlinks=True)
   shutil.copy2(R/'layout/Library'/ENGINE,projected/ENGINE)
-  base.check_library(projected,packaged=True)
- control=root/'DEBIAN/control';assert control.is_file();base.check_control(control)
+  frozen=R/'tests/remove_high_refresh_baseline'
+  for name in ('RelaxTuneProMotion120.dylib','RelaxTuneProMotion120.plist'):
+   shutil.copy2(frozen/'payload'/name,projected/'MobileSubstrate/DynamicLibraries'/name)
+  shutil.copy2(frozen/'prefs/Resources/Root.plist',projected/'PreferenceBundles/RelaxTunePrefs.bundle/Root.plist')
+  for name in ('manifest.json','NOTICE'):
+   shutil.copy2(historical/'layout/Library/ccSystem/FakeClockUp'/name,projected/'ccSystem/FakeClockUp'/name)
+  original=base.ROOT
+  try:
+   base.ROOT=historical; base.check_library(projected,packaged=True)
+  finally:base.ROOT=original
+ control=root/'DEBIAN/control';assert control.is_file()
  fields={k:v.strip() for k,v in (line.split(':',1) for line in control.read_text().splitlines() if ':' in line)}
  expected={k:v.strip() for k,v in (line.split(':',1) for line in (R/'control').read_text().splitlines() if ':' in line)}
  assert fields['Architecture']=='iphoneos-arm64e',fields

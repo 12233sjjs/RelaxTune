@@ -1,3 +1,19 @@
+## 0.5.23 TEST：移除内置120Hz供体模块
+
+- 基于已审的.20固定提交；不合并未提交的.21 adaptive尝试。删除生产ProMotion120二进制/专用Filter、Refresh.x自动loader、RTHighRefresh字段/读取、HighRefresh UI和刷新回调。
+- 已保存的HighRefresh用户值只休眠，不读取、不删除、不迁移、不写入；关闭插件后系统/其他插件仍可自行决定刷新率。
+- 保留RootHide构建条件、主注入filter、Enabled、FCU手动模式/滚动和温控、网络按需hook、桌面淡化、其他偏好和FCU独立冲突。仅删除5项高刷模块冲突。
+- 旧.20 provider仅作为冻结测试输入，不进入包；当前源码/包需双重检查无重命名provider、专用filter及加载token。
+- TEST branch/Actions only; no main/tag/Release/device install. No device temperature/Hz/energy or battery result is claimed. Rollback to audited .20; see docs/REMOVE-120HZ.md.
+
+## 已撤销的0.5.22本地移除候选（未构建、未交付）
+
+- 从生产包彻底删除供体 `RelaxTuneProMotion120.dylib` /专用Filter、`Refresh.x`自动加载器、`HighRefresh`设置项和运行时字段；本版不加自适应替代、不伪造温度、不改变iOS温控。
+- 既有用户域`HighRefresh`仅作dormant legacy值：不读取、清除、迁移或写入；回退到旧包时原偏好仍可见。主过滤器、FCU/手动模式/滚动、网络、桌面淡化及热状态处理保持原样。
+- 移除供体专属Conflicts和“保留高刷”错误文案；FCU专属冲突仍在。冻存在测试基线中的原provider仅用于否定对照，不能进入本版DEB。
+- 新TEST分支/Actions只构建RootHide测试包，不改main、不发Release、不自动安装。CI需证明旧测试继续运行且生产包递归无provider、filter或loader残留。
+- 本版未做设备实测；不承诺硬件不再显示高刷新、不量化发热改善或耗电差异。安装升级后重载SpringBoard并重开设置/App；可回退0.5.20 TEST包。
+
 # 0.5.20 TEST — bounded runtime initialization trimming (2026-12-08)
 
 - Baseline .19 8e1c6f0. FCU keeps exact UI/host-bundle/SpringBoard/WidgetRenderer

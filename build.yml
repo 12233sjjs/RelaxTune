@@ -1,3 +1,5 @@
+# HISTORICAL pre-.14 sample only; NOT the active GitHub Actions workflow.
+# Current audited workflow: .github/workflows/build.yml (includes provider removal).
 name: Build and package
 
 on:

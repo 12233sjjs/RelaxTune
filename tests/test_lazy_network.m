@@ -24,9 +24,6 @@
 - (BOOL)waitsForConnectivity { return _waitsForConnectivity; }
 @synthesize waitsForConnectivity = _waitsForConnectivity;
 @end
-#ifndef RT_STARTUP_REAL_REFRESH
-void RTRefreshRateDidChange(void) { RTLazyRefreshCalls++; }
-#endif
 void RTInstallVisualDimmingHooks(BOOL springboard) { (void)springboard; RTLazyVisualCalls++; }
 
 static unsigned RTLazyChecks, RTLazyFailures;
@@ -44,7 +41,9 @@ static void installs(unsigned url, unsigned tcp, const char *label) {
     check(RTLazyURLUnhooks == 0, "never-unhook-methods");
 }
 static void setPreferences(BOOL enabled, BOOL network, BOOL tcp) {
-    RTLazyPreferences = @{ @"Enabled": @(enabled), @"Network": @(network), @"TCPNoDelay": @(tcp) };
+    NSMutableDictionary *saved = [RTLazyPreferences mutableCopy] ?: [NSMutableDictionary new];
+    saved[@"Enabled"] = @(enabled); saved[@"Network"] = @(network); saved[@"TCPNoDelay"] = @(tcp);
+    RTLazyPreferences = [saved copy];
 }
 static void constructors(void) {
     // .20 removed the duplicate Network ctor; exercise the actual sole owner.
@@ -197,7 +196,6 @@ static void rejectedProcess(BOOL springboard) {
         check(RTLazyRespringRegistrations == 1 && RTLazyVisualCalls == 1, "springboard-retains-other-startup");
         notify(YES, YES, YES);
         installs(0, 0, "springboard-notification-no-network-install");
-        check(RTLazyRefreshCalls == 1, "springboard-notification-retains-refresh");
         check(RTLazyVisualCalls == 2, "springboard-notification-requests-visual-install");
     } else {
         check(RTLazyObserverCount == 0 && RTLazyVisualCalls == 0 && RTLazyRespringRegistrations == 0,

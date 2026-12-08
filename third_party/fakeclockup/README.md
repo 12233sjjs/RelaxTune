@@ -1,5 +1,7 @@
 # FakeClockUp provenance: active 0.5.15 derivative versus archived donor
 
+> Current RelaxTune 0.5.22 TEST removes the ProMotion120 provider/loader from the active package; no HighRefresh runtime control remains. The 0.5.15 and older notes below are historical version-specific facts only. The old provider remains in the frozen removal-test input, not production payload.
+
 **0.5.15 TEST:** retain the .14 scroll policy and finally-safe loop restoration;
 add notification-cached balanced-power eligibility. App acceleration is bypassed
 while BalancedPower is ON; desktop/WidgetRenderer acceleration is additionally

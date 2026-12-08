@@ -1,7 +1,6 @@
 // Included AFTER actual Tweak.x internal-Logos output. No timer-policy copy.
-static unsigned RTTimerRefreshes, RTTimerChecks, RTTimerFailures;
-void RTRefreshRateDidChange(void) { RTTimerRefreshes++; }
-void RTInstallVisualDimmingHooks(BOOL springboard) { (void)springboard; }
+static unsigned RTTimerVisualCalls, RTTimerChecks, RTTimerFailures;
+void RTInstallVisualDimmingHooks(BOOL springboard) { (void)springboard; RTTimerVisualCalls++; }
 // This fixture isolates the unchanged timer policy; network lifecycle is tested
 // against both actual translation units by test_lazy_network.py.
 void RTInstallSocketHookIfNeeded(void) {}
@@ -17,12 +16,12 @@ int main(void) {
         timerCheck(!atomic_load(&RTZombieReap), "actual-settings-zombie-default-off");
         timerCheck(RTTimerPreferences.count == 0, "missing-mode-not-materialized");
         for (id value in @[NSNull.null, @NO, @YES, @0, @1, @2, @(-1), @(NAN), @"invalid", @[], @{}]) {
-            NSMutableDictionary *saved = [@{@"ZombieReap": @YES, @"HighRefresh": @YES, @"unrelated": @17} mutableCopy];
+            NSMutableDictionary *saved = [@{@"ZombieReap": @YES, @"HighRefresh": value, @"unrelated": @17} mutableCopy];
             if (value != NSNull.null) saved[@"BalancedPower"] = value;
             RTTimerPreferences = [saved copy]; RTLoadSettings();
             BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
             timerCheck(atomic_load(&RTBalancedPower) == saving && atomic_load(&RTZombieReap), "actual-settings-saved-values-and-fallback");
-            timerCheck([RTTimerPreferences isEqualToDictionary:saved] && atomic_load(&RTHighRefresh), "saved-optin-and-high-refresh-unchanged");
+            timerCheck([RTTimerPreferences isEqualToDictionary:saved], "saved-highrefresh-and-unrelated-values-unchanged");
         }
         timerCheck(RTTimerPreferenceWrites == 0, "preferences-never-written");
         for (unsigned desktop = 0; desktop < 2; desktop++)
@@ -57,7 +56,7 @@ int main(void) {
         RTTimerPreferences = @{@"BalancedPower": @YES, @"ZombieReap": @YES};
         unsigned before = RTTimerPreferenceSyncs;
         RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
-        timerCheck(RTTimerPreferenceSyncs == before + 1 && RTTimerRefreshes == 1, "actual-settings-callback-updates-policy");
+        timerCheck(RTTimerPreferenceSyncs == before + 1 && RTTimerVisualCalls == 1, "actual-settings-callback-updates-policy-and-visual");
         timerCheck(atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap) && RTZombieTimer == nil, "actual-settings-keeps-optin-suppressed");
         RTTimerPreferences = @{@"ZombieReap": @YES};
         RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);

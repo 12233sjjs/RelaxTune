@@ -1,0 +1,42 @@
+ARCHS = arm64 arm64e
+TARGET = iphone:clang:latest:16.0
+THEOS_PACKAGE_SCHEME ?= roothide
+
+# The imported provider is the supplied arm64e RootHide binary, not a rebuilt
+# rootless module. Do not silently package it as a standard rootless build.
+ifneq ($(THEOS_PACKAGE_SCHEME),roothide)
+$(error This ProMotion120 integration requires THEOS_PACKAGE_SCHEME=roothide)
+endif
+
+include $(THEOS)/makefiles/common.mk
+
+TWEAK_NAME = RelaxTune FakeClockUp
+# Keep the .12 donor in layout only as a pinned input; Theos stages this source
+# rebuild over it. CI compares the installed engine byte-for-byte to its product.
+FakeClockUp_FILES = src/FakeClockUpCompatibility.x
+FakeClockUp_FRAMEWORKS = UIKit QuartzCore Foundation CoreFoundation
+FakeClockUp_CFLAGS = -fobjc-arc -Isrc
+FakeClockUp_LDFLAGS = -lroothide
+RelaxTune_FILES = src/Tweak.x src/VisualDimming.x src/Refresh.x src/Network.x src/Settings.m
+RelaxTune_FRAMEWORKS = UIKit QuartzCore Foundation
+RelaxTune_CFLAGS = -Isrc
+RelaxTune_OBJCFLAGS = -fobjc-arc
+
+ifeq ($(THEOS_PACKAGE_SCHEME),roothide)
+RelaxTune_CFLAGS += -DRT_ROOTHIDE=1
+RelaxTune_LDFLAGS += -lroothide
+RelaxTunePrefs_LDFLAGS += -lroothide
+endif
+
+include $(THEOS_MAKE_PATH)/tweak.mk
+
+BUNDLE_NAME = RelaxTunePrefs
+RelaxTunePrefs_FILES = prefs/RootController.m
+RelaxTunePrefs_INSTALL_PATH = /Library/PreferenceBundles
+RelaxTunePrefs_PRIVATE_FRAMEWORKS = Preferences
+RelaxTunePrefs_FRAMEWORKS = UIKit Foundation
+RelaxTunePrefs_CFLAGS = -fobjc-arc -Isrc
+RelaxTunePrefs_LDFLAGS += -F$(THEOS_PROJECT_DIR)/work/frameworks
+RelaxTunePrefs_RESOURCE_DIRS = prefs/Resources
+
+include $(THEOS_MAKE_PATH)/bundle.mk

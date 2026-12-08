@@ -28,31 +28,17 @@ class ImportGateTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="relaxtune-fcu-gate-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        paths = {name for name in gate.PRESERVED if not name.startswith("layout/Library/")}
-        paths.update({"Makefile", "control", "src/Tweak.x", "src/Animation.x", "src/FakeClockUpCompatibility.x"})
-        shutil.copytree(gate.ROOT / "tests/runtime_trim_baseline",
-                        self.root / "tests/runtime_trim_baseline")
-        # Copy the whole actual Library and prefs trees, not just expected donor
-        # paths: unexpected alias entries must not vanish from the positive fixture.
-        shutil.copytree(gate.ROOT / "layout/Library", self.root / "layout/Library")
-        shutil.copytree(gate.ROOT / "prefs", self.root / "prefs")
-        # The exact .18 source blobs are inputs to the .19 transform gate.
-        # Preserve them in isolated fixtures instead of requiring a Git checkout.
-        shutil.copytree(gate.ROOT / "tests/lazy_network_baseline",
-                        self.root / "tests/lazy_network_baseline")
-        for name in ("manifest.json", "LICENSE", "NOTICE"):
-            paths.add("third_party/fakeclockup/" + name)
-        for name in paths:
-            destination = self.root / name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(gate.ROOT / name, destination)
+        # Rebuild a full, exact .20 tree from the frozen independent fixtures.
+        # Mutations below then exercise the original historical assertions and
+        # fail for their intended reasons, not because .22 deleted an input.
+        gate.removed_refresh.project_020(gate.ROOT, self.root)
         self.override = patch.object(gate, "ROOT", self.root)
         self.override.start()
         self.addCleanup(self.override.stop)
 
     def validate(self):
         with contextlib.redirect_stdout(io.StringIO()):
-            gate.check_source()
+            gate._check_source_020()
 
     def test_unchanged_isolated_copy_passes(self):
         self.validate()

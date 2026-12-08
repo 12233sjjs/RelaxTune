@@ -1,3 +1,11 @@
+0.5.23 TEST current integration notice (2026-12-08):
+The current RelaxTune package removes the embedded ProMotion120 provider,
+its dedicated filter and automatic loader. The HighRefresh UI/runtime option is
+no longer active; an existing saved preference value is deliberately not read,
+removed, migrated or rewritten. Display refresh is left to iOS, hardware and any
+separately installed tweak. No device refresh, energy, thermal or battery result
+is claimed. Versioned notices below document historical builds only.
+
 0.5.17 TEST additional modification notice (2026-12-07):
 Manual normal/saving selector replaces the balanced switch, preserving its saved
 BalancedPower bool value (false normal, true saving; absent defaults normal).

@@ -18,15 +18,19 @@ static void testAccelerationPreferences(void) {
         assert(!atomic_load(&RTBalancedPower)); // Missing key means normal, not .16 saving.
         assert(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain) == NULL);
         CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanTrue, domain);
-        CFPreferencesSetAppValue(CFSTR("HighRefresh"), kCFBooleanTrue, domain);
-        for (id value in @[@NO, @YES, @0, @1, @2, @(-1), @"invalid", @[], @{}]) {
-            CFPreferencesSetAppValue(CFSTR("BalancedPower"), (__bridge CFPropertyListRef)value, domain);
-            RTLoadSettings();
-            BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
-            assert(atomic_load(&RTBalancedPower) == saving);
-            assert(atomic_load(&RTZombieReap) && atomic_load(&RTHighRefresh));
-            id stored = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain));
-            assert([stored isEqual:value]); // No migration, normalization or default writes.
+        for (id legacy in @[@YES, @NO, @2, @(-1), @"invalid", @[], @{}]) {
+            CFPreferencesSetAppValue(CFSTR("HighRefresh"), (__bridge CFPropertyListRef)legacy, domain);
+            for (id value in @[@NO, @YES, @0, @1, @2, @(-1), @"invalid", @[], @{}]) {
+                CFPreferencesSetAppValue(CFSTR("BalancedPower"), (__bridge CFPropertyListRef)value, domain);
+                RTLoadSettings();
+                BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
+                assert(atomic_load(&RTBalancedPower) == saving);
+                assert(atomic_load(&RTZombieReap));
+                id stored = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain));
+                id storedLegacy = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("HighRefresh"), domain));
+                assert([stored isEqual:value]); // No migration, normalization or default writes.
+                assert([storedLegacy isEqual:legacy]); // Legacy values remain opaque and untouched.
+            }
         }
         // Old duration ratios must not be reinterpreted as acceleration levels.
         CFPreferencesSetAppValue(CFSTR("AnimationFactor"), (__bridge CFPropertyListRef)@10, domain);

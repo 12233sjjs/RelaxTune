@@ -27,6 +27,7 @@
 @end
 
 static NSDictionary *RTLazyPreferences;
+static NSMutableDictionary *RTLazyPreferenceReadKeys;
 static NSString *RTLazyBundleID = @"com.example.lazyfixture";
 static NSString *RTLazyBundlePath = @"/fixture/Example.app";
 static unsigned RTLazySyncs, RTLazyPreferenceWrites, RTLazyPreferenceReads;
@@ -47,14 +48,17 @@ static unsigned RTLazyObserverCount, RTLazyAsyncEnqueued, RTLazyAsyncDrained;
 static CFNotificationCallback RTLazyCallbacks[8];
 static CFStringRef RTLazyNames[8];
 static NSMutableArray *RTLazyPending;
-static unsigned RTLazyVisualCalls, RTLazyRefreshCalls, RTLazyRespringRegistrations;
+static unsigned RTLazyVisualCalls, RTLazyRespringRegistrations;
 static unsigned RTLazyTimerCreates, RTLazyTimerCancels;
 
 static CFPropertyListRef RTLazyCopyPreference(CFStringRef key, CFStringRef domain) CF_RETURNS_RETAINED;
 static CFPropertyListRef RTLazyCopyPreference(CFStringRef key, CFStringRef domain) {
     if (!CFEqual(domain, CFSTR("com.12233sjjs.relaxtune"))) abort();
     RTLazyPreferenceReads++;
-    return CFBridgingRetain(RTLazyPreferences[(__bridge NSString *)key]);
+    NSString *name = (__bridge NSString *)key;
+    if (!RTLazyPreferenceReadKeys) RTLazyPreferenceReadKeys = [NSMutableDictionary new];
+    RTLazyPreferenceReadKeys[name] = @([RTLazyPreferenceReadKeys[name] unsignedIntValue] + 1);
+    return CFBridgingRetain(RTLazyPreferences[name]);
 }
 static Boolean RTLazySynchronize(CFStringRef domain) { (void)domain; RTLazySyncs++; return true; }
 static void RTLazySetPreference(CFStringRef key, CFPropertyListRef value, CFStringRef domain) {

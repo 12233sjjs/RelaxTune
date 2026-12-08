@@ -1,0 +1,870 @@
+{
+  "commit": "5b7f7bedad28578b087c9088dfe6ec6cce409712",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "mode": "100644",
+      "sha256": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c"
+    },
+    {
+      "path": ".github/workflows/build.yml",
+      "mode": "100644",
+      "sha256": "0595050b224ba8a5bf30d662d577dab08decac40e17d5ece1a723d7e361997da"
+    },
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "sha256": "814e978d880da7640bbecef890f700a0cf9443fa4f2ef0bef45d5f77a18a9cdf"
+    },
+    {
+      "path": "COPYING",
+      "mode": "100644",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "FakeClockUp.plist",
+      "mode": "100644",
+      "sha256": "023eb9e22181a840bc7ead9806b70b33e6ebb5822adb1ffe5afda3873459c35b"
+    },
+    {
+      "path": "LICENSE",
+      "mode": "100644",
+      "sha256": "c48cd01fba515d0e8332f41ed5e62f8b4c5ac18b017edba55a3b9594e220e8e8"
+    },
+    {
+      "path": "Makefile",
+      "mode": "100644",
+      "sha256": "a629a1578f623dff8df1f3accc615386e9f989c993a2049e1e62b7bbdf79a32b"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "sha256": "58a8230e5cba96c62e340b1e3799ea544ad9208801e46e7d82e4950f71f51be1"
+    },
+    {
+      "path": "RELEASE_NOTES.md",
+      "mode": "100644",
+      "sha256": "feac130bf2e8c09e7a361c60cbdf20881233399b8ad4f6e743666fe9e8c81a77"
+    },
+    {
+      "path": "RelaxTune.plist",
+      "mode": "100644",
+      "sha256": "bc95028ca3d1895ba75d82005412e954d6ae24fec966ac87e23b9cbea2c424e1"
+    },
+    {
+      "path": "RelaxTuneAudio.plist",
+      "mode": "100644",
+      "sha256": "ca8feac6b273a617c1c41043ee5511b7b2ace0592de7ee2a3fb1e06a88dcdbb0"
+    },
+    {
+      "path": "build.yml",
+      "mode": "100644",
+      "sha256": "5e10cd1008eb5057f9c3dcaa6d938e813103efa25f39abb9c7494b5c53e1a496"
+    },
+    {
+      "path": "control",
+      "mode": "100644",
+      "sha256": "d5fb968021841bf42769ce7b29f26b2e0a4042a9c5152a6064624cd602c9f247"
+    },
+    {
+      "path": "dist/FINAL-STATIC-REPORT.md",
+      "mode": "100644",
+      "sha256": "1048941c90897e57ca6918923e763051d0c33e044d17d66e811eac8557468913"
+    },
+    {
+      "path": "dist/FINAL-STATIC-RESULT.json",
+      "mode": "100644",
+      "sha256": "fc4e6dd7f9fe7de43a2f093dee4258c6c18cbf196f5be47b156856ef68ef23ae"
+    },
+    {
+      "path": "dist/INPUT-RECOVERY.json",
+      "mode": "100644",
+      "sha256": "1f026029b02ed95065620eca5cb8f7b9a67707a74e622b76310b6b99bad7c20b"
+    },
+    {
+      "path": "dist/PROMOTION120-AUDIT.json",
+      "mode": "100644",
+      "sha256": "93f958101aa8cc024794a4339ed4b58772f96d37a74deb334e8cb57acb54cd67"
+    },
+    {
+      "path": "dist/RELEASE-051.md",
+      "mode": "100644",
+      "sha256": "04ee0921ca019d172a6a9270a6e75c7754864014d109fab42b44a47baf42a369"
+    },
+    {
+      "path": "dist/SHA256SUMS",
+      "mode": "100644",
+      "sha256": "d4ea38d9059abdb6a80f46f8882ffd9f3025e7b8c5ca0787342b0a13691b7e15"
+    },
+    {
+      "path": "dist/VALIDATION.md",
+      "mode": "100644",
+      "sha256": "49249a2d483bedc787a19dbe55f4ad619ed8629ae67dc6bf0eeb0ea2cfc55ce9"
+    },
+    {
+      "path": "dist/com.12233sjjs.relaxtune_0.5.1_iphoneos-arm64e.deb",
+      "mode": "100644",
+      "sha256": "d9d430c5327ecdffa8e1c821e479a76571ff4cfba9ff686f9f09b9789839b375"
+    },
+    {
+      "path": "docs/ANIMATION-CORE-REFERENCE.md",
+      "mode": "100644",
+      "sha256": "928a06c288bce8545968bff0bf783f567c186d0eff8012652da8141326fe7f33"
+    },
+    {
+      "path": "docs/ANIMATION-HANDOFF.md",
+      "mode": "100644",
+      "sha256": "3a309871b75e14ec7d3147d08a8eefa5f25ec864ccf53165644c36226db1b2e8"
+    },
+    {
+      "path": "docs/BALANCED-POWER.md",
+      "mode": "100644",
+      "sha256": "06d06c649b9704d2c5b5e5f9684b60f5a9c5461a8ead4103935e2055082662ae"
+    },
+    {
+      "path": "docs/FAKECLOCKUP-REPLACEMENT.md",
+      "mode": "100644",
+      "sha256": "ccfbb8e4817aaa887c533ab766862f9ce50531ea84e9186bf184783aeb242ddb"
+    },
+    {
+      "path": "docs/FAKECLOCKUP-SINGLE-ENTRY.md",
+      "mode": "100644",
+      "sha256": "166997a2364bd4df64efa0e1b1503656ea066e0d32d8b9e637de2c4bfa1272d9"
+    },
+    {
+      "path": "docs/FCU-LOW-OVERHEAD.md",
+      "mode": "100644",
+      "sha256": "8224ced830da3fbea3c0696eed451ab68310f415367a51f9e64e81ceb2c2d169"
+    },
+    {
+      "path": "docs/LAZY-NETWORK-HOOKS.md",
+      "mode": "100644",
+      "sha256": "0520e5d0ac4c064a577eb4de3dc124c2efedf5c4a6efb7b3c6648e54e50288ea"
+    },
+    {
+      "path": "docs/POWER-MODES.md",
+      "mode": "100644",
+      "sha256": "428e4efdc78eb753510b37840baebee8add3616f11270f1dea1cdd1b40628c96"
+    },
+    {
+      "path": "docs/PROMOTION120-1.0.15.md",
+      "mode": "100644",
+      "sha256": "524dc6da5784a8b643449be7f96318d245c48680bd7493df6c27ad3637971716"
+    },
+    {
+      "path": "docs/PROMOTION120-INTEGRATION.md",
+      "mode": "100644",
+      "sha256": "29bd6df69084a4a6c4f452f30dc454583fe931af6dcd8fa732e88f8471b81433"
+    },
+    {
+      "path": "docs/REDUCE-HOME-SCREEN-FADE.md",
+      "mode": "100644",
+      "sha256": "fc81beaf7ef144dcf9afcac4c46870b17b5ffd1e899ee36764a308d86a0faa02"
+    },
+    {
+      "path": "docs/RUNTIME-TRIM.md",
+      "mode": "100644",
+      "sha256": "23d9c6894deb8dc57f20f3be82081f48f3e9f2c9dffb58ba6d53a5902a6864e1"
+    },
+    {
+      "path": "docs/SCROLL-STOP-COMPATIBILITY.md",
+      "mode": "100644",
+      "sha256": "e6fbefa082956520eba36852abe7f33c8c497a03580df6bd75a08e1a5210a3ec"
+    },
+    {
+      "path": "docs/TRANSITION-HOTPATH.md",
+      "mode": "100644",
+      "sha256": "bb87915c3dee4f7a452559235c6a0366fb1ab416825f7dc2d6e761943915f75a"
+    },
+    {
+      "path": "layout/Library/MobileSubstrate/DynamicLibraries/FakeClockUp.dylib",
+      "mode": "100755",
+      "sha256": "d98db5e9d9f25160b9dea9cb555804d2d0bc89660072eac203139aac3130029f"
+    },
+    {
+      "path": "layout/Library/MobileSubstrate/DynamicLibraries/FakeClockUp.plist",
+      "mode": "100644",
+      "sha256": "023eb9e22181a840bc7ead9806b70b33e6ebb5822adb1ffe5afda3873459c35b"
+    },
+    {
+      "path": "layout/Library/MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.dylib",
+      "mode": "100755",
+      "sha256": "6bbf167b03ff3f89643475bb44449ac03b5a8a6498dba852cf7aa04914d1be07"
+    },
+    {
+      "path": "layout/Library/MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.plist",
+      "mode": "100644",
+      "sha256": "73d6d16c4dfeca984eea330f6e9408fd8b4ced6dfa45cf779f8590ceee0718ed"
+    },
+    {
+      "path": "layout/Library/PreferenceBundles/FakeClockUp.bundle/FakeClockUp",
+      "mode": "100755",
+      "sha256": "635b5568d068f08b905ff1ed3399df746acbabbc7a3d446ee8d7d6f5c53d3a37"
+    },
+    {
+      "path": "layout/Library/PreferenceBundles/FakeClockUp.bundle/Info.plist",
+      "mode": "100644",
+      "sha256": "e55cc446b0194db89db9791fa568f82ea23b22f533142d214134ae8bb45bb629"
+    },
+    {
+      "path": "layout/Library/PreferenceBundles/FakeClockUp.bundle/LICENSE",
+      "mode": "100644",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "layout/Library/PreferenceBundles/FakeClockUp.bundle/RelaxTune-Chinese-NOTICE.txt",
+      "mode": "100644",
+      "sha256": "5559a95623046e2375c78bf6073065f62024338ef180d1a6e21ab79587bece47"
+    },
+    {
+      "path": "layout/Library/PreferenceBundles/FakeClockUp.bundle/icon.png",
+      "mode": "100644",
+      "sha256": "ec442bda5d851aa1f9aad9529bb9aba7db682f776dfadb38baac7724c834aa16"
+    },
+    {
+      "path": "layout/Library/PreferenceBundles/FakeClockUp.bundle/icon@2x.png",
+      "mode": "100644",
+      "sha256": "7f60841847d8ca01dc4432e550c8e6288583ea829adba234a82c6ebd86e2373f"
+    },
+    {
+      "path": "layout/Library/PreferenceBundles/FakeClockUp.bundle/icon@3x.png",
+      "mode": "100644",
+      "sha256": "a5071e82772480933ca84be29c5784418069a1aecd884771e40c482bc45803d2"
+    },
+    {
+      "path": "layout/Library/PreferenceLoader/Preferences/RelaxTune.plist",
+      "mode": "100644",
+      "sha256": "91dc06a838a97f960e9fead71f2e1656a97a002c4b19af4fede5ce41574317f4"
+    },
+    {
+      "path": "layout/Library/ccSystem/FakeClockUp/LICENSE",
+      "mode": "100644",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "layout/Library/ccSystem/FakeClockUp/NOTICE",
+      "mode": "100644",
+      "sha256": "9e3ce16728c309c0685056aae0e327cecc6058efa1b3fc8581eef98b55618e2b"
+    },
+    {
+      "path": "layout/Library/ccSystem/FakeClockUp/compatibility-source.json",
+      "mode": "100644",
+      "sha256": "3eaddfaef411c47762f935c1bb1ceedb32f2fc29c41de1e0777da25b3e6bfc57"
+    },
+    {
+      "path": "layout/Library/ccSystem/FakeClockUp/manifest.json",
+      "mode": "100644",
+      "sha256": "3c92019c5a36105e1fea35698b29c0bb369a6b55bdf3b66853829757cb74d66b"
+    },
+    {
+      "path": "layout/Library/ccSystem/system_tweaks.sh",
+      "mode": "100644",
+      "sha256": "855a2a956ffc68d434f50f25c9299e840eeda478a37dc1960fef49b6438c60b7"
+    },
+    {
+      "path": "prefs/Resources/Info.plist",
+      "mode": "100644",
+      "sha256": "1acfb8e64c601440cbfa95c83a6734ca6a278b9daccb9bac1281c41386b60756"
+    },
+    {
+      "path": "prefs/Resources/Root.plist",
+      "mode": "100644",
+      "sha256": "1e4309acde31c6effa16ffc877bbc415a7878aeb9471593213f93d1f8e4062ed"
+    },
+    {
+      "path": "prefs/Resources/icon.png",
+      "mode": "100644",
+      "sha256": "7cd0d67098887d63f29749371e691bb4055d2ebd550fd260c8f68104f50804d2"
+    },
+    {
+      "path": "prefs/Resources/icon@2x.png",
+      "mode": "100644",
+      "sha256": "70b3aa60a1279c1ec60fb4a3744370dac31640011805ce4e0bc8ee8831c20255"
+    },
+    {
+      "path": "prefs/Resources/icon@3x.png",
+      "mode": "100644",
+      "sha256": "fdc5e5a4809bcbc8dee1d07624e1f7da2ee8eb67312230b9828338c3ca0dae51"
+    },
+    {
+      "path": "prefs/RootController.m",
+      "mode": "100644",
+      "sha256": "8ebe7d16df9617fb74b3585da341b8c63c856cc2701817590496843fefdfe1a0"
+    },
+    {
+      "path": "references/animation-0.4.5.md",
+      "mode": "100644",
+      "sha256": "ba2dfbab80318b137384dadca86a34e04f52132d12808954e69d73dbe0bbe09d"
+    },
+    {
+      "path": "references/animation-0.4.7.md",
+      "mode": "100644",
+      "sha256": "22df3a997dbebd9ee8866559062dba262ae2f9131afb1c6f121fc09484d5b26e"
+    },
+    {
+      "path": "references/animation-0.4.9.md",
+      "mode": "100644",
+      "sha256": "3c6ae36cef141a4afb467940e7e0f58f7a7fda2e6fb0802c347b8bae2bc8c562"
+    },
+    {
+      "path": "references/animation-speed-github-20261129.md",
+      "mode": "100644",
+      "sha256": "ae03c65133409cba000654f7f2b86a82d23191c66ecfe9562f67871ff4da59fe"
+    },
+    {
+      "path": "references/system-tweaks-review.md",
+      "mode": "100644",
+      "sha256": "4ea564a7d4024a6d44121695113c7c01a86666e7eaaf76d88d6af2569ef4ce53"
+    },
+    {
+      "path": "references/system_tweaks.original.sh",
+      "mode": "100644",
+      "sha256": "c528e548978cd61da4c99a65fe572a1257ac4e73f8ade1cc2c9f77640a6a6503"
+    },
+    {
+      "path": "src/Animation.h",
+      "mode": "100644",
+      "sha256": "75b0a7dc976f1d8f7d75acd6d35fe0a456df8b211d5fd15ecd78d9dfc17d98b4"
+    },
+    {
+      "path": "src/Animation.x",
+      "mode": "100644",
+      "sha256": "c882c5c2ed0b15d6004646d281f2ba48871e44db8c65f099263faf2fef9e9b06"
+    },
+    {
+      "path": "src/AnimationSettings.h",
+      "mode": "100644",
+      "sha256": "b7655eda1d2a593c359c29709eb163626e7713156623a6c8c1111b4a68632d8e"
+    },
+    {
+      "path": "src/Audio.x",
+      "mode": "100644",
+      "sha256": "b32f6a2b028c9e87aadcc3700a1c659599aa43b98e220a9f27f16a9d148cc36c"
+    },
+    {
+      "path": "src/BalancedPowerPolicy.h",
+      "mode": "100644",
+      "sha256": "752bc55490c776231f64f9861ef6fd312ca0b13c00b2f4159ca42a691a6b9932"
+    },
+    {
+      "path": "src/DSP.c",
+      "mode": "100644",
+      "sha256": "d20a4b2dcfeb0198df18b9163259029ca16cbc65828fac9733d8ce8a91349619"
+    },
+    {
+      "path": "src/DSP.h",
+      "mode": "100644",
+      "sha256": "56b966e466a0bb2262c12f39739d525e93a661c09d89e58b87e130710d081861"
+    },
+    {
+      "path": "src/FakeClockUpCompatibility.x",
+      "mode": "100644",
+      "sha256": "68b2c40424725f10c7a5d8e74ab306bb51986732b19d32750c4aa3ff0cab02d6"
+    },
+    {
+      "path": "src/FakeClockUpScrollPolicy.h",
+      "mode": "100644",
+      "sha256": "63e2fe107ecd874d16ae10ef5234cd34051ede7d7ce4c6ab658e9be4d4dc85c7"
+    },
+    {
+      "path": "src/Network.x",
+      "mode": "100644",
+      "sha256": "44e3da7981632939f515b7667d253d5c5d3d1e9cd3561ff24d5398d57db28b95"
+    },
+    {
+      "path": "src/NetworkPolicy.h",
+      "mode": "100644",
+      "sha256": "3d5bbe34ebce8cc503de0178fe52f0270eacbe8718fea78d9d4a851125079715"
+    },
+    {
+      "path": "src/Refresh.x",
+      "mode": "100644",
+      "sha256": "56f851a451b24ca68772561cdf5410fca5b2803a8f2c9815cc1c3f05e466cb24"
+    },
+    {
+      "path": "src/Settings.h",
+      "mode": "100644",
+      "sha256": "848a86e06d843716581aea92b5136ecb2d5fcc4107775d56fcc8a9b1dd88e330"
+    },
+    {
+      "path": "src/Settings.m",
+      "mode": "100644",
+      "sha256": "dadbc803ff75d55abf7c12c4b7ac6ce60d6bf46fd60572db8d91b32b48440af2"
+    },
+    {
+      "path": "src/Tweak.x",
+      "mode": "100644",
+      "sha256": "930b0d5518957b6ad3d6ebdffb46b810bd9bb1b0cd3bc459af5959914f7cc497"
+    },
+    {
+      "path": "src/VisualDimming.x",
+      "mode": "100644",
+      "sha256": "ad0a8836b2b526c26a655b8dafc87371c73339b29f412d1cf9a3aa8bc5ceecbe"
+    },
+    {
+      "path": "tests/animation_fixture_namespace.h",
+      "mode": "100644",
+      "sha256": "21429a4bd7de06da2fa5c5e1b4fdbcbdddadb18519e892c7836e89ffe6da9eea"
+    },
+    {
+      "path": "tests/balanced_power_stubs/namespace.h",
+      "mode": "100644",
+      "sha256": "33b130d3b2b68427f8d69c4cfe384417b68f48e5931a1250143b9b2863e63d17"
+    },
+    {
+      "path": "tests/balanced_power_stubs/notify.h",
+      "mode": "100644",
+      "sha256": "4a0a22ecea195167cdaa84400174fdbb233485638acab67831524845a6f192a5"
+    },
+    {
+      "path": "tests/balanced_power_stubs/timer_namespace.h",
+      "mode": "100644",
+      "sha256": "2691bb5c5c4761e74f95181bafaafea9c48e03870cc74520a8502adf458bef99"
+    },
+    {
+      "path": "tests/fcu_overhead_baseline.x",
+      "mode": "100644",
+      "sha256": "e6fd0af5361b1c6bf0d88e906bb16f4a447ec1f5aa9073c428b89c58b578ad1c"
+    },
+    {
+      "path": "tests/fcu_overhead_baseline_policy.h",
+      "mode": "100644",
+      "sha256": "41b2d5790d4fffb3879e29bc668f11af387a2a8a23a97e5e1285dabddc0ad8e8"
+    },
+    {
+      "path": "tests/fcu_process_baseline.x",
+      "mode": "100644",
+      "sha256": "141b431aedbbdae208a27a9c8b970eef90ac42bf7d50923646067df28311e212"
+    },
+    {
+      "path": "tests/lazy_network_baseline/Network.x",
+      "mode": "100644",
+      "sha256": "d4c9889108d4d2e4a4f35572473a6b49566b9847f8e3d54be09252b76b527ce4"
+    },
+    {
+      "path": "tests/lazy_network_baseline/Settings.h",
+      "mode": "100644",
+      "sha256": "a7d42cdeb7dd24328ff369fbb29e4d8a907ae646790030c8f985aa7e7043a855"
+    },
+    {
+      "path": "tests/lazy_network_baseline/Tweak.x",
+      "mode": "100644",
+      "sha256": "4315db4720affb603b4cab0cd00ed6609994864f8d1ef8de61e61ac37832bd9c"
+    },
+    {
+      "path": "tests/lazy_network_stubs/UIKit/UIKit.h",
+      "mode": "100644",
+      "sha256": "531dea7614acacc0ce710169ddf3c41d6dbc4b2545656501fc883fc05ad63e88"
+    },
+    {
+      "path": "tests/lazy_network_stubs/namespace.h",
+      "mode": "100644",
+      "sha256": "8e7dda23f6f3f183fec1cb787e9b370d075eb00e9d5573f146442d33d3e4bcbd"
+    },
+    {
+      "path": "tests/lazy_network_stubs/notify.h",
+      "mode": "100644",
+      "sha256": "fbacd90e14b02bc18a757c402c1d2746d9af13c9a80546fa08211a330edcf325"
+    },
+    {
+      "path": "tests/lazy_network_stubs/substrate.h",
+      "mode": "100644",
+      "sha256": "caaf191be6de29875311fc121e13f8dc0c9a84d50a75c954ddead0369db6c362"
+    },
+    {
+      "path": "tests/lazy_visual_stubs/namespace.h",
+      "mode": "100644",
+      "sha256": "8d4e0e8c4883dc013f4abf2d56372a72879bdeebe4ccbed5b3755d94d827b2e3"
+    },
+    {
+      "path": "tests/manual_modes_namespace.h",
+      "mode": "100644",
+      "sha256": "af6784426d245e7a916cbabe5f90f05edcee29e91cc81a9bea2da08fb8829f16"
+    },
+    {
+      "path": "tests/manual_modes_preferences_namespace.h",
+      "mode": "100644",
+      "sha256": "95a1e253c847ba2bf63294a03f7c4fb92e1950273c51a9c2e38b8cc88c015324"
+    },
+    {
+      "path": "tests/preferences_bridge_stubs/Preferences/PSListController.h",
+      "mode": "100644",
+      "sha256": "8ae199c9342ff0c0802e77cc1c11cf4417c79b5506926b4eddeb0a4e5c86f07d"
+    },
+    {
+      "path": "tests/preferences_bridge_stubs/Preferences/PSSpecifier.h",
+      "mode": "100644",
+      "sha256": "aa887f3849a942f5a9574cacfae3b0c11b9d8548a5411a8ca8695f2e648f2fe9"
+    },
+    {
+      "path": "tests/preferences_bridge_stubs/Preferences/PSTableCell.h",
+      "mode": "100644",
+      "sha256": "5e4d0ee43f540437facf932aa363ae52e4d9fcdafa014df80cd6174960002de3"
+    },
+    {
+      "path": "tests/preferences_bridge_stubs/RootController-baseline-0181386.m",
+      "mode": "100644",
+      "sha256": "c338647806ec8f7cf23ccf7aa62b2ff8d421c8c61442e7c99b6916fc065f0849"
+    },
+    {
+      "path": "tests/preferences_bridge_stubs/UIKit/UIKit.h",
+      "mode": "100644",
+      "sha256": "19e0b7472b7a4dc6bf5952be0a59a7c2fce2016cb3292919a27f7e7a308bcf0a"
+    },
+    {
+      "path": "tests/preferences_bridge_stubs/notify.h",
+      "mode": "100644",
+      "sha256": "c8082ac112c9c3f8472976339019ad3a8e968405c80e502ceb179c6f72e81c21"
+    },
+    {
+      "path": "tests/preferences_bridge_stubs/roothide.h",
+      "mode": "100644",
+      "sha256": "8bbcb066a019582886537e4568266b4f1012077625f9852c357677f7f07180dd"
+    },
+    {
+      "path": "tests/run_completion_handoff_native.sh",
+      "mode": "100755",
+      "sha256": "30249d9b6528c55fee8f94dba96dae316e00d13c1d466f3da088ef7407e20ec9"
+    },
+    {
+      "path": "tests/runtime_trim_baseline/FakeClockUpCompatibility.x",
+      "mode": "100644",
+      "sha256": "141b431aedbbdae208a27a9c8b970eef90ac42bf7d50923646067df28311e212"
+    },
+    {
+      "path": "tests/runtime_trim_baseline/Network.x",
+      "mode": "100644",
+      "sha256": "e9dca6a0fea671024c141e9ac77d5ff6142cb7ae5dbfc3f06a851476e6761925"
+    },
+    {
+      "path": "tests/runtime_trim_baseline/Refresh.x",
+      "mode": "100644",
+      "sha256": "56f851a451b24ca68772561cdf5410fca5b2803a8f2c9815cc1c3f05e466cb24"
+    },
+    {
+      "path": "tests/runtime_trim_baseline/Settings.h",
+      "mode": "100644",
+      "sha256": "848a86e06d843716581aea92b5136ecb2d5fcc4107775d56fcc8a9b1dd88e330"
+    },
+    {
+      "path": "tests/runtime_trim_baseline/Settings.m",
+      "mode": "100644",
+      "sha256": "dadbc803ff75d55abf7c12c4b7ac6ce60d6bf46fd60572db8d91b32b48440af2"
+    },
+    {
+      "path": "tests/runtime_trim_baseline/Tweak.x",
+      "mode": "100644",
+      "sha256": "f9e3ccbd29cba237ba518a2c3cd491155293225d8593812ba66cf350b1a1f274"
+    },
+    {
+      "path": "tests/runtime_trim_baseline/VisualDimming.x",
+      "mode": "100644",
+      "sha256": "2c40e362f44b34ebc537cbbab7407aa120a64d7afd8144e9a91430759fd17ac8"
+    },
+    {
+      "path": "tests/scroll_compatibility_stubs/QuartzCore/QuartzCore.h",
+      "mode": "100644",
+      "sha256": "a890cf23902a973ae2839e3139e45a97b1a3597330659af00435efafbd0745b3"
+    },
+    {
+      "path": "tests/scroll_compatibility_stubs/UIKit/UIKit.h",
+      "mode": "100644",
+      "sha256": "5db0b5ee10ed0d8c8975e5c9892dfdf4f3cedaf74f9f2a4605c7db3ba4556d88"
+    },
+    {
+      "path": "tests/scroll_compatibility_stubs/namespace.h",
+      "mode": "100644",
+      "sha256": "945cd3f8b582edadc19b6a32fe87706ef88ba679cace236439634d3e774b3d0d"
+    },
+    {
+      "path": "tests/scroll_compatibility_stubs/roothide.h",
+      "mode": "100644",
+      "sha256": "0a646ae6a0e0eb26900ee809efa28c9ae49e6c638343f7a255a716ef6790c268"
+    },
+    {
+      "path": "tests/stubs/UIKit/UIKit.h",
+      "mode": "100644",
+      "sha256": "4dfe2a99de82d1e73c3b3ac4b917dd717db76eec9239e3721cfdbaa950571bf9"
+    },
+    {
+      "path": "tests/test_animation_fixture_namespace.py",
+      "mode": "100644",
+      "sha256": "1622cb035630610b5aca78f6634faf1afd18998a41b091476c4be98b12f4c5e0"
+    },
+    {
+      "path": "tests/test_animation_hooks.m",
+      "mode": "100644",
+      "sha256": "731398bd83e1eb121470f91a1dcce710bbe8a926658e3a54867827d26cb79387"
+    },
+    {
+      "path": "tests/test_app_policy.m",
+      "mode": "100644",
+      "sha256": "2006eab83267f812de689353a9d67f417621fabe2db63d8cf4a105c4dbb9bab1"
+    },
+    {
+      "path": "tests/test_balanced_power.c",
+      "mode": "100644",
+      "sha256": "610111f3884379bce5a4314ec7affaa39165befca54047cac280499283a86f93"
+    },
+    {
+      "path": "tests/test_balanced_power.m",
+      "mode": "100644",
+      "sha256": "2e749893145127398bbb4a15d337305d754869d34d47a7588778b2ace5437c98"
+    },
+    {
+      "path": "tests/test_balanced_power.py",
+      "mode": "100644",
+      "sha256": "061152a198da04e426c7b114cbdbf8fa1e46ce738e8ec5c727a9364d72cd57f7"
+    },
+    {
+      "path": "tests/test_balanced_timer.m",
+      "mode": "100644",
+      "sha256": "ddabb5bf96a4871284ae0efdfbfdc183a5aece0b33c290ff306459a57fbd8561"
+    },
+    {
+      "path": "tests/test_core.c",
+      "mode": "100644",
+      "sha256": "0bc8d024cb3a758e9eb60501e7fe17379452f0a66a3cabef8fd3f9d37ac0c67c"
+    },
+    {
+      "path": "tests/test_fakeclockup_guards.py",
+      "mode": "100644",
+      "sha256": "d9c26ec66dc149bb0c9a764b94510c49bc6594b4b77dd97eba104540074749b0"
+    },
+    {
+      "path": "tests/test_fakeclockup_integration.py",
+      "mode": "100644",
+      "sha256": "cfa71b3b829af50dbb16a81998e065b170eaf777756318eafa8a67b19bfb4df3"
+    },
+    {
+      "path": "tests/test_fcu_overhead.m",
+      "mode": "100644",
+      "sha256": "a0ccebb00df887f3239c77ffc1f5cf8c1552e9939ba9e6386f44d538a1909284"
+    },
+    {
+      "path": "tests/test_fcu_overhead.py",
+      "mode": "100644",
+      "sha256": "78e2bbbcac5ee4795773d47dfe884aa04c42221c2c6848742c2221390474dd8f"
+    },
+    {
+      "path": "tests/test_fcu_process_lifecycle.m",
+      "mode": "100644",
+      "sha256": "be17cff69e49ad9220f3cd847859b4072b47b4b895f5f86fa87c4ff46457d2fa"
+    },
+    {
+      "path": "tests/test_fcu_process_lifecycle.py",
+      "mode": "100644",
+      "sha256": "511cfbf6547e955d8e7e5ae22b2bdf6600f13ef18bf2f46747a9beb6889a3005"
+    },
+    {
+      "path": "tests/test_kernel_script.py",
+      "mode": "100644",
+      "sha256": "5cbdf55ebf9b0ad62db3f414fe6a36208904d28fa0c1f40cf0ed15347501faf0"
+    },
+    {
+      "path": "tests/test_lazy_network.m",
+      "mode": "100644",
+      "sha256": "7e3bbb4f9d2c9747f459b5bc963b5eb9ecd9b7245bab2f1a4752cb1ef6206795"
+    },
+    {
+      "path": "tests/test_lazy_network.py",
+      "mode": "100644",
+      "sha256": "7e5e66713eda8cc51531348717a8d94f747454fdefbbe9ca5fdef25a5469d69e"
+    },
+    {
+      "path": "tests/test_lazy_visual.m",
+      "mode": "100644",
+      "sha256": "07fdcd087d52498b5beaaed91145ef7c0114747694520be2eb03c62f0e43cbeb"
+    },
+    {
+      "path": "tests/test_lazy_visual.py",
+      "mode": "100644",
+      "sha256": "ec34ffcda002789380af07b3a69734e63c91a3a8f40e96d331607e83ac429cee"
+    },
+    {
+      "path": "tests/test_manual_modes_preferences.m",
+      "mode": "100644",
+      "sha256": "570a69b5801265cdec7fc09668f012e4639145a095217527028fda4a331c075e"
+    },
+    {
+      "path": "tests/test_network.c",
+      "mode": "100644",
+      "sha256": "f204fb8bf6aaf512d9708d23ddaa29825052231beb8ad97baf10a6a4b0bf9654"
+    },
+    {
+      "path": "tests/test_preferences.py",
+      "mode": "100644",
+      "sha256": "60ccdd0ae5c231a3b2ede7fa66479d6428aefeb4e90a3cc02bea5bf2c3d29a2e"
+    },
+    {
+      "path": "tests/test_preferences_bridge.m",
+      "mode": "100644",
+      "sha256": "a954c7546ebd888a9f61e5717b790a58fa3672ba0d784425fb600e649fea12a9"
+    },
+    {
+      "path": "tests/test_preferences_bridge.py",
+      "mode": "100644",
+      "sha256": "ac5ba1c03e2ef20e5037721be5a36f3cf265e4da24f766e124e509ee5b2cd896"
+    },
+    {
+      "path": "tests/test_promotion_adapter.py",
+      "mode": "100644",
+      "sha256": "61c332512a6533fc2729968be646f83ceb9bd17e493f70fbb6e7b1cac6019557"
+    },
+    {
+      "path": "tests/test_scroll_compatibility.m",
+      "mode": "100644",
+      "sha256": "a90f989b4ad43d42f20f635eb6e41cb0c1b95bc0161a34d9ddd0dd4e8caf6576"
+    },
+    {
+      "path": "tests/test_scroll_compatibility.py",
+      "mode": "100644",
+      "sha256": "03858230611fc76a6e114774394a271330748cffce24ef655345528ac4c192ce"
+    },
+    {
+      "path": "tests/test_scroll_package.py",
+      "mode": "100644",
+      "sha256": "abf9b34b4c9e523792a4a036234ff5a7aca83b15a501ae19c9be02f2c5d23d88"
+    },
+    {
+      "path": "tests/test_startup_reads.m",
+      "mode": "100644",
+      "sha256": "8fd33a56cf6bb031b3d810b4c0166aa25f1e99ffa18e731fc4a6c47a927263d6"
+    },
+    {
+      "path": "tests/test_startup_reads.py",
+      "mode": "100644",
+      "sha256": "0286ed8b81197b63dd32e588e0740c58a88dc71ef8924e144388a847c0a25f05"
+    },
+    {
+      "path": "tests/test_visual_dimming.m",
+      "mode": "100644",
+      "sha256": "9c7cbdd5e472761ae0f2318bebd64171ce2606a2397d4322c248b124bc10ba14"
+    },
+    {
+      "path": "tests/test_visual_dimming.py",
+      "mode": "100644",
+      "sha256": "6106819d28b97ccb59774b7efeff13ce5c9fd668f1a75e0badfa1ae5885bc3fb"
+    },
+    {
+      "path": "tests/test_visual_dimming_hotpath.py",
+      "mode": "100644",
+      "sha256": "820480189512e49d4b4db382921405e837d4e4916dd0e8a4c1bcb4189cc095c6"
+    },
+    {
+      "path": "tests/visual_dimming_baseline.x",
+      "mode": "100644",
+      "sha256": "74e9273085c2f6a7d3ba4ab5f28321c8641ff80b843bd86d17c4277eb663ff4d"
+    },
+    {
+      "path": "tests/visual_dimming_fixture_namespace.h",
+      "mode": "100644",
+      "sha256": "09cc1454b72168683621cbfd8bd726753c6d2b5e0023252aad13a770256f8870"
+    },
+    {
+      "path": "third_party/fakeclockup/LICENSE",
+      "mode": "100644",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "third_party/fakeclockup/NOTICE",
+      "mode": "100644",
+      "sha256": "9e3ce16728c309c0685056aae0e327cecc6058efa1b3fc8581eef98b55618e2b"
+    },
+    {
+      "path": "third_party/fakeclockup/README.md",
+      "mode": "100644",
+      "sha256": "b9e8d72e52ded2c61be4e30bf583d73caaebd8674ab7a7a1d9f21402b4b936c9"
+    },
+    {
+      "path": "third_party/fakeclockup/compatibility-source.json",
+      "mode": "100644",
+      "sha256": "3eaddfaef411c47762f935c1bb1ceedb32f2fc29c41de1e0777da25b3e6bfc57"
+    },
+    {
+      "path": "third_party/fakeclockup/manifest.json",
+      "mode": "100644",
+      "sha256": "3c92019c5a36105e1fea35698b29c0bb369a6b55bdf3b66853829757cb74d66b"
+    },
+    {
+      "path": "third_party/fakeclockup/original-preferences.bin",
+      "mode": "100644",
+      "sha256": "1b5851edd3c934ef92da8def3470b513f7ee055c59e2811b4f132305d8ae18eb"
+    },
+    {
+      "path": "third_party/fakeclockup/upstream/Common.h",
+      "mode": "100644",
+      "sha256": "701411e743a3b59119af8472411923991b743c2b0c45b93c0f3dfde471bcbf33"
+    },
+    {
+      "path": "third_party/fakeclockup/upstream/Tweak.x",
+      "mode": "100644",
+      "sha256": "ad2dcf0ee624b28769fb9f9b18f2ffd8dec5cbc23902139ca3899c238c79ff75"
+    },
+    {
+      "path": "tools/fakeclockup/check_localization.py",
+      "mode": "100644",
+      "sha256": "e64fc09a0678f7b2efc1fa1e1669ad6ea9b5ed85df882c792dc73921c8f57c87"
+    },
+    {
+      "path": "tools/fakeclockup/localize_preferences.py",
+      "mode": "100644",
+      "sha256": "88e46a0274c2604f85b60188bd9ef006dbd2a57faeae6356e6fdaa1b3d2a774c"
+    },
+    {
+      "path": "tools/fakeclockup/test_negative_controls.py",
+      "mode": "100644",
+      "sha256": "f356471e98eaa5e53f87f0a9805b6fa0cf0ee0048828bf806c13c119fbe8ffa8"
+    },
+    {
+      "path": "tools/fakeclockup/translations.zh-Hans.json",
+      "mode": "100644",
+      "sha256": "e18f1c2cbef817387e7dbe61a8a23f8734c283ffd8aa4357a8fe0af82b94da95"
+    },
+    {
+      "path": "tools/fakeclockup/verify_preferences.py",
+      "mode": "100644",
+      "sha256": "b6f76c52eeab31e404162ed85283bc51b1f7342055aff2b5ad59c38f53268bbe"
+    },
+    {
+      "path": "tools/lazy_network_scope.py",
+      "mode": "100644",
+      "sha256": "31138d366d45ddd6d3a96be5aad0c411f0ba57eea9434df1d3fa97310894ef90"
+    },
+    {
+      "path": "tools/promotion120/codesign_util.py",
+      "mode": "100644",
+      "sha256": "ea42539e955aef5e2fdb3e2b79ea86d663930d6f9bf1cda263ff64bc6a7d996c"
+    },
+    {
+      "path": "tools/promotion120/loader.S.in",
+      "mode": "100644",
+      "sha256": "5f6a200f4beeef34e913012a81916792fa7bc8952e0d751a4dd33927ba0b607b"
+    },
+    {
+      "path": "tools/promotion120/macho_inspect.py",
+      "mode": "100644",
+      "sha256": "ecff7991cedfe4a62deb1cad1d4285689308e68e052792067649bb038647777c"
+    },
+    {
+      "path": "tools/promotion120/patch_refresh.py",
+      "mode": "100644",
+      "sha256": "5e74d12da8cb06ad028a7804a528feef28add2659b70b54315e3f5908708f924"
+    },
+    {
+      "path": "tools/promotion120/test_loader_native.c",
+      "mode": "100644",
+      "sha256": "127a153ae950448cbb9806bd92a317eb4747f2a82b721715a813c489627c4f8d"
+    },
+    {
+      "path": "tools/runtime_trim_scope.py",
+      "mode": "100644",
+      "sha256": "44ac38175483456e5fc4c4ab7817fd9347b0cb5674a71fde6c0278ffad66a34f"
+    },
+    {
+      "path": "tools/visual_dimming_scope.py",
+      "mode": "100644",
+      "sha256": "04cf8d1ae1f7e6b5c74c5d08cdfeebf6fe99141eb3813b094cfd5fee49f1c8e3"
+    }
+  ]
+}
