@@ -25,7 +25,7 @@ CASES = ("startup-app", "startup-desktop", "startup-widget", "startup-lpm", "sta
          "startup-critical", "startup-fair", "startup-saved-true", "startup-saved-false", "startup-invalid",
          "matrix", "notifications", "preferences", "no-queries", "stale")
 EXPECTED_CHECKS = {**{case: 29 for case in CASES[:10]}, "matrix": 10248,
-                   "notifications": 254, "preferences": 421, "no-queries": 690, "stale": 108}
+                   "notifications": 254, "preferences": 432, "no-queries": 690, "stale": 108}
 TIMER_CHECKS = 127
 spec = importlib.util.spec_from_file_location("scroll_fixture", TESTS / "test_scroll_compatibility.py")
 scroll = importlib.util.module_from_spec(spec)
@@ -134,7 +134,8 @@ def generate_fcu(review, name, source, header, logos, commands):
     finally:
         scroll.FIXTURE = old
     (wrapper.parent / "src/BalancedPowerPolicy.h").write_text(header)
-    if name == "current" or name.startswith("mutation-"):
+    # Controls use semantic names, not a mutation- prefix; follow the actual source.
+    if '#include "FCUTransitionPolicy.h"' in source:
         shutil.copyfile(SRC / "FCUTransitionPolicy.h", wrapper.parent / "src/FCUTransitionPolicy.h")
     return wrapper
 
