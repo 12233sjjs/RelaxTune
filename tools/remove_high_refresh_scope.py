@@ -17,8 +17,8 @@ FIXTURE_PATHS={
 BASELINE_FIXTURES=set(FIXTURE_PATHS.values()) | {'BASELINE-MANIFEST.json'}
 REMOVED=['src/Refresh.x','layout/Library/MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.dylib','layout/Library/MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.plist']
 EXISTING=['Makefile','control','src/Settings.h','src/Settings.m','src/Tweak.x','prefs/Resources/Root.plist','third_party/fakeclockup/manifest.json','layout/Library/ccSystem/FakeClockUp/manifest.json']
-ALLOWED_AUX={'build.yml','README.md','RELEASE_NOTES.md','docs/REMOVE-120HZ.md','docs/POWER-MODES.md','docs/FCU-LOW-OVERHEAD.md','docs/BALANCED-POWER.md','third_party/fakeclockup/README.md','layout/Library/ccSystem/FakeClockUp/NOTICE','.github/workflows/build.yml','tests/test_fakeclockup_integration.py','tests/test_fakeclockup_guards.py','tests/test_preferences.py','tests/test_promotion_adapter.py','tests/test_scroll_package.py','tests/test_balanced_power.py','tests/test_balanced_power.m','tests/test_balanced_timer.m','tests/lazy_network_stubs/namespace.h','tests/test_lazy_network.py','tests/test_lazy_network.m','tests/test_app_policy.m','tests/test_startup_reads.py','tests/test_startup_reads.m'}
-ALLOWED_ADDS={'tools/run_remove_legacy_scopes.py','docs/REMOVE-120HZ.md','tools/remove_high_refresh_scope.py','tests/test_remove_high_refresh.py','tests/test_remove_high_refresh.m','tests/remove_high_refresh_baseline/BASELINE-MANIFEST.json'}
+ALLOWED_AUX={'build.yml','README.md','RELEASE_NOTES.md','docs/REMOVE-120HZ.md','docs/POWER-MODES.md','docs/FCU-LOW-OVERHEAD.md','docs/BALANCED-POWER.md','third_party/fakeclockup/README.md','layout/Library/ccSystem/FakeClockUp/NOTICE','.github/workflows/build.yml','tests/test_fakeclockup_integration.py','tests/test_fakeclockup_guards.py','tests/test_preferences.py','tests/test_promotion_adapter.py','tests/test_scroll_package.py','tests/test_balanced_power.py','tests/test_balanced_power.m','tests/test_balanced_timer.m','tests/lazy_network_stubs/namespace.h','tests/test_lazy_network.py','tests/test_lazy_network.m','tests/test_app_policy.m','tests/test_startup_reads.py','tests/test_startup_reads.m','tests/test_fcu_process_lifecycle.py','src/FCUTransitionPolicy.h','tests/fcu_transition_baseline_023.x','tests/fcu_notice_baseline_023.txt','tests/fcu_package_notice_baseline_023.txt','tools/runtime_trim_scope.py'}
+ALLOWED_ADDS={'tools/run_remove_legacy_scopes.py','docs/REMOVE-120HZ.md','tools/remove_high_refresh_scope.py','tests/test_remove_high_refresh.py','tests/test_remove_high_refresh.m','tests/remove_high_refresh_baseline/BASELINE-MANIFEST.json','src/FCUTransitionPolicy.h','docs/ANIMATION-TRANSITION.md','tests/fcu_notice_baseline_023.txt','tests/fcu_package_notice_baseline_023.txt','tests/fcu_transition_baseline_023.x','tests/test_fcu_transition_policy.py'}
 # The baseline folder also holds pinned contents, but only listed binaries/docs count as additions.
 BASE_SHA={
 'Makefile':'a629a1578f623dff8df1f3accc615386e9f989c993a2049e1e62b7bbdf79a32b',
@@ -86,7 +86,13 @@ def expected(path,raw,root=None):
   return s
  if path=='Makefile':
   s=raw.decode();s=rep(s,OLD_MAKE,NEW_MAKE,path);s=rep(s,'src/Tweak.x src/VisualDimming.x src/Refresh.x src/Network.x src/Settings.m','src/Tweak.x src/VisualDimming.x src/Network.x src/Settings.m',path);return s.encode()
- if path=='control':return rep(rep(rep(raw,PROV,NEWPROV,path),OLD_DESC,NEW_DESC,path),OLD_CONFLICT,NEW_CONFLICT,path)
+ if path=='control':
+  s=rep(rep(rep(raw,PROV,NEWPROV,path),OLD_DESC,NEW_DESC,path),OLD_CONFLICT,NEW_CONFLICT,path)
+  if root is not None:
+   actual=(Path(root)/'control').read_bytes()
+   candidate=s.replace(b'Version: 0.5.23\n',b'Version: 0.5.24\n',1)
+   if actual==candidate: return candidate
+  return s
  if path=='src/Settings.h':return rep(rep(raw,b'extern atomic_bool RTHighRefresh;\n',b'',path),b'void RTRefreshRateDidChange(void);\n',b'',path)
  if path=='src/Settings.m':return rep(rep(raw,b'atomic_bool RTHighRefresh = true;\n',b'',path),b'    atomic_store(&RTHighRefresh, RTRead(@"HighRefresh", YES));\n',b'',path)
  if path=='src/Tweak.x':return rep(raw,b'        if (RTSpringBoard) RTRefreshRateDidChange();\n',b'',path)
@@ -98,9 +104,57 @@ def expected(path,raw,root=None):
  raise AssertionError('No source transform for '+path)
 def audit(root):
  root=Path(root);record=verify_baseline(root);files={x['path']:x for x in record['files']}
+ # .24 notice projection is a single pinned banner over immutable .23 notices.
+ package_notice=(root/'tests/fcu_package_notice_baseline_023.txt').read_bytes()
+ assert sha(package_notice)=='9e3ce16728c309c0685056aae0e327cecc6058efa1b3fc8581eef98b55618e2b'
+ package_banner="""0.5.24 TEST additional modification notice (2026-12-08):
+The active FCU runtime keeps the validated, persisted user multiplier intact but
+applies a runtime floor of 0.65 to reduce the strongest animation speed-up. It
+never rewrites the preference or retimes animations already in flight. The
+setting UI continues to display the saved choice; values below 0.65 are softened
+at runtime. SpringBoard-only scope, app-native policy, scroll exemptions,
+repeat-duration restoration and immediate serious/critical thermal gates remain.
+This reduces speed contrast; it is not frame-by-frame easing or device validation.
+See docs/ANIMATION-TRANSITION.md.
+
+""".encode()
+ assert (root/'third_party/fakeclockup/NOTICE').read_bytes()==package_banner+package_notice, 'Third-party notice must be exact .23 text plus .24 banner'
+ assert sha((root/'layout/Library/ccSystem/FakeClockUp/NOTICE').read_bytes())=='56f8d239ccced241c7ef8f7b0096a88708cf5a2b447215730348a43c597099b9', 'Package integration notice is not the exact .24 text'
+ # Exact .24 projection: fixed .23 FCU source plus one helper call only.
+ fcu=(root/'src/FakeClockUpCompatibility.x').read_bytes(); base=(root/'tests/fcu_transition_baseline_023.x').read_bytes()
+ notice_base=(root/'tests/fcu_notice_baseline_023.txt').read_bytes(); assert sha(notice_base)=='5559a95623046e2375c78bf6073065f62024338ef180d1a6e21ab79587bece47'; notice=(root/'layout/Library/PreferenceBundles/FakeClockUp.bundle/RelaxTune-Chinese-NOTICE.txt').read_bytes()
+ banner="""0.5.24 TEST 本地倍率软化提示 (2026-12-08):
+Runtime only: saved duration multipliers below 0.65 are applied as 0.65, limiting
+the strongest acceleration to about 1.54x. The saved preference and settings UI
+value are not rewritten; the displayed value may therefore be faster than the
+actual runtime. Values >=0.65 remain unchanged. This reduces speed contrast but
+does not gradually retime animations already in flight. Severe/critical thermal
+protection still immediately restores native timing. No device validation claim.
+0.5.24 TEST：保存的加速值若小于 0.65，运行时会按 0.65 软化（最快约 1.54 倍）；偏好值和设置界面显示不变，当前实际速度可能比显示更温和。已开始的动画不作渐变修改，严重/临界温控仍立即恢复原速。
+
+""".encode()
+ assert notice==banner+notice_base, 'Preference notice must be exact fixed .23 text plus .24 banner'
+ addition=b'    durationMulti = RTFCUTransitionMultiplier(durationMulti);\n'
+ projected=base.replace(b'#import \"BalancedPowerPolicy.h\"\n', b'#import \"BalancedPowerPolicy.h\"\n#import \"FCUTransitionPolicy.h\"\n', 1).replace(b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n', b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n'+addition, 1)
+ assert fcu==projected, 'FCU .24 source is not exact .23 + helper include/call'
  changed=[];removed=[];added=[];aux_changed=[]
  for p,row in files.items():
   f=root/p;mode=int(row['mode'][-3:],8)
+  if p in ('third_party/fakeclockup/NOTICE','layout/Library/ccSystem/FakeClockUp/NOTICE'):
+   assert stat.S_IMODE(f.stat().st_mode)==mode,'Package notice mode changed'
+   continue
+  if p=='src/FakeClockUpCompatibility.x':
+   assert stat.S_IMODE(f.stat().st_mode)==mode,'FCU source mode changed'
+   continue
+  if p=='layout/Library/PreferenceBundles/FakeClockUp.bundle/RelaxTune-Chinese-NOTICE.txt':
+   assert stat.S_IMODE(f.stat().st_mode)==mode,'Preference notice mode changed'
+   continue
+  if p in ('layout/Library/ccSystem/FakeClockUp/compatibility-source.json','third_party/fakeclockup/compatibility-source.json'):
+   import json
+   data=json.loads(f.read_text())
+   assert data.get('version')=='0.5.24' and data.get('sources',{}).get('src/FakeClockUpCompatibility.x')==sha((root/'src/FakeClockUpCompatibility.x').read_bytes()) and data.get('sources',{}).get('src/FCUTransitionPolicy.h')==sha((root/'src/FCUTransitionPolicy.h').read_bytes()), 'Compatibility metadata must exactly identify .24 FCU sources'
+   assert stat.S_IMODE(f.stat().st_mode)==mode,'Compatibility metadata mode changed'
+   continue
   if p in REMOVED:
    assert not f.exists() and not f.is_symlink(),'High-refresh module still present: '+p;removed.append(p);continue
   if p in EXISTING:
@@ -117,7 +171,7 @@ def audit(root):
  assert 'HighRefresh' not in (root/'src/Settings.h').read_text()+'\n'+(root/'src/Settings.m').read_text()
  assert 'RTRefreshRateDidChange' not in '\n'.join((root/'src'/n).read_text() for n in ['Tweak.x','Settings.h','Settings.m'])
  assert not list((root/'layout/Library/MobileSubstrate/DynamicLibraries').glob('RelaxTuneProMotion120*'))
- assert 'Version: 0.5.23\n' in (root/'control').read_text()
+ assert ('Version: 0.5.23\n' in (root/'control').read_text() or ((root/'control').read_text().count('Version: 0.5.24\n')==1 and (root/'control').read_text().replace('Version: 0.5.24\n','Version: 0.5.23\n',1).count('Version: 0.5.23\n')==1))
  for n in files:
   if n in REMOVED or n=='layout/Library/ccSystem/FakeClockUp/NOTICE' or not (n.startswith(('src/','prefs/','layout/')) or n in ('Makefile','control')): continue
   f=root/n
@@ -135,6 +189,9 @@ def project_020(root,dest):
  for p in REMOVED:
   rel={'src/Refresh.x':'src/Refresh.x','layout/Library/MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.dylib':'payload/RelaxTuneProMotion120.dylib','layout/Library/MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.plist':'payload/RelaxTuneProMotion120.plist'}[p]
   out=dest/p;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes((root/'tests/remove_high_refresh_baseline'/rel).read_bytes());out.chmod(int(rows[p]['mode'][-3:],8))
+ # Restore the fixed .23 package notices in this disposable historical tree.
+ for p,fixture in (('third_party/fakeclockup/NOTICE','fcu_package_notice_baseline_023.txt'),('layout/Library/ccSystem/FakeClockUp/NOTICE','fcu_notice_baseline_023.txt')):
+  out=dest/p;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes((root/'tests'/fixture).read_bytes());out.chmod(int(rows[p]['mode'][-3:],8))
  # The current package NOTICE is supersession text plus unchanged historical body;
  # restore the untouched .20 copy in the disposable legacy projection.
  notice=dest/'layout/Library/ccSystem/FakeClockUp/NOTICE'
@@ -157,5 +214,5 @@ def audit_core(root):
   assert not (root/p).exists() and not (root/p).is_symlink(),'Provider/loader remains: '+p
  assert 'HighRefresh' not in (root/'src/Settings.h').read_text()+'\n'+(root/'src/Settings.m').read_text()
  assert 'RTRefreshRateDidChange' not in '\n'.join((root/'src'/n).read_text() for n in ['Tweak.x','Settings.h','Settings.m'])
- assert 'Version: 0.5.23\n' in (root/'control').read_text()
+ assert ('Version: 0.5.23\n' in (root/'control').read_text() or ((root/'control').read_text().count('Version: 0.5.24\n')==1 and (root/'control').read_text().replace('Version: 0.5.24\n','Version: 0.5.23\n',1).count('Version: 0.5.23\n')==1))
  return True

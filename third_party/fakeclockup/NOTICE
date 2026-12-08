@@ -1,3 +1,13 @@
+0.5.24 TEST additional modification notice (2026-12-08):
+The active FCU runtime keeps the validated, persisted user multiplier intact but
+applies a runtime floor of 0.65 to reduce the strongest animation speed-up. It
+never rewrites the preference or retimes animations already in flight. The
+setting UI continues to display the saved choice; values below 0.65 are softened
+at runtime. SpringBoard-only scope, app-native policy, scroll exemptions,
+repeat-duration restoration and immediate serious/critical thermal gates remain.
+This reduces speed contrast; it is not frame-by-frame easing or device validation.
+See docs/ANIMATION-TRANSITION.md.
+
 0.5.17 TEST additional modification notice (2026-12-07):
 Manual normal/saving selector replaces the balanced switch, preserving its saved
 BalancedPower bool value (false normal, true saving; absent defaults normal).

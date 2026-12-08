@@ -75,7 +75,18 @@ def audited_original(root,path):
  root=Path(root);name=Path(path).name
  assert path=='src/'+name and name in PINS
  baseline=(root/'tests/runtime_trim_baseline'/name).read_bytes()
- assert (root/path).read_bytes()==transform(name,baseline),'Outside exact .20 runtime-trim transform: '+path
+ actual=(root/path).read_bytes()
+ # .24's one authorized, reversible runtime multiplier insertion is projected
+ # away before the frozen .20 audit. No fuzzy/semantic normalization.
+ if name=='FakeClockUpCompatibility.x':
+  addition=b'        durationMulti = RTFCUTransitionMultiplier(durationMulti);\n'
+  if actual.count(addition)==1: actual=actual.replace(addition,b'',1)
+ if name=='FakeClockUpCompatibility.x':
+  fixed=(root/'tests/fcu_transition_baseline_023.x').read_bytes()
+  projected=fixed.replace(b'#import \"BalancedPowerPolicy.h\"\n',b'#import \"BalancedPowerPolicy.h\"\n#import \"FCUTransitionPolicy.h\"\n',1).replace(b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n',b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n    durationMulti = RTFCUTransitionMultiplier(durationMulti);\n',1)
+  assert actual==projected,'Outside exact .20 runtime-trim transform: '+path
+  return fixed
+ assert actual==transform(name,baseline),'Outside exact .20 runtime-trim transform: '+path
  return baseline
 def audit(root):
  for name in PINS:audited_original(root,'src/'+name)
@@ -84,7 +95,7 @@ def controls(root):
  changes=[('FakeClockUpCompatibility.x',b'        if (!isSpringBoard) return;',b'        if (NO) return;'),('VisualDimming.x',b'!atomic_load(&RTReduceHomeScreenFade)) return;',b'false) return;'),('VisualDimming.x',b'atomic_compare_exchange_strong(&scaleInstalled, &expected, true)',b'true'),('Tweak.x',b'if (RTSpringBoard) RTInstallVisualDimmingHooks(YES);',b'(void)0;'),('Network.x',b'if (!RTShouldLoadAppHooks() ||',b'if (false ||'),('Settings.m',b'atomic_bool RTHighRefresh = true;',b'atomic_bool RTHighRefresh = false;'),('Refresh.x',b'RTLoadSettings();',b'(void)0;')]
  for name,old,new in changes:
   with tempfile.TemporaryDirectory(prefix='runtime-trim-gate-') as td:
-   t=Path(td);shutil.copytree(Path(root)/'tests/runtime_trim_baseline',t/'tests/runtime_trim_baseline');(t/'src').mkdir()
+   t=Path(td);shutil.copytree(Path(root)/'tests/runtime_trim_baseline',t/'tests/runtime_trim_baseline');(t/'tests').mkdir(exist_ok=True);shutil.copy2(Path(root)/'tests/fcu_transition_baseline_023.x',t/'tests/fcu_transition_baseline_023.x');(t/'src').mkdir()
    for n in PINS:shutil.copy2(Path(root)/'src'/n,t/'src'/n)
    f=t/'src'/name;b=f.read_bytes();assert b.count(old)==1;f.write_bytes(b.replace(old,new,1))
    try:audit(t)

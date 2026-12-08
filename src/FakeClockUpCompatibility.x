@@ -9,6 +9,7 @@
 #import "../third_party/fakeclockup/upstream/Common.h"
 #import "FakeClockUpScrollPolicy.h"
 #import "BalancedPowerPolicy.h"
+#import "FCUTransitionPolicy.h"
 #include <stdatomic.h>
 
 static BOOL isUIAppProcess(void) {
@@ -88,6 +89,7 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
     }
     float duration = (float)[dict[@"duration"] ?: @0.4 floatValue];
     durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;
+    durationMulti = RTFCUTransitionMultiplier(durationMulti);
 }
 
 @interface CAAnimation (FakeClockUp)

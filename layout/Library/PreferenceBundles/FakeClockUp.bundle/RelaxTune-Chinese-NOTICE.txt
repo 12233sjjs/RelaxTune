@@ -1,3 +1,12 @@
+0.5.24 TEST 本地倍率软化提示 (2026-12-08):
+Runtime only: saved duration multipliers below 0.65 are applied as 0.65, limiting
+the strongest acceleration to about 1.54x. The saved preference and settings UI
+value are not rewritten; the displayed value may therefore be faster than the
+actual runtime. Values >=0.65 remain unchanged. This reduces speed contrast but
+does not gradually retime animations already in flight. Severe/critical thermal
+protection still immediately restores native timing. No device validation claim.
+0.5.24 TEST：保存的加速值若小于 0.65，运行时会按 0.65 软化（最快约 1.54 倍）；偏好值和设置界面显示不变，当前实际速度可能比显示更温和。已开始的动画不作渐变修改，严重/临界温控仍立即恢复原速。
+
 0.5.14 TEST correction / 衍生引擎修改声明 (2026-12-05):
 The active FakeClockUp.dylib is rebuilt from pinned ichitaso source
 753f09310664a55b018b44459f3ee56beacacd81 with bounds/origin timing exemptions

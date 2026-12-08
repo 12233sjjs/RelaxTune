@@ -1,5 +1,15 @@
-0.5.23 TEST current integration notice (2026-12-08):
-The current RelaxTune package removes the embedded ProMotion120 provider,
+0.5.24 TEST current integration notice (2026-12-08):
+The active SpringBoard FakeClockUp path validates and preserves the stored user
+multiplier, then softens values below 0.65 at runtime (maximum about 1.54x).
+It never rewrites the saved preference or retimes an animation already in flight;
+the settings UI continues to show the saved value. Ordinary apps remain native,
+and scroll/repeat/thermal policies remain unchanged. Severe/critical thermal
+states still immediately use native timing. This reduces speed contrast; it is
+not per-frame easing or a measured device performance claim. No 120Hz provider
+is included; this .23 removal remains in effect.
+
+0.5.23 TEST historical integration notice (2026-12-08):
+The package removes the embedded ProMotion120 provider,
 its dedicated filter and automatic loader. The HighRefresh UI/runtime option is
 no longer active; an existing saved preference value is deliberately not read,
 removed, migrated or rewritten. Display refresh is left to iOS, hardware and any

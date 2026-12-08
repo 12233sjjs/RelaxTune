@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207, codex/relaxtune-120hz-animation-20261207, codex/relaxtune-lazy-network-hooks-20261207, codex/relaxtune-runtime-trim-20261208, codex/relaxtune-remove-promotion120-20261208]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207, codex/relaxtune-120hz-animation-20261207, codex/relaxtune-lazy-network-hooks-20261207, codex/relaxtune-runtime-trim-20261208, codex/relaxtune-remove-promotion120-20261208, codex/relaxtune-animation-transition-20261208]
   workflow_dispatch:
 
 permissions:
@@ -33,6 +33,7 @@ jobs:
           python3 tests/test_promotion_adapter.py
           python3 -m pip install --disable-pip-version-check capstone==5.0.3
           python3 tests/test_fakeclockup_integration.py
+          python3 tests/test_fcu_transition_policy.py
           python3 tests/test_fakeclockup_guards.py
           python3 tests/test_scroll_package.py
           python3 tests/test_scroll_compatibility.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
@@ -115,6 +116,7 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check capstone==5.0.3
           python3 tests/test_fakeclockup_integration.py
+          python3 tests/test_fcu_transition_policy.py
           python3 tests/test_fakeclockup_guards.py
           python3 tests/test_scroll_package.py
           python3 tests/test_scroll_compatibility.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"

@@ -90,6 +90,8 @@ def controls(source, header):
         "disableSB = NO;", "matrix", "basic-duration-native")
     add("overwrite-original-duration", "durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;",
         "durationMulti = 0.4;", "preferences", "saved-duration-preserved")
+    add("skip-transition-floor", "durationMulti = RTFCUTransitionMultiplier(durationMulti);",
+        "durationMulti = durationMulti;", "preferences", "effective-duration-lower-bound")
     return out
 
 def run_c(review, commands, report):

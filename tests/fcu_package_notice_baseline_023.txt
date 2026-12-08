@@ -1,0 +1,59 @@
+0.5.17 TEST additional modification notice (2026-12-07):
+Manual normal/saving selector replaces the balanced switch, preserving its saved
+BalancedPower bool value (false normal, true saving; absent defaults normal).
+Both modes keep native app timing; normal desktop acceleration respects original
+FCU controls and serious/critical thermal state; saving desktop timing is native.
+Remove the system-LPM getter/observer from this derivative, not the OS setting.
+Retain .16 association access reductions, scroll timing, repeat/TLS safeguards,
+Chinese panel and unchanged ProMotion120 provider/keepalive. No energy measured.
+See docs/POWER-MODES.md. The versioned notices below are historical.
+
+0.5.16 TEST additional modification notice (2026-12-07):
+The FCU derivative avoids nil-to-nil associated-duration writes and unused
+nonrepeating-animation record lookups. Actual stale records, repeat restoration,
+scaling formulas, preferences, power/thermal gates and donor keepalive are retained.
+Operation counts are not device battery or CPU measurements. See docs/FCU-LOW-OVERHEAD.md.
+
+0.5.15 TEST additional modification notice (2026-12-06):
+The FCU derivative additionally reads BalancedPower without writing preferences.
+It uses cached official power/thermal notifications to limit desktop acceleration;
+ordinary app acceleration is bypassed while balanced mode is on. Original FCU
+settings resume when it is off. ProMotion120 and its keepalive remain unchanged.
+No measured battery/refresh-rate or device runtime claim. See docs/BALANCED-POWER.md.
+
+0.5.14 TEST correction / 衍生引擎修改声明 (2026-12-05):
+The active FakeClockUp.dylib is rebuilt from pinned ichitaso source
+753f09310664a55b018b44459f3ee56beacacd81 with bounds/origin timing exemptions
+and finally-safe repeating-animation restoration. It is NOT the unmodified donor.
+The Chinese preferences and original authors/Apache-2.0 license are retained.
+The statements below describe the archived 0.5.12 baseline inputs ONLY, not the
+active 0.5.14 engine. See compatibility-source.json in ccSystem/FakeClockUp.
+本版只对已知 bounds/滚动偏移动画保留原生参数；不是全局关闭惯性/弹簧，待真机验收。
+
+--- Historical 0.5.12 baseline notice follows ---
+FakeClockUp 1.0.0 — RelaxTune 0.5.12 简体中文设置界面
+
+原作者：Yusuke Ito（novi）
+应用设置：moyashi（hitoriblog）
+特别感谢：r_plus
+维护者：ichitaso
+上游：https://github.com/ichitaso/FakeClockUp
+主页：https://ichitaso.com
+许可：Apache License, Version 2.0；原许可证完整保留于 FakeClockUp.bundle/LICENSE。
+
+修改声明 / Prominent modification notice (2026-12-05):
+The preference executable FakeClockUp.bundle/FakeClockUp has been modified only
+to display Simplified Chinese UI text and speed labels (47 string constants in
+each architecture). The animation engine FakeClockUp.dylib is UNMODIFIED.
+No instruction bytes, preference keys, numeric values, callbacks, methods,
+application lists, notification names, bundle identifiers or dependencies change.
+Existing embedded CodeDirectory page digests (no CMS signature) were updated
+for the changed string data; this does not prove iOS AMFI/PAC or device runtime trust.
+
+只有设置界面的字符串常量被汉化；动画引擎与其原始文件保持不变。
+品牌名、作者署名、版权信息、全部设置键及实际参数保持不变。
+这不是原作者发布的中文版本；RelaxTune 不主张 FakeClockUp 原作的著作权。
+原始文件与本次派生设置文件的 SHA256 记录于同目录来源清单。
+
+0.5.12 integration: only the standalone PreferenceLoader entry is removed.
+Open this retained Chinese panel from cc优化系统 → FakeClockUp 动画设置.

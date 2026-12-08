@@ -87,7 +87,8 @@ static void preferenceToggle(void) {
         check(atomic_load(&RTFCUBalancedPower) == saving, "saved-bool-or-segment-number-keeps-meaning");
         probe(!saving);
         check([preferences isEqualToDictionary:expected], "toggle-does-not-rewrite-fcu-preferences");
-        closeTo(durationMulti, 0.25, "saved-duration-preserved");
+        closeTo(durationMulti, 0.65, "effective-duration-lower-bound");
+        closeTo([preferences[@"duration"] doubleValue], 0.25, "saved-duration-preserved");
     }
     // The original independent FCU notification still hot-loads its preferences.
     NSMutableDictionary *dict = [saved mutableCopy]; dict[@"isEnabled"] = @NO;

@@ -181,11 +181,17 @@ def main():
         baseline_classifier = re.search(classifiers, BASELINE.read_text(), re.S)
         require(current_classifier and baseline_classifier and current_classifier[0] == baseline_classifier[0],
                 "isUIAppProcess/hostBundleID semantics changed")
-        added = ("        // Ordinary apps/extensions are native in both modes: do not install\n"
-                 "        // hooks or subscribe/read settings for a process that cannot use FCU.\n"
-                 "        if (!isSpringBoard) return;\n")
-        require(replace_once(source, added, "") == BASELINE.read_text(),
-                "production delta must be exactly startup admission, never hot hooks/teardown")
+        fixed_023 = BASELINE.parent / "fcu_transition_baseline_023.x"
+        require(digest(fixed_023) == "68b2c40424725f10c7a5d8e74ab306bb51986732b19d32750c4aa3ff0cab02d6",
+                "fixed .23 FCU source projection changed")
+        projected = fixed_023.read_bytes().replace(
+            b'#import "BalancedPowerPolicy.h"\n',
+            b'#import "BalancedPowerPolicy.h"\n#import "FCUTransitionPolicy.h"\n', 1).replace(
+            b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n',
+            b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n'
+            b'    durationMulti = RTFCUTransitionMultiplier(durationMulti);\n', 1)
+        require(source.encode() == projected,
+                "production source must be exact fixed .23 plus the two .24 multiplier edits")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):
             require(forbidden not in fixture, "handwritten hook logic forbidden: " + forbidden)

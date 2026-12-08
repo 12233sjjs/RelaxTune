@@ -22,7 +22,7 @@ def source():
  assert sha(R/SOURCES[-1])==UPSTREAM_SOURCE, 'Unpinned upstream reference source'
  record=json.loads((R/'third_party/fakeclockup/compatibility-source.json').read_text())
  assert record['upstream_revision']==UPSTREAM and record['device_tested'] is False
- assert record['sources']=={s:sha(R/s) for s in SOURCES}, 'Source manifest not exact'
+ assert record['sources']=={**{s:sha(R/s) for s in SOURCES},'src/FCUTransitionPolicy.h':sha(R/'src/FCUTransitionPolicy.h')}, 'Source manifest not exact'
  assert (R/'layout/Library/ccSystem/FakeClockUp/compatibility-source.json').read_bytes()==(R/'third_party/fakeclockup/compatibility-source.json').read_bytes()
  text=(R/'src/FakeClockUpCompatibility.x').read_text(); policy=(R/SOURCES[1]).read_text()
  for forbidden in ('%hook UIScrollView','setBounces:','setDecelerationRate:','setDelegate:','setContentOffset:','setSpeed:'):
