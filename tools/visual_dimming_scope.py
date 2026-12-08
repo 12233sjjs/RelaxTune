@@ -2,6 +2,7 @@
 """Exact, pinned .17 -> .18 VisualDimming transform; no learned production hash."""
 from pathlib import Path
 import hashlib
+from runtime_trim_scope import audited_original as runtime_trim_original
 
 BASE_SHA256 = '74e9273085c2f6a7d3ba4ab5f28321c8641ff80b843bd86d17c4277eb663ff4d'
 OLD_LOOP = '''    for (NSString *name in @[@"isUILocked", @"isLockScreenVisible", @"isUIUnlocking"]) {
@@ -32,7 +33,7 @@ def transform(data):
 def audited_original(root):
     root = Path(root)
     baseline = (root / 'tests/visual_dimming_baseline.x').read_bytes()
-    actual = (root / 'src/VisualDimming.x').read_bytes()
+    actual = runtime_trim_original(root, 'src/VisualDimming.x')
     assert actual == transform(baseline), 'Only the exact selector/stack-array transform is authorized'
     return baseline
 
@@ -42,7 +43,7 @@ if __name__ == '__main__':
     root = Path(__file__).resolve().parents[1]
     audited_original(root)
     # Semantic near-misses must not acquire authorization via a new hash.
-    actual = (root / 'src/VisualDimming.x').read_bytes()
+    actual = runtime_trim_original(root, 'src/VisualDimming.x')
     for old, new in [(b'if (!RTVisualBoolSignature(signature)) return NO;', b'if (NO) return NO;'),
                      (b'if (!atomic_load(&RTEnabled)', b'if (false'),
                      (b'@selector(isUIUnlocking)', b'@selector(isUILocked)'),

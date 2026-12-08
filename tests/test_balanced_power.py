@@ -45,7 +45,7 @@ def controls(source, header):
     add("ignore-thermal", "atomic_load(&RTFCUPowerConstrained)", "false", "startup-serious", "basic-duration-native")
     predicate = "return !balancedPower && desktopProcess && !constrained;"
     add("restore-16-policy", predicate, "return !balancedPower || (desktopProcess && !constrained);",
-        "startup-app", "basic-duration-native", True)
+        "matrix", "basic-duration-native", True)
     add("accelerate-apps", predicate, "return !balancedPower && !constrained;",
         "matrix", "basic-duration-native", True)
     add("suppress-all-desktop", predicate, "return false;", "startup-desktop", "basic-duration-scaled", True)

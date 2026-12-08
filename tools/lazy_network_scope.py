@@ -2,6 +2,7 @@
 """Exact .18 -> .19 lazy-network transforms, never learn expected source hashes."""
 from pathlib import Path
 import hashlib
+from runtime_trim_scope import audited_original as runtime_trim_original
 
 BASELINE_COMMIT = '15d7d06b7dd8d81da7a9b57d738def72c7d60c5d'
 PINS = {
@@ -68,7 +69,7 @@ def audited_original(root, path):
     name = Path(path).name
     assert path == 'src/' + name and name in PINS
     baseline = original_baseline(root, name)
-    actual = (root / path).read_bytes()
+    actual = runtime_trim_original(root, path)
     assert actual == transform(name, baseline), 'Outside exact .19 lazy-install transform: ' + path
     return baseline
 
@@ -93,7 +94,7 @@ if __name__ == '__main__':
                 ('Network.x', b'&RTOriginalSocket', b'NULL'),
                 ('Settings.h', b'void RTInstallSocketHookIfNeeded(void);', b'void RTInstallSocketHookIfNeeded(int);')]
     for name, old, new in controls:
-        actual = (root / 'src' / name).read_bytes()
+        actual = runtime_trim_original(root, 'src/' + name)
         assert actual.count(old) == 1
         assert actual.replace(old, new, 1) != transform(name, (root / 'tests/lazy_network_baseline' / name).read_bytes())
     print('PASS: pinned .18 input, exact .19 three-file transform; 6 semantic near-miss controls rejected')

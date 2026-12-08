@@ -61,7 +61,11 @@ def mutations(source):
         "hot-unlocked", "short-circuit-order")
     add("double-original", "BOOL original = %orig;", "BOOL original = %orig; (void)%orig;",
         "hot-unlocked", "original-exact-once", 2)
-    add("ignore-enabled", "!atomic_load(&RTEnabled) ||", "NO ||", "disabled", "disabled-native")
+    # Scope this control to the existing per-query guard, not the new installer
+    # admission gate. The fixture explicitly enables both flags before install.
+    add("ignore-enabled", "if (!atomic_load(&RTEnabled) || !atomic_load(&RTReduceHomeScreenFade) ||\n        atomic_load(&RTAnimationExcluded)",
+        "if (NO || !atomic_load(&RTReduceHomeScreenFade) ||\n        atomic_load(&RTAnimationExcluded)",
+        "disabled", "disabled-native")
     add("hook-app-process", "if (!springboard) return;", "(void)springboard;",
         "--app-process", "app-process-scale-unhooked")
     add("exception-allows-reduction", "@catch (__unused NSException *exception) {\n        return NO;",

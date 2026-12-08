@@ -1,6 +1,18 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.19 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；以 0.5.18 为基线，按需安装可选网络 hook，保留手动双模式、FCU 滚动保护、中文面板及原 ProMotion120 供体，不含 MemTrim，不适用于标准 rootless。
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.20 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；以 0.5.19 为基线，减少普通 App 的无效 FCU 初始化、桌面淡化的未启用 hook 和重复启动设置读取，不含 MemTrim，不适用于标准 rootless。
+
+## 0.5.20 TEST：三项有界运行时减负
+
+- 普通 App / 普通扩展从启动起不再安装 FCU 动画 hook，也不订阅 FCU 的两条设置通知；原 SpringBoard 与 `com.apple.chrono.WidgetRenderer` 前缀/扩展宿主分类保留，其温控、手动模式及滚动保护不变。不是缩小注入过滤器，不保证 dylib 不映射。
+- 桌面淡化仅在总开关和“减少桌面淡化”开启时安装，每类分别一次；缺类/签名不符可在后续安装请求重试。关闭后不卸 hook，全部实时 ABI/目标/锁状态/Reduce Motion 检查保留。实验默认仍关闭。
+- 删除 Network 的重复 ctor，沿用 Tweak 的现有加载设置→注册观察者→网络安装路径。Tweak 与 Refresh 保留实时读取；普通 App 启动主库设置读取从3次减至2次，不新增缓存、通知合并或观察者，不改变高刷供体启动与保活。
+- 保存偏好、设置默认、中文面板、高刷供体和过滤器原样；只有4份生产源码变化，包内 FCU 来源声明同步新源码哈希。无清后台、温控绕过、设备安装或系统省电修改。
+- 原生测试使用实际 Logos / Settings 源码及受控平台边界；分别验证 FCU 进程准入、淡化按需安装、两/三构造器顺序和读设置计数。操作计数不是内存 MB、CPU、120Hz、FPS 或续航收益。
+- 详见 [三项减负范围、验证与回退](docs/RUNTIME-TRIM.md)。仅新测试分支/Actions，不改 main、不发 Release；升级后重载 SpringBoard 并完全退出、重开设置和 App。
+
+以下各版本均为历史说明；以本节明确变化为准。
+
 
 ## 0.5.19 TEST：未开启的网络功能不提前安装 hook
 

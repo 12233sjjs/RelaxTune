@@ -61,7 +61,10 @@ static NSString *RTOverheadClassName(Class cls) {
 }
 static const NSUInteger RTOverheadFresh = 32, RTOverheadWrites = 4;
 static void RTOverheadHot(BOOL spring, BOOL scroll, BOOL eligible) {
-    RTOverheadMode(!scroll && !eligible, scroll || eligible, NO);
+    BOOL hooklessApp = !RT_OVERHEAD_BASELINE && !scroll && !eligible;
+    // Ordinary current Apps enter the actual ctor and must never acquire hooks.
+    // Desktop cases still exercise the original installed-hook state machine.
+    if (!hooklessApp) RTOverheadMode(!scroll && !eligible, scroll || eligible, NO);
     Class cls = spring ? [CASpringAnimation class] : [CABasicAnimation class];
     CALayer *layer = [CALayer new];
     NSMutableArray *animations = [NSMutableArray new];
@@ -73,13 +76,15 @@ static void RTOverheadHot(BOOL spring, BOOL scroll, BOOL eligible) {
         for (NSUInteger j = 0; j < RTOverheadWrites; j++) {
             animation.duration = 3.25; [layer addAnimation:animation forKey:@"hot"];
         }
-    NSUInteger gets = RT_OVERHEAD_BASELINE ? iterations : (eligible ? 0 : iterations * (spring ? 2 : 1));
+    NSUInteger gets = RT_OVERHEAD_BASELINE ? iterations : (eligible || hooklessApp ? 0 : iterations * (spring ? 2 : 1));
     NSUInteger nilSets = RT_OVERHEAD_BASELINE && !eligible ? iterations * (spring ? 2 : 1) : 0;
     RTOverheadEnd(RTOverheadClassName(cls), iterations, gets, eligible ? iterations : 0, nilSets);
     for (CAPropertyAnimation *animation in animations) {
         closeTo(animation.duration, eligible ? 3.25 * durationMulti : 3.25, "hot-duration-preserved");
         check(animation.durationWrites == RTOverheadWrites, "hot-original-setter-count");
-        check(eligible ? animation.fcuOriginalDuration.doubleValue == 3.25 : animation.fcuOriginalDuration == nil,
+        BOOL hasRecord = [animation respondsToSelector:@selector(fcuOriginalDuration)];
+        check(hooklessApp ? !hasRecord : (hasRecord && (eligible ?
+              animation.fcuOriginalDuration.doubleValue == 3.25 : animation.fcuOriginalDuration == nil)),
               "hot-record-semantics");
         check(!spring || ((CASpringAnimation *)animation).springDurationWrites == RTOverheadWrites,
               "hot-superclass-forward-count");
@@ -249,10 +254,15 @@ int main(int argc, const char **argv) {
             Method reader = class_getClassMethod([NSDictionary class], @selector(dictionaryWithContentsOfFile:));
             if (!reader) [NSException raise:@"RTOverheadMissingReader" format:@"Foundation reader missing"];
             method_setImplementation(reader, (IMP)readPreferences);
-            preferences = @{@"BalancedPower": @NO}; RTScrollFixtureEnterApp = YES;
+            NSString *selected = [NSString stringWithUTF8String:argv[2]];
+            BOOL appCase = [selected hasPrefix:@"app-"];
+            RTScrollFixtureBundleID = appCase ? @"org.fixture" : @"com.apple.springboard";
+            preferences = @{@"BalancedPower": @(appCase)}; RTScrollFixtureEnterApp = YES;
             RT_SCROLL_INSTALL();
-            RTOverheadInstallCounters();
-            RTOverheadRun([NSString stringWithUTF8String:argv[2]]);
+            if (!appCase || RT_OVERHEAD_BASELINE ||
+                class_getInstanceMethod([CAAnimation class], @selector(fcuOriginalDuration)))
+                RTOverheadInstallCounters();
+            RTOverheadRun(selected);
             printf("RT_FCU_OVERHEAD_RESULT variant=%s cases=%lu checks=%lu failures=%lu\n",
                    RT_OVERHEAD_BASELINE ? "baseline" : "current", (unsigned long)cases,
                    (unsigned long)checks, (unsigned long)failures);

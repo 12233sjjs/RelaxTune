@@ -28,12 +28,6 @@ void RTInstallSocketHookIfNeeded(void) {
     MSHookFunction(symbol, (void *)&RTSocket, (void **)&RTOriginalSocket);
 }
 
-%ctor {
-    @autoreleasepool {
-        NSBundle *bundle = NSBundle.mainBundle;
-        if (!RTShouldLoadAppHooks() ||
-            [bundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
-        RTLoadSettings();
-        RTInstallSocketHookIfNeeded();
-    }
-}
+// Tweak.x loads current settings and then calls this installer at startup.
+// Keep one owner for startup and settings notifications: no redundant network
+// constructor/preference read, no cached settings and no additional observer.

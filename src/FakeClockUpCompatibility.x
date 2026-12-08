@@ -165,6 +165,9 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
         bundleID = hostBundleID();
         isSpringBoard = [bundleID isEqualToString:@"com.apple.springboard"] ||
                        [bundleID hasPrefix:@"com.apple.chrono.WidgetRenderer"];
+        // Ordinary apps/extensions are native in both modes: do not install
+        // hooks or subscribe/read settings for a process that cannot use FCU.
+        if (!isSpringBoard) return;
         // App timing is native in both manual modes. Only desktop/WidgetRenderer
         // needs thermal observation; system Low Power Mode is never queried here.
         if (isSpringBoard) RTFCUStartPowerObservation();

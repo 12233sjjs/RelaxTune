@@ -86,12 +86,25 @@ static BOOL RTVisualCanHook(Class cls) {
 
 void RTInstallVisualDimmingHooks(BOOL springboard) {
     if (!springboard) return;
-    Class scale = NSClassFromString(@"SBScaleIconZoomAnimator");
-    Class crossfade = NSClassFromString(@"SBCrossfadeIconZoomAnimator");
-    if (RTVisualCanHook(scale)) {
-        %init(RTScaleHomeScreenFadeHooks);
+    if (!atomic_load(&RTEnabled) || !atomic_load(&RTReduceHomeScreenFade)) return;
+    // Process-lifetime hooks; live guards below the replacements handle disable.
+    // A missing class/signature must not consume that class's installation chance.
+    static atomic_bool scaleInstalled = false;
+    static atomic_bool crossfadeInstalled = false;
+    if (!atomic_load(&scaleInstalled)) {
+        Class scale = NSClassFromString(@"SBScaleIconZoomAnimator");
+        bool expected = false;
+        if (RTVisualCanHook(scale) &&
+            atomic_compare_exchange_strong(&scaleInstalled, &expected, true)) {
+            %init(RTScaleHomeScreenFadeHooks);
+        }
     }
-    if (RTVisualCanHook(crossfade)) {
-        %init(RTCrossfadeHomeScreenFadeHooks);
+    if (!atomic_load(&crossfadeInstalled)) {
+        Class crossfade = NSClassFromString(@"SBCrossfadeIconZoomAnimator");
+        bool expected = false;
+        if (RTVisualCanHook(crossfade) &&
+            atomic_compare_exchange_strong(&crossfadeInstalled, &expected, true)) {
+            %init(RTCrossfadeHomeScreenFadeHooks);
+        }
     }
 }

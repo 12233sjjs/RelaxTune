@@ -25,7 +25,10 @@ static inline void RTScrollPostDarwin(NSString *name) {
 }
 #define CFNotificationCenterAddObserver RTScrollAddObserver
 static CFPropertyListRef RTScrollCopyAppValue(CFStringRef key, CFStringRef domain) CF_RETURNS_RETAINED;
-static inline Boolean RTScrollSynchronize(CFStringRef domain) { (void)domain; return true; }
+static NSUInteger RTScrollPreferenceSyncs, RTScrollPreferenceReads, RTScrollFileReads;
+static inline Boolean RTScrollSynchronize(CFStringRef domain) {
+    (void)domain; RTScrollPreferenceSyncs++; return true;
+}
 #define CFPreferencesCopyAppValue RTScrollCopyAppValue
 #define CFPreferencesAppSynchronize RTScrollSynchronize
 
@@ -46,6 +49,19 @@ static inline Class RTScrollFixtureGetClass(const char *name) {
 #define CABasicAnimation RTScrollFixture_CABasicAnimation
 #define CASpringAnimation RTScrollFixture_CASpringAnimation
 #define CALayer RTScrollFixture_CALayer
+
+// A desktop identity admits the existing hook-logic suites. Lifecycle cases
+// override these inputs; production isUIAppProcess/hostBundleID remain intact.
+extern NSString *RTScrollFixtureBundleID, *RTScrollFixtureBundlePath;
+extern NSString *RTScrollFixtureHostID, *RTScrollFixtureExecutable;
+extern NSString *RTScrollFixtureResolvedHostPath;
+@interface RTScrollFixture_Bundle : NSObject
++ (instancetype)mainBundle;
++ (instancetype)bundleWithPath:(NSString *)path;
+@property(nonatomic, readonly) NSString *bundleIdentifier;
+@property(nonatomic, readonly) NSString *bundlePath;
+@end
+#define NSBundle RTScrollFixture_Bundle
 
 // Let the unmodified production constructor skip automatic process startup,
 // then enter its real %init once, explicitly, from main. No device preferences.

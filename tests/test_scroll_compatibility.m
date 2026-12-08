@@ -8,23 +8,42 @@
 #include <string.h>
 
 BOOL RTScrollFixtureEnterApp = NO;
+NSString *RTScrollFixtureBundleID = @"com.apple.springboard";
+NSString *RTScrollFixtureBundlePath = @"/Fixture.app";
+NSString *RTScrollFixtureHostID, *RTScrollFixtureExecutable, *RTScrollFixtureResolvedHostPath;
+static BOOL RTScrollExpectHooks = YES;
+@implementation RTScrollFixture_Bundle
++ (instancetype)mainBundle { static id bundle; if (!bundle) bundle = [self new]; return bundle; }
++ (instancetype)bundleWithPath:(NSString *)path {
+    RTScrollFixtureResolvedHostPath = path;
+    return [self new];
+}
+- (NSString *)bundleIdentifier {
+    return self == [RTScrollFixture_Bundle mainBundle] ? RTScrollFixtureBundleID : RTScrollFixtureHostID;
+}
+- (NSString *)bundlePath { return RTScrollFixtureBundlePath; }
+@end
 BOOL RTScrollFixtureLowPower = NO;
 NSProcessInfoThermalState RTScrollFixtureThermal = NSProcessInfoThermalStateNominal;
 NSUInteger RTScrollFixturePowerReads, RTScrollFixtureThermalReads;
 static NSUInteger RTScrollThermalReadsAtRegistration;
+static NSUInteger RTScrollThermalSubscriptions, RTScrollPowerSubscriptions;
 @implementation RTScrollFixture_NotificationCenter
 + (instancetype)defaultCenter { static id value; if (!value) value = [self new]; return value; }
 - (id<NSObject>)addObserverForName:(NSNotificationName)name object:(id)object
     queue:(NSOperationQueue *)queue usingBlock:(void (^)(NSNotification *))block {
-    if ([name isEqualToString:NSProcessInfoThermalStateDidChangeNotification])
+    if ([name isEqualToString:NSProcessInfoPowerStateDidChangeNotification]) RTScrollPowerSubscriptions++;
+    if ([name isEqualToString:NSProcessInfoThermalStateDidChangeNotification]) {
+        RTScrollThermalSubscriptions++;
         RTScrollThermalReadsAtRegistration = RTScrollFixtureThermalReads;
+    }
     return [super addObserverForName:name object:object queue:queue usingBlock:block];
 }
 @end
 @implementation RTScrollFixture_ProcessInfo
 + (instancetype)processInfo { static id value; if (!value) value = [self new]; return value; }
 - (NSArray<NSString *> *)arguments {
-    return RTScrollFixtureEnterApp ? @[@"/Fixture.app/fixture"] : @[@"/fixture"];
+    return RTScrollFixtureEnterApp ? @[(RTScrollFixtureExecutable ?: @"/Fixture.app/fixture")] : @[@"/fixture"];
 }
 - (BOOL)isLowPowerModeEnabled { RTScrollFixturePowerReads++; return RTScrollFixtureLowPower; }
 - (NSProcessInfoThermalState)thermalState { RTScrollFixtureThermalReads++; return RTScrollFixtureThermal; }
@@ -69,6 +88,7 @@ static NSUInteger RTScrollThermalReadsAtRegistration;
 
 static NSDictionary *preferences;
 static CFPropertyListRef RTScrollCopyAppValue(CFStringRef key, CFStringRef domain) {
+    RTScrollPreferenceReads++;
     if (!CFEqual(key, CFSTR("BalancedPower")) || !CFEqual(domain, CFSTR("com.12233sjjs.relaxtune")))
         [NSException raise:@"RTScrollUnexpectedCFRead" format:@"unexpected preference key/domain"];
     return CFBridgingRetain(preferences[@"BalancedPower"]);
@@ -76,6 +96,7 @@ static CFPropertyListRef RTScrollCopyAppValue(CFStringRef key, CFStringRef domai
 static NSString *caseName;
 static NSUInteger checks, failures, cases;
 static id readPreferences(id cls, SEL selector, NSString *path) {
+    RTScrollFileReads++;
     (void)cls; (void)selector;
     if (![path isEqualToString:@"/RTScrollFixture/no-filesystem-preferences.plist"])
         [NSException raise:@"RTScrollUnexpectedRead" format:@"unexpected preferences path"];
@@ -132,10 +153,12 @@ static void exercise(NSString *path, BOOL preserve, Class basicClass, Class spri
     check(spring.durationWrites == 1 && spring.springDurationWrites == 1, "spring-original-chain-once");
     check(spring.dampingWrites == 1 && spring.stiffnessWrites == 1 && spring.velocityWrites == 1,
           "spring-raw-setters-once");
-    check(preserve ? basic.fcuOriginalDuration == nil : basic.fcuOriginalDuration.doubleValue == 3.25,
-          "basic-duration-record");
-    check(preserve ? spring.fcuOriginalDuration == nil : spring.fcuOriginalDuration.doubleValue == 3.25,
-          "spring-duration-record");
+    BOOL basicHasRecord = [basic respondsToSelector:@selector(fcuOriginalDuration)];
+    BOOL springHasRecord = [spring respondsToSelector:@selector(fcuOriginalDuration)];
+    check(RTScrollExpectHooks ? (basicHasRecord && (preserve ? basic.fcuOriginalDuration == nil :
+          basic.fcuOriginalDuration.doubleValue == 3.25)) : !basicHasRecord, "basic-duration-record");
+    check(RTScrollExpectHooks ? (springHasRecord && (preserve ? spring.fcuOriginalDuration == nil :
+          spring.fcuOriginalDuration.doubleValue == 3.25)) : !springHasRecord, "spring-duration-record");
 }
 static void protectedPath(NSString *path) {
     const float factors[] = {0.1f, 0.4f, 1.0f, 2.0f};

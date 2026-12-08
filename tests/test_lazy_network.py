@@ -5,7 +5,8 @@ Native (macOS): python3 tests/test_lazy_network.py --logos /path/to/logos/bin/lo
 Portable: same command with --validate-only (generation ONLY, never native).
 RT_LAZY_NETWORK_REVIEW_DIR selects generated sources, command logs and REPORT.json.
 The only generated-code edit removes constructor ATTRIBUTES, not constructor
-bodies: the fixture calls the actual generated functions in both orders.
+bodies: the fixture calls the actual sole main constructor. The separate
+startup-read comparison checks all original/current constructor permutations.
 """
 from __future__ import annotations
 import argparse
@@ -23,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
 STUBS = TESTS / "lazy_network_stubs"
 PIN = "365a4e7028234e90bc2cbc724e5c87607130d3b3"
-ORDERS = ("tweak-first", "socket-first")
+ORDERS = ("single-main-startup",)
 CASES = ("cold-default", "notify-network", "notify-tcp", "master-disabled", "springboard", "nonapp", "symbol-retry")
 LIMITS = [
     "Native means Apple macOS Foundation + real internal-Logos hooks on namespaced fixtures, NOT iOS/dyld/PAC/Substrate/device proof.",
@@ -78,7 +79,7 @@ def controls(tweak, network):
         network, "cold-default", "repeated-notifications-no-install")
     add("socket-no-once", tweak, replace(network, tcp, replace(tcp,
         "if (!atomic_compare_exchange_strong(&RTSocketHookInstalled, &expected, true)) return;", "(void)expected;")),
-        "matrix", "cold-admission-matrix", (1, 0, 1))
+        "matrix", "repeated-notifications-no-install", (1, 0, 1))
     add("missing-url-notification-install", replace(tweak, callback,
         replace(callback, "RTInstallAppNetworkHooksIfNeeded();", "(void)0;")), network,
         "notify-network", "first-notification-installs-only-own-feature")
@@ -107,6 +108,19 @@ def controls(tweak, network):
     add("socket-runtime-ignore-master", tweak, replace(network,
         "atomic_load(&RTEnabled) && atomic_load(&RTTCPNoDelay)", "atomic_load(&RTTCPNoDelay)"),
         "notify-tcp", "socket-policy-write-count")
+    ctor = tweak[tweak.index("%ctor {"):]
+    add("missing-socket-startup-install", replace(tweak, ctor,
+        replace(ctor, "RTInstallSocketHookIfNeeded();", "(void)0;")), network,
+        "matrix", "cold-admission-matrix", (1, 0, 1))
+    add("missing-startup-settings-load", replace(tweak, ctor,
+        replace(ctor, "RTLoadSettings();", "(void)0;")), network,
+        "master-disabled", "master-disabled-startup-no-installs")
+    add("notification-missing-reload", replace(tweak, callback,
+        replace(callback, "RTLoadSettings();", "(void)0;")), network,
+        "notify-tcp", "notification-reloads-real-settings")
+    add("notification-missing-visual-request", replace(tweak, callback,
+        replace(callback, "if (RTSpringBoard) RTInstallVisualDimmingHooks(YES);", "(void)0;")), network,
+        "springboard", "springboard-notification-requests-visual-install")
     return out
 
 
@@ -169,9 +183,10 @@ def generate(variant, logos, review, report):
         generated = result.stdout
         constructors = re.findall(r"static\s+__attribute__\(\(constructor\)\)\s+void\s+(\w+)\(", generated)
         attribute = "__attribute__((constructor))"
-        require(len(constructors) == 1 and generated.count(attribute) == 1,
-                name + ": expected exactly one actual generated constructor")
-        ctors[name] = constructors[0]
+        expected_ctors = 1 if name == "Tweak" else 0
+        require(len(constructors) == expected_ctors and generated.count(attribute) == expected_ctors,
+                name + ": unexpected actual constructor count")
+        ctors[name] = constructors[0] if constructors else None
         if name == "Tweak":
             require(generated.count("_logos_register_hook(") == 3 and "MSHookMessageEx" not in generated,
                     "actual internal Logos must register exactly the two URLSession methods")
@@ -193,7 +208,7 @@ def generate(variant, logos, review, report):
     wrapper.write_text('#include ' + json.dumps(str(STUBS / "namespace.h")) + '\n' +
         '#include "src/Settings.m"\n#include "src/Tweak.generated.m"\n#include "src/Network.generated.m"\n' +
         '#define RT_LAZY_TWEAK_CTOR() ' + ctors["Tweak"] + '(0, NULL, NULL)\n' +
-        '#define RT_LAZY_SOCKET_CTOR() ' + ctors["Network"] + '(0, NULL, NULL)\n' +
+        '#define RT_LAZY_EXPECT_SOCKET_LOOKUPS 1\n' +
         '#include ' + json.dumps(str(TESTS / "test_lazy_network.m")) + '\n')
     generated_manifest["wrapper_sha256"] = sha(wrapper)
     report["generated_variants"].append(generated_manifest)

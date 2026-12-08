@@ -119,10 +119,8 @@ if len(sys.argv) == 1:
     assert app_installer.index("!atomic_load(&RTNetwork)") < app_installer.index("%init(RTApps)")
     assert "atomic_compare_exchange_strong(&RTAppNetworkHooksInstalled" in app_installer
     network_source = (root / "src/Network.x").read_text(encoding="utf-8")
-    network_ctor = network_source.split("%ctor", 1)[1]
-    network_guard = network_ctor.index("!RTShouldLoadAppHooks()")
-    assert network_guard < network_ctor.index("RTLoadSettings();")
-    assert network_guard < network_ctor.index("RTInstallSocketHookIfNeeded();")
+    assert "%ctor" not in network_source and "RTLoadSettings();" not in network_source
+    assert main_ctor.index("RTLoadSettings();") < main_ctor.index("RTInstallSocketHookIfNeeded();")
     socket_installer = network_source.split("void RTInstallSocketHookIfNeeded(void) {", 1)[1].split("\n}", 1)[0]
     assert socket_installer.index("!atomic_load(&RTTCPNoDelay)") < socket_installer.index("MSHookFunction")
     assert "atomic_compare_exchange_strong(&RTSocketHookInstalled" in socket_installer

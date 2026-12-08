@@ -29,7 +29,9 @@ class ImportGateTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         paths = {name for name in gate.PRESERVED if not name.startswith("layout/Library/")}
-        paths.update({"Makefile", "control", "src/Tweak.x", "src/Animation.x"})
+        paths.update({"Makefile", "control", "src/Tweak.x", "src/Animation.x", "src/FakeClockUpCompatibility.x"})
+        shutil.copytree(gate.ROOT / "tests/runtime_trim_baseline",
+                        self.root / "tests/runtime_trim_baseline")
         # Copy the whole actual Library and prefs trees, not just expected donor
         # paths: unexpected alias entries must not vanish from the positive fixture.
         shutil.copytree(gate.ROOT / "layout/Library", self.root / "layout/Library")

@@ -1,0 +1,153 @@
+// Actual production Logos constructor/hooks precede this translation unit.
+// Only public CA/identity/preferences/notification boundaries are isolated.
+#define main RTLifecycleLegacyMain
+#include "test_scroll_compatibility.m"
+#undef main
+
+static Method RTLifecycleMethods[6];
+static IMP RTLifecycleOriginals[6];
+static void snapshotMethods(void) {
+    Class classes[] = {[CAAnimation class], [CASpringAnimation class], [CASpringAnimation class],
+                       [CASpringAnimation class], [CASpringAnimation class], [CALayer class]};
+    SEL selectors[] = {@selector(setDuration:), @selector(setDuration:), @selector(setDamping:),
+                       @selector(setStiffness:), @selector(setVelocity:), @selector(addAnimation:forKey:)};
+    for (unsigned i = 0; i < 6; i++) {
+        RTLifecycleMethods[i] = class_getInstanceMethod(classes[i], selectors[i]);
+        RTLifecycleOriginals[i] = method_getImplementation(RTLifecycleMethods[i]);
+    }
+}
+static NSUInteger changedHooks(void) {
+    NSUInteger count = 0;
+    for (unsigned i = 0; i < 6; i++)
+        count += method_getImplementation(RTLifecycleMethods[i]) != RTLifecycleOriginals[i];
+    return count;
+}
+static NSUInteger addedPropertyParts(void) {
+    return (class_getInstanceMethod([CAAnimation class], @selector(fcuOriginalDuration)) != NULL) +
+        (class_getInstanceMethod([CAAnimation class], @selector(setFcuOriginalDuration:)) != NULL) +
+        (class_getProperty([CAAnimation class], "fcuOriginalDuration") != NULL);
+}
+// 40 checks per state; the same checks run even for incorrectly admitted mutants.
+static void verifyState(BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger thermalReads) {
+    RTScrollExpectHooks = admitted;
+    check(changedHooks() == (admitted ? 6u : 0u), "exact-installed-hook-count");
+    check(addedPropertyParts() == (admitted ? 3u : 0u), "exact-added-property-count");
+    check(RTScrollDarwinCount == (admitted ? 2u : 0u), "exact-darwin-observer-count");
+    BOOL names = RTScrollDarwinCount == 2 &&
+        [(__bridge NSString *)RTScrollDarwinNames[0] isEqualToString:@"com.12233sjjs.relaxtune.changed"] &&
+        [(__bridge NSString *)RTScrollDarwinNames[1] isEqualToString:@Notify_Preferences];
+    check(admitted ? names : RTScrollDarwinCount == 0, "original-darwin-notification-names");
+    check(RTScrollPreferenceSyncs == loads, "exact-preferences-synchronize-count");
+    check(RTScrollPreferenceReads == loads, "exact-preferences-value-read-count");
+    check(RTScrollFileReads == loads, "exact-fcu-plist-read-count");
+    check(RTScrollFixtureThermalReads == thermalReads, "exact-thermal-read-count");
+    check(RTScrollThermalSubscriptions == (admitted ? 1u : 0u) &&
+          (RTFCUThermalObserver != nil) == admitted, "only-admitted-observes-thermal");
+    check(RTScrollPowerSubscriptions == 0 && RTScrollFixturePowerReads == 0, "no-lpm-reads-or-observers");
+    check((RTFCUPowerStateLock != nil) == admitted, "only-admitted-allocates-thermal-lock");
+    exercise(@"opacity", !allow, [CABasicAnimation class], [CASpringAnimation class]);
+    exercise(@"bounds.origin.y", YES, [CABasicAnimation class], [CASpringAnimation class]);
+    for (Class cls in @[[CABasicAnimation class], [CASpringAnimation class]]) {
+        CAPropertyAnimation *animation = property(cls, @"opacity");
+        animation.duration = 3.25; animation.repeatCount = 2;
+        CALayer *layer = [CALayer new]; [layer addAnimation:animation forKey:@"loop"];
+        closeTo(animation.duration, 3.25, "repeat-original-duration-preserved");
+        check(animation.durationWrites == (allow ? 2u : 1u), "repeat-original-setter-count");
+        BOOL hasRecord = [animation respondsToSelector:@selector(fcuOriginalDuration)];
+        check(admitted ? (hasRecord && animation.fcuOriginalDuration == nil) : !hasRecord,
+              "repeat-record-consumed-or-never-installed");
+        check(layer.addCalls == 1 && layer.lastAnimation == animation, "repeat-layer-forwarded-once");
+    }
+    check(!isRestoring, "repeat-tls-restored");
+}
+static void setPreference(NSString *key, id value, NSString *notification) {
+    NSMutableDictionary *dict = [preferences mutableCopy]; dict[key] = value;
+    preferences = dict; RTScrollPostDarwin(notification);
+}
+static void thermalEvent(NSProcessInfoThermalState value) {
+    RTScrollFixtureThermal = value;
+    [[NSNotificationCenter defaultCenter] postNotificationName:NSProcessInfoThermalStateDidChangeNotification object:nil];
+}
+int main(int argc, const char **argv) {
+    @autoreleasepool {
+        @try {
+            if (argc != 3 || strcmp(argv[1], "--case")) return 2;
+            NSData *data = [[NSString stringWithUTF8String:argv[2]] dataUsingEncoding:NSUTF8StringEncoding];
+            NSDictionary *input = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+            if (![input isKindOfClass:NSDictionary.class]) return 2;
+            caseName = input[@"name"]; cases = 1;
+            RTScrollFixtureBundleID = input[@"bundle"] == NSNull.null ? nil : input[@"bundle"];
+            RTScrollFixtureHostID = input[@"host"] == NSNull.null ? nil : input[@"host"];
+            RTScrollFixtureBundlePath = input[@"path"];
+            RTScrollFixtureExecutable = input[@"executable"];
+            BOOL admitted = [input[@"admitted"] boolValue], saving = [input[@"saving"] boolValue];
+            BOOL whitelist = [input[@"whitelist"] boolValue], member = [input[@"member"] boolValue];
+            NSMutableDictionary *initial = [@{@"BalancedPower": @(saving), @"isEnabled": @YES,
+                @"disableSB": @NO, @"duration": @0.25, @"whitelistMode": @(whitelist)} mutableCopy];
+            for (id identity in @[input[@"bundle"], input[@"host"]]) if ([identity isKindOfClass:NSString.class]) {
+                initial[[@"Enable-" stringByAppendingString:identity]] = @(member);
+                initial[[@"Disable-" stringByAppendingString:identity]] = @(member);
+            }
+            preferences = initial;
+            Method reader = class_getClassMethod([NSDictionary class], @selector(dictionaryWithContentsOfFile:));
+            if (!reader) return 2;
+            method_setImplementation(reader, (IMP)readPreferences);
+            snapshotMethods();
+            check(changedHooks() == 0 && addedPropertyParts() == 0, "clean-runtime-before-constructor");
+            check(RTScrollDarwinCount == 0 && RTScrollPreferenceSyncs == 0 && RTScrollFileReads == 0 &&
+                  RTScrollFixtureThermalReads == 0, "automatic-non-ui-startup-is-inert");
+            RTScrollFixtureEnterApp = YES;
+            RT_SCROLL_INSTALL();
+            NSString *expectedID = input[@"resolved"] == NSNull.null ? nil : input[@"resolved"];
+            check(bundleID == expectedID || [bundleID isEqualToString:expectedID], "host-bundle-resolution-preserved");
+            check(isSpringBoard == admitted, "exact-existing-process-classification");
+            id expectedPath = input[@"resolvedHostPath"];
+            check(expectedPath == NSNull.null ? RTScrollFixtureResolvedHostPath == nil :
+                  [RTScrollFixtureResolvedHostPath isEqualToString:expectedPath], "exact-host-bundle-path-resolution");
+            check(admitted ? RTScrollThermalReadsAtRegistration == 1 : RTScrollThermalReadsAtRegistration == 0,
+                  "thermal-read-before-registration");
+            NSUInteger loads = admitted ? 1 : 0, thermal = admitted ? 2 : 0;
+            verifyState(admitted, admitted && !saving, loads, thermal);
+            // Both notifications and all manual mode transitions preserve admission.
+            setPreference(@"BalancedPower", @YES, @"com.12233sjjs.relaxtune.changed");
+            loads += admitted; verifyState(admitted, NO, loads, thermal);
+            setPreference(@"BalancedPower", @NO, @Notify_Preferences);
+            loads += admitted; verifyState(admitted, admitted, loads, thermal);
+            RTScrollFixtureLowPower = YES;
+            [[NSNotificationCenter defaultCenter] postNotificationName:NSProcessInfoPowerStateDidChangeNotification object:nil];
+            verifyState(admitted, admitted, loads, thermal);
+            thermalEvent(NSProcessInfoThermalStateSerious); thermal += admitted;
+            verifyState(admitted, NO, loads, thermal);
+            thermalEvent(NSProcessInfoThermalStateCritical); thermal += admitted;
+            verifyState(admitted, NO, loads, thermal);
+            thermalEvent(NSProcessInfoThermalStateFair); thermal += admitted;
+            verifyState(admitted, admitted, loads, thermal);
+            setPreference(@"isEnabled", @NO, @Notify_Preferences);
+            loads += admitted; verifyState(admitted, NO, loads, thermal);
+            setPreference(@"isEnabled", @YES, @Notify_Preferences); loads += admitted;
+            setPreference(@"disableSB", @YES, @Notify_Preferences); loads += admitted;
+            verifyState(admitted, NO, loads, thermal);
+            setPreference(@"disableSB", @NO, @Notify_Preferences);
+            loads += admitted; verifyState(admitted, admitted, loads, thermal);
+            NSDictionary *saved = [preferences copy];
+            for (unsigned mode = 0; mode < 2; mode++) {
+                NSMutableDictionary *dict = [preferences mutableCopy]; dict[@"BalancedPower"] = @(mode);
+                dict[@"whitelistMode"] = @(!whitelist);
+                for (id identity in @[input[@"bundle"], input[@"host"]]) if ([identity isKindOfClass:NSString.class]) {
+                    dict[[@"Enable-" stringByAppendingString:identity]] = @(!member);
+                    dict[[@"Disable-" stringByAppendingString:identity]] = @(!member);
+                }
+                preferences = dict; RTScrollPostDarwin(@"com.12233sjjs.relaxtune.changed");
+                loads += admitted; verifyState(admitted, admitted && !mode, loads, thermal);
+                check([preferences isEqualToDictionary:dict], "notifications-never-rewrite-preferences");
+            }
+            check([saved[@"duration"] isEqual:@0.25] && [preferences[@"duration"] isEqual:@0.25],
+                  "saved-duration-never-migrated");
+            printf("RT_FCU_LIFECYCLE cases=1 checks=%lu failures=%lu\n", (unsigned long)checks, (unsigned long)failures);
+            return failures ? 1 : 0;
+        } @catch (NSException *exception) {
+            fprintf(stderr, "UNEXPECTED_EXCEPTION %s: %s\n", exception.name.UTF8String, exception.reason.UTF8String);
+            return 2;
+        }
+    }
+}

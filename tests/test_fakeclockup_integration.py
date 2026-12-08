@@ -20,6 +20,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/promotion120"))
 sys.path.insert(0, str(ROOT / "tools"))
+from runtime_trim_scope import audit as audit_runtime_trim, audited_original as runtime_trim_original  # noqa: E402
 from lazy_network_scope import audit as audit_lazy_network, audited_original as lazy_network_original  # noqa: E402
 from codesign_util import verify  # noqa: E402
 from macho_inspect import Mach, slices  # noqa: E402
@@ -178,7 +179,7 @@ def check_notice(path):
 def check_control(path):
     fields = dict(line.split(":", 1) for line in path.read_text().splitlines()
                   if line and not line[0].isspace() and ":" in line)
-    assert fields["Version"].strip() == "0.5.19", path
+    assert fields["Version"].strip() == "0.5.20", path
     assert fields["Description"].strip().startswith("TEST:"), path
     conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
     assert {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2",
@@ -312,6 +313,7 @@ def preserved_source_bytes(path):
         assert data.count(addition) == 1, ("Missing/duplicated audited additive setting", path)
         data = data.replace(addition, b"", 1)
     if path == "src/VisualDimming.x":
+        data = runtime_trim_original(ROOT, path)
         data = data.replace(b'@selector(sharedInstance)', b'NSSelectorFromString(@"sharedInstance")')
         data = data.replace(b'@selector(fadesHomeScreen)', b'NSSelectorFromString(@"fadesHomeScreen")')
         data = data.replace(b'@selector(targetIcon)', b'NSSelectorFromString(@"targetIcon")')
@@ -325,6 +327,7 @@ def preserved_source_bytes(path):
 
 
 def check_source():
+    audit_runtime_trim(ROOT)
     audit_lazy_network(ROOT)
     check_manifest(ROOT / "third_party/fakeclockup/manifest.json")
     for path in (ROOT / "prefs").rglob("*"):

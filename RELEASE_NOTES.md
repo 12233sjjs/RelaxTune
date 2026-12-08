@@ -1,3 +1,23 @@
+# 0.5.20 TEST — bounded runtime initialization trimming (2026-12-08)
+
+- Baseline .19 8e1c6f0. FCU keeps exact UI/host-bundle/SpringBoard/WidgetRenderer
+  classification, but returns before hooks/preferences/observers for ordinary apps
+  and extensions. Desktop hooks, thermal protection, both modes, scroll and repeat
+  restoration remain unchanged; filters and dylib injection are NOT removed.
+- Install desktop fade only when Enabled && ReduceHomeScreenFade; independent
+  per-class CAS, missing/invalid classes leave retry possible. Existing settings
+  notification requests installation after reloading. No unhook; all live safety
+  checks, original forwarding and opt-in defaults remain intact.
+- Remove only redundant Network ctor. Tweak already loads settings and installs
+  socket hook after observer registration; Refresh remains byte-identical. Main
+  library startup reads 3 -> 2 for ordinary apps, no cached settings, no notification
+  coalescing and no high-refresh provider/keepalive changes.
+- Four production source changes; FCU provenance only version/source SHA updated.
+  No default/UI/policy/filter changes, background killing, MemTrim or thermal bypass.
+- Actual-source native fixtures/compiled targeted mutations plus historical guards;
+  generation/static/operation counts are not iOS, MB, CPU, FPS/Hz or energy proof.
+- New test branch/Actions only; no main/tag/Release/install. See RUNTIME-TRIM.md.
+
 # 0.5.19 TEST — lazy optional network hook installation (2026-12-07)
 
 - Baseline .18; only Tweak.x, Network.x and two Settings.h declarations change

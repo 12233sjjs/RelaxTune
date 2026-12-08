@@ -64,9 +64,9 @@ def controls(source):
     def add(name, old, new, case, assertion):
         out.append((name, replace_once(source, old, new), case, assertion))
     add("restore-empty-clear", CLEAR_WRITE, "animation.fcuOriginalDuration = nil;",
-        "app-basic", "exact-nil-set-count")
+        "scroll-basic", "exact-nil-set-count")
     add("restore-eager-layer-read", LAZY_READ, "NSNumber *original = anim.fcuOriginalDuration;",
-        "app-basic", "exact-get-count")
+        "scroll-basic", "exact-get-count")
     add("omit-stale-clear", CLEAR_WRITE, "(void)animation;",
         "stale-balanced", "suppressed-repeat-keeps-new-native-duration")
     add("omit-repeat-restore", GUARD, "if (NO)", "repeat-positive", "repeat-duration-semantics")
@@ -151,7 +151,7 @@ def expected_operations(case, baseline):
         spring = case.endswith("spring"); eligible = case.startswith("eligible")
         iterations = 128
         return {"spring" if spring else "basic": (
-            iterations, iterations if baseline else 0 if eligible else iterations * (2 if spring else 1),
+            iterations, iterations if baseline else 0 if eligible or case.startswith("app-") else iterations * (2 if spring else 1),
             iterations if eligible else 0, iterations * (2 if spring else 1) if baseline and not eligible else 0)}
     if case.startswith("repeat-") or case == "zero-original":
         restore = case in ("repeat-positive", "repeat-infinite", "zero-original")

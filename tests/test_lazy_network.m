@@ -24,7 +24,9 @@
 - (BOOL)waitsForConnectivity { return _waitsForConnectivity; }
 @synthesize waitsForConnectivity = _waitsForConnectivity;
 @end
+#ifndef RT_STARTUP_REAL_REFRESH
 void RTRefreshRateDidChange(void) { RTLazyRefreshCalls++; }
+#endif
 void RTInstallVisualDimmingHooks(BOOL springboard) { (void)springboard; RTLazyVisualCalls++; }
 
 static unsigned RTLazyChecks, RTLazyFailures;
@@ -45,8 +47,8 @@ static void setPreferences(BOOL enabled, BOOL network, BOOL tcp) {
     RTLazyPreferences = @{ @"Enabled": @(enabled), @"Network": @(network), @"TCPNoDelay": @(tcp) };
 }
 static void constructors(void) {
-    if (strcmp(RTLazyOrder, "tweak-first") == 0) { RT_LAZY_TWEAK_CTOR(); RT_LAZY_SOCKET_CTOR(); }
-    else { RT_LAZY_SOCKET_CTOR(); RT_LAZY_TWEAK_CTOR(); }
+    // .20 removed the duplicate Network ctor; exercise the actual sole owner.
+    RT_LAZY_TWEAK_CTOR();
 }
 static void post(void) {
     unsigned matched = 0;
@@ -196,6 +198,7 @@ static void rejectedProcess(BOOL springboard) {
         notify(YES, YES, YES);
         installs(0, 0, "springboard-notification-no-network-install");
         check(RTLazyRefreshCalls == 1, "springboard-notification-retains-refresh");
+        check(RTLazyVisualCalls == 2, "springboard-notification-requests-visual-install");
     } else {
         check(RTLazyObserverCount == 0 && RTLazyVisualCalls == 0 && RTLazyRespringRegistrations == 0,
               "nonapp-no-main-startup");
@@ -205,7 +208,7 @@ static void symbolRetry(void) {
     setPreferences(YES, YES, YES); RTLazySymbolAvailable = NO;
     constructors();
     installs(1, 0, "missing-symbol-does-not-install");
-    check(RTLazyLookups == 2, "both-constructors-retry-missing-symbol");
+    check(RTLazyLookups == 1, "single-owner-attempts-missing-symbol");
     check(RTLazySocketEntry == &RTLazyOriginalSocket, "missing-symbol-keeps-original-entry");
     configurations(YES); sockets(NO);
     RTLazySymbolAvailable = YES;
@@ -221,8 +224,8 @@ static void symbolRetry(void) {
 int main(int argc, const char **argv) {
     @autoreleasepool {
         RTLazyCase = argc > 1 ? argv[1] : "cold-default";
-        RTLazyOrder = argc > 2 ? argv[2] : "tweak-first";
-        if (strcmp(RTLazyOrder, "tweak-first") && strcmp(RTLazyOrder, "socket-first")) return 2;
+        RTLazyOrder = argc > 2 ? argv[2] : "single-main-startup";
+        if (strcmp(RTLazyOrder, "single-main-startup")) return 2;
         @try {
             RTLazyMethods[0] = class_getClassMethod(RTLazySessionConfiguration.class, @selector(defaultSessionConfiguration));
             RTLazyMethods[1] = class_getClassMethod(RTLazySessionConfiguration.class, @selector(ephemeralSessionConfiguration));

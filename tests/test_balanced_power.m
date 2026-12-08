@@ -11,13 +11,6 @@
     return [super addObserverForName:name object:object queue:queue usingBlock:block];
 }
 @end
-static NSString *RTBalancedBundleID = @"org.fixture";
-@implementation RTBalancedBundle
-+ (instancetype)mainBundle { static id value; if (!value) value = [self new]; return value; }
-+ (instancetype)bundleWithPath:(NSString *)path { (void)path; return [self mainBundle]; }
-- (NSString *)bundleIdentifier { return RTBalancedBundleID; }
-- (NSString *)bundlePath { return @"/Fixture.app"; }
-@end
 static void powerEvent(BOOL low, NSProcessInfoThermalState thermal, NSString *name) {
     RTScrollFixtureLowPower = low; RTScrollFixtureThermal = thermal;
     [[NSNotificationCenter defaultCenter] postNotificationName:name object:nil];
@@ -147,8 +140,8 @@ int main(int argc, const char **argv) {
         @try {
             if (argc != 3 || strcmp(argv[1], "--case")) return 2;
             caseName = [NSString stringWithUTF8String:argv[2]]; cases = 1;
-            if (![caseName isEqualToString:@"startup-app"]) RTBalancedBundleID = @"com.apple.springboard";
-            if ([caseName containsString:@"widget"]) RTBalancedBundleID = @"com.apple.chrono.WidgetRenderer.extension";
+            RTScrollFixtureBundleID = [caseName isEqualToString:@"startup-app"] ? @"org.fixture" : @"com.apple.springboard";
+            if ([caseName containsString:@"widget"]) RTScrollFixtureBundleID = @"com.apple.chrono.WidgetRenderer.extension";
             if ([caseName containsString:@"lpm"]) RTScrollFixtureLowPower = YES;
             if ([caseName containsString:@"serious"]) RTScrollFixtureThermal = NSProcessInfoThermalStateSerious;
             if ([caseName containsString:@"critical"]) RTScrollFixtureThermal = NSProcessInfoThermalStateCritical;
@@ -165,7 +158,8 @@ int main(int argc, const char **argv) {
             check(atomic_load(&RTFCUPowerConstrained), "conservative-thermal-static-default");
             RTScrollFixtureEnterApp = YES;
             RT_SCROLL_INSTALL();
-            BOOL observingDesktop = ![RTBalancedBundleID isEqualToString:@"org.fixture"];
+            BOOL observingDesktop = ![RTScrollFixtureBundleID isEqualToString:@"org.fixture"];
+            RTScrollExpectHooks = observingDesktop;
             check(RTScrollFixturePowerReads == 0, "no-startup-lpm-read");
             check(observingDesktop ? (RTScrollThermalReadsAtRegistration > 0 &&
                   RTScrollFixtureThermalReads > RTScrollThermalReadsAtRegistration) :
