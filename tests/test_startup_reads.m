@@ -79,7 +79,11 @@ int main(int argc, const char **argv) {
 #endif
             check([RTLazyPreferences[@"HighRefresh"] isEqual:RTStartupLegacy], "legacy-highrefresh-value-unchanged-at-startup");
             BOOL expectedEnabled = enabled, expectedNetwork = network, expectedTCP = tcp;
-            if (mutateBetween && ((app || springboard) || (RT_STARTUP_BASELINE && !app && !springboard && order[0] == 'T'))) {
+            if (!RT_STARTUP_BASELINE && !app && !springboard) {
+                // No remaining constructor is eligible in this process. Saved
+                // values are deliberately unread: retain actual static defaults.
+                expectedEnabled = YES; expectedNetwork = YES; expectedTCP = NO;
+            } else if (mutateBetween && ((app || springboard) || (RT_STARTUP_BASELINE && !app && !springboard && order[0] == 'T'))) {
                 expectedEnabled = !enabled; expectedNetwork = !network; expectedTCP = !tcp;
             }
             check(atomic_load(&RTEnabled) == expectedEnabled && atomic_load(&RTNetwork) == expectedNetwork &&
