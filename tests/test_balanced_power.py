@@ -134,6 +134,8 @@ def generate_fcu(review, name, source, header, logos, commands):
     finally:
         scroll.FIXTURE = old
     (wrapper.parent / "src/BalancedPowerPolicy.h").write_text(header)
+    if name == "current" or name.startswith("mutation-"):
+        shutil.copyfile(SRC / "FCUTransitionPolicy.h", wrapper.parent / "src/FCUTransitionPolicy.h")
     return wrapper
 
 def generate_timer(review, name, source, logos, commands, settings=None):
