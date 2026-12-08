@@ -96,7 +96,7 @@ def controls(source, header):
     out[-1] = (name, replace_once(mutated, "durationMulti = RTFCUTransitionMultiplier(durationMulti);",
                                   "(void)durationMulti;"), policy, case, assertion)
     add("skip-transition-floor", "durationMulti = RTFCUTransitionMultiplier(durationMulti);",
-        "durationMulti = durationMulti;", "preferences", "effective-duration-lower-bound")
+        "durationMulti = MAX(durationMulti, 0.4f);", "preferences", "effective-duration-lower-bound")
     return out
 
 def run_c(review, commands, report):
