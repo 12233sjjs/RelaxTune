@@ -135,7 +135,7 @@ def generate_fcu(review, name, source, header, logos, commands):
         scroll.FIXTURE = old
     (wrapper.parent / "src/BalancedPowerPolicy.h").write_text(header)
     # Controls use semantic names, not a mutation- prefix; follow the actual source.
-    if '#include "FCUTransitionPolicy.h"' in source:
+    if re.search(r'^\s*#\s*(?:import|include)\s+"FCUTransitionPolicy\.h"', source, re.M):
         shutil.copyfile(SRC / "FCUTransitionPolicy.h", wrapper.parent / "src/FCUTransitionPolicy.h")
     return wrapper
 
