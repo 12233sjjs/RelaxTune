@@ -15,10 +15,12 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
 TESTS = ROOT / "tests"
 SOURCE = ROOT / "src/FakeClockUpCompatibility.x"
 FIXTURE = TESTS / "test_fcu_overhead.m"
@@ -135,6 +137,8 @@ def generate(review, name, source, logos, commands, baseline=False):
         scroll.FIXTURE = old
     wrapper.write_text("#define RT_OVERHEAD_BASELINE " + str(int(baseline)) + "\n" + wrapper.read_text())
     expected_policy = BASELINE_POLICY_SHA if baseline else digest(balanced.POLICY)
+    if not baseline:
+        shutil.copyfile(SRC / "FCUTransitionPolicy.h", wrapper.parent / "src/FCUTransitionPolicy.h")
     require(digest(wrapper.parent / "src/BalancedPowerPolicy.h") == expected_policy,
             name + ": generated tree uses the wrong version's power policy")
     generated = (wrapper.parent / "src/Generated.m").read_text()
@@ -295,7 +299,7 @@ def main():
               "native_results": [], "limits": LIMITS}
     watched = [SOURCE, BASELINE, BASELINE_POLICY, FIXTURE, Path(__file__), scroll.POLICY, balanced.POLICY,
                TESTS / "test_scroll_compatibility.m", TESTS / "test_scroll_compatibility.py",
-               TESTS / "test_balanced_power.py", TESTS / "test_balanced_power.c",
+               TESTS / "test_balanced_power.py", TESTS / "test_balanced_power.c", SRC / "FCUTransitionPolicy.h",
                scroll.UPSTREAM / "Common.h"]
     before = {path: path.read_bytes() for path in watched}
     code = 1
