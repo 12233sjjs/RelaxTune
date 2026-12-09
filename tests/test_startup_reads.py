@@ -278,7 +278,7 @@ def main():
                 if name == "current" and selected == ("app", "T", (1, 1, 1), "true", 0):
                     positive_checks[selected] = row["checks"]
         if not args.validate_only:
-            require(len(report["mutations"]) == 2, "not all exact startup mutants ran")
+            require(len(report["mutations"]) == 3, "not all exact startup mutants ran")
             report.update(passed=True, native=True, validation_passed=True)
             print("PASS native startup comparison: actual .20/.22, app/SpringBoard/non-app, reads, notifications, network, visual, timer")
         else:
