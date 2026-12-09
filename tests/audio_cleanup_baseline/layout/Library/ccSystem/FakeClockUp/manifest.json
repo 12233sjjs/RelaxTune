@@ -1,0 +1,163 @@
+{
+  "package": "com.ichitaso.fakeclockup",
+  "version": "1.0.0",
+  "donor_sha256": "87068cbebbdfc44a10fee7a9f02f9cfbce95f363c162bdd0715a3b9c8ad15e14",
+  "donor_size": 45694,
+  "authors": [
+    "novi",
+    "ichitaso"
+  ],
+  "license": "Apache-2.0",
+  "source_url": "https://github.com/ichitaso/FakeClockUp",
+  "upstream_snapshot": "753f09310664a55b018b44459f3ee56beacacd81",
+  "upstream_engine_commit": "1b4985b0598f4bc1a5276e8bcd39a7fbe150b872",
+  "upstream_engine_sha256": "ad2dcf0ee624b28769fb9f9b18f2ffd8dec5cbc23902139ca3899c238c79ff75",
+  "official_index_url": "https://cydia.ichitaso.com/Packages.gz",
+  "official_package_sha256_matches": true,
+  "source_to_binary_reproducibility_proven": false,
+  "integration": "Original engine and Simplified Chinese preference constants retained from 0.5.11; standalone PreferenceLoader entry removed; integrated explicit RootHide bundle bridge retained",
+  "files": [
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/FakeClockUp.dylib",
+      "sha256": "d98db5e9d9f25160b9dea9cb555804d2d0bc89660072eac203139aac3130029f",
+      "size": 167008,
+      "mode": "0o755"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/FakeClockUp.plist",
+      "sha256": "023eb9e22181a840bc7ead9806b70b33e6ebb5822adb1ffe5afda3873459c35b",
+      "size": 87,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/FakeClockUp",
+      "sha256": "635b5568d068f08b905ff1ed3399df746acbabbc7a3d446ee8d7d6f5c53d3a37",
+      "size": 237792,
+      "mode": "0o755",
+      "modified": "Simplified Chinese UI string constants only; instruction bytes unchanged"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/Info.plist",
+      "sha256": "e55cc446b0194db89db9791fa568f82ea23b22f533142d214134ae8bb45bb629",
+      "size": 470,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size": 11358,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/icon.png",
+      "sha256": "ec442bda5d851aa1f9aad9529bb9aba7db682f776dfadb38baac7724c834aa16",
+      "size": 1016,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/icon@2x.png",
+      "sha256": "7f60841847d8ca01dc4432e550c8e6288583ea829adba234a82c6ebd86e2373f",
+      "size": 2077,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/icon@3x.png",
+      "sha256": "a5071e82772480933ca84be29c5784418069a1aecd884771e40c482bc45803d2",
+      "size": 3094,
+      "mode": "0o644"
+    }
+  ],
+  "preserved_baseline": "10575905434eb628203ca9a41d13852045be6716",
+  "preserved_files": {
+    "src/VisualDimming.x": "74e9273085c2f6a7d3ba4ab5f28321c8641ff80b843bd86d17c4277eb663ff4d",
+    "src/Network.x": "d4c9889108d4d2e4a4f35572473a6b49566b9847f8e3d54be09252b76b527ce4",
+    "src/Settings.m": "aa1e272c22e20ba8fd45a898bd686aebadf8558e65b6afad1e441f2876333955",
+    "src/Settings.h": "bc4ac4a8152d02e45f36dcfa1667988ece7793d5a73e6f8de87d09a28f20f68e",
+    "src/NetworkPolicy.h": "3d5bbe34ebce8cc503de0178fe52f0270eacbe8718fea78d9d4a851125079715",
+    "src/DSP.c": "d20a4b2dcfeb0198df18b9163259029ca16cbc65828fac9733d8ce8a91349619",
+    "src/DSP.h": "56b966e466a0bb2262c12f39739d525e93a661c09d89e58b87e130710d081861",
+    "RelaxTune.plist": "bc95028ca3d1895ba75d82005412e954d6ae24fec966ac87e23b9cbea2c424e1",
+    "RelaxTuneAudio.plist": "ca8feac6b273a617c1c41043ee5511b7b2ace0592de7ee2a3fb1e06a88dcdbb0",
+    "layout/Library/ccSystem/system_tweaks.sh": "855a2a956ffc68d434f50f25c9299e840eeda478a37dc1960fef49b6438c60b7",
+    "layout/Library/PreferenceLoader/Preferences/RelaxTune.plist": "91dc06a838a97f960e9fead71f2e1656a97a002c4b19af4fede5ce41574317f4"
+  },
+  "original_donor_files": [
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/FakeClockUp.dylib",
+      "sha256": "d98db5e9d9f25160b9dea9cb555804d2d0bc89660072eac203139aac3130029f",
+      "size": 167008,
+      "mode": "0o755"
+    },
+    {
+      "path": "Library/MobileSubstrate/DynamicLibraries/FakeClockUp.plist",
+      "sha256": "023eb9e22181a840bc7ead9806b70b33e6ebb5822adb1ffe5afda3873459c35b",
+      "size": 87,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/FakeClockUp",
+      "sha256": "1b5851edd3c934ef92da8def3470b513f7ee055c59e2811b4f132305d8ae18eb",
+      "size": 237792,
+      "mode": "0o755"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/Info.plist",
+      "sha256": "e55cc446b0194db89db9791fa568f82ea23b22f533142d214134ae8bb45bb629",
+      "size": 470,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size": 11358,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/icon.png",
+      "sha256": "ec442bda5d851aa1f9aad9529bb9aba7db682f776dfadb38baac7724c834aa16",
+      "size": 1016,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/icon@2x.png",
+      "sha256": "7f60841847d8ca01dc4432e550c8e6288583ea829adba234a82c6ebd86e2373f",
+      "size": 2077,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceBundles/FakeClockUp.bundle/icon@3x.png",
+      "sha256": "a5071e82772480933ca84be29c5784418069a1aecd884771e40c482bc45803d2",
+      "size": 3094,
+      "mode": "0o644"
+    },
+    {
+      "path": "Library/PreferenceLoader/Preferences/FakeClockUp.plist",
+      "sha256": "1ddc5b17aec59d5c743292438bcc2ac7765cca15eb676acac9cec28de8cfaa6c",
+      "size": 185,
+      "mode": "0o644"
+    }
+  ],
+  "localization": {
+    "package_version": "0.5.12",
+    "language": "zh-Hans",
+    "original_preferences_sha256": "1b5851edd3c934ef92da8def3470b513f7ee055c59e2811b4f132305d8ae18eb",
+    "localized_preferences_sha256": "635b5568d068f08b905ff1ed3399df746acbabbc7a3d446ee8d7d6f5c53d3a37",
+    "translations_per_slice": 47,
+    "instruction_bytes_changed": false,
+    "original_engine_unchanged": true,
+    "method": "UTF-16 CFString constants in verified __TEXT header padding; chain metadata and file geometry preserved; existing no-CMS CodeDirectory page rehash",
+    "notice_path": "Library/PreferenceBundles/FakeClockUp.bundle/RelaxTune-Chinese-NOTICE.txt",
+    "device_tested": false,
+    "reproduce_command": "python3 tools/fakeclockup/check_localization.py"
+  },
+  "top_level_preference_entry": {
+    "path": "Library/PreferenceLoader/Preferences/FakeClockUp.plist",
+    "packaged": false,
+    "reason": "Use cc优化系统 integrated entry only"
+  },
+  "active_0_5_14_override": {
+    "scope": "files and localization above pin archived 0.5.12 INPUTS, not the active rebuilt engine",
+    "source_record": "compatibility-source.json",
+    "device_tested": false
+  }
+}

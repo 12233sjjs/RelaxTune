@@ -103,7 +103,13 @@ def generate(name, version, source, logos, review, report):
             ("Animation.h", ROOT / "src/Animation.h"),
             ("BalancedPowerPolicy.h", ROOT / "src/BalancedPowerPolicy.h"),
             ("NetworkPolicy.h", ROOT / "src/NetworkPolicy.h")):
-        shutil.copyfile(path, srcdir / filename)
+        if filename == "Settings.m" and source.get("restore_audio_read"):
+            text = path.read_text()
+            anchor = '    atomic_store(&RTEnabled, RTRead(@"Enabled", YES));'
+            require(text.count(anchor) == 1, "audio-read control insertion anchor drift")
+            (srcdir / filename).write_text(text.replace(anchor, '    (void)RTRead(@"Audio", NO);\n' + anchor, 1))
+        else:
+            shutil.copyfile(path, srcdir / filename)
     constructors, rows = {}, {}
     for module, text in modules.items():
         path = srcdir / (module + ".x")
@@ -241,7 +247,9 @@ def main():
         missing = L.replace(ctor, "RTLoadSettings();", "(void)0;")
         mutated_duplicate = dict(now); mutated_duplicate["Tweak.x"] = L.replace(now["Tweak.x"], ctor, duplicates)
         mutated_missing = dict(now); mutated_missing["Tweak.x"] = L.replace(now["Tweak.x"], ctor, missing)
+        restored_audio = dict(now); restored_audio["restore_audio_read"] = True
         variants = [("current", "current", now, None), ("baseline", "baseline", old, None),
+                    ("restored-audio-read", "current", restored_audio, "startup-exact-preference-read-count"),
                     ("duplicate-main-read", "current", mutated_duplicate, "startup-exact-load-count"),
                     ("missing-main-read", "current", mutated_missing, "startup-exact-load-count")]
         logos = L.find_logos(args.logos, review, report)

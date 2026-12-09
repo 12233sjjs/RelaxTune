@@ -103,6 +103,12 @@ def expected(path,raw,root=None):
   return s
  raise AssertionError('No source transform for '+path)
 def audit(root):
+ root=Path(root)
+ if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and b'Version: 0.5.25\n' in (root/'control').read_bytes():
+  import audio_cleanup_scope as audio
+  audio.audit(root)
+  with tempfile.TemporaryDirectory(prefix='audio-exact-024-') as tmp:
+   return audit(audio.project_024(root,Path(tmp)/'repo'))
  root=Path(root);record=verify_baseline(root);files={x['path']:x for x in record['files']}
  # .24 notice projection is a single pinned banner over immutable .23 notices.
  package_notice=(root/'tests/fcu_package_notice_baseline_023.txt').read_bytes()
@@ -189,6 +195,11 @@ protection still immediately restores native timing. No device validation claim.
    assert not any(token in data for token in (b'RelaxTuneProMotion120',b'RTRefreshRateDidChange',b'RTHighRefresh')),'High-refresh module or loader remains in current production file: '+n
  return {'status':'PASS_EXACT_HIGH_REFRESH_REMOVAL','base':BASE,'baseline_manifest_sha256':BASELINE_MANIFEST_SHA256,'changed':changed,'auxiliary_changes':aux_changed,'removed':removed,'added':added,'saved_preference_key':'HighRefresh is not read/written/migrated; existing value stays dormant','device_tested':False}
 def project_020(root,dest):
+ root=Path(root)
+ if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and b'Version: 0.5.25\n' in (root/'control').read_bytes():
+  import audio_cleanup_scope as audio
+  with tempfile.TemporaryDirectory(prefix='audio-exact-020-') as tmp:
+   return project_020(audio.project_024(root,Path(tmp)/'repo'),dest)
  root=Path(root);dest=Path(dest);record=verify_baseline(root);rows={x['path']:x for x in record['files']}
  shutil_ignore=lambda d,n:[x for x in n if x in {'.git','.theos','work','validation','__pycache__'}]
  import shutil
@@ -214,6 +225,12 @@ if __name__=='__main__':
  print(json.dumps(audit(Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[1]),indent=2,ensure_ascii=False))
 
 def audit_core(root):
+ root=Path(root)
+ if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and b'Version: 0.5.25\n' in (root/'control').read_bytes():
+  import audio_cleanup_scope as audio
+  audio.audit(root)
+  with tempfile.TemporaryDirectory(prefix='audio-exact-core-') as tmp:
+   return audit_core(audio.project_024(root,Path(tmp)/'repo'))
  root=Path(root);record=verify_baseline(root);rows={x['path']:x for x in record['files']}
  for p in EXISTING:
   raw=(root/'tests/remove_high_refresh_baseline'/p).read_bytes()

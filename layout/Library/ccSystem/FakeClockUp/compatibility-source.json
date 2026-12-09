@@ -1,5 +1,5 @@
 {
-  "version": "0.5.24",
+  "version": "0.5.25",
   "status": "TEST-device-validation-required",
   "upstream_repository": "https://github.com/ichitaso/FakeClockUp",
   "upstream_revision": "753f09310664a55b018b44459f3ee56beacacd81",
@@ -47,5 +47,12 @@
     "skip_nonrepeating_record_reads": true,
     "new_timers_or_observers": false,
     "energy_measured": false
+  },
+  "audio_cleanup": {
+    "production_sources_removed": true,
+    "legacy_audio_preference_read": false,
+    "legacy_saved_value_rewritten": false,
+    "injection_filter_changed": false,
+    "memory_measured": false
   }
 }

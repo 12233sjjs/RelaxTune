@@ -19,7 +19,7 @@ def verify_package(package):
     root=plistlib.loads((lib/'PreferenceBundles/RelaxTunePrefs.bundle/Root.plist').read_bytes())
     assert not any(x.get('key')=='HighRefresh' or x.get('label')=='刷新率' for x in root['items'])
     fields={k:v.strip() for k,v in (line.split(':',1) for line in (package/'DEBIAN/control').read_text().splitlines() if ':' in line)}
-    assert fields['Version']=='0.5.24' and 'high refresh retained' not in fields['Description'].lower()
+    assert fields['Version']=='0.5.25' and 'high refresh retained' not in fields['Description'].lower()
     conflicts={x.strip().split()[0] for x in fields['Conflicts'].split(',')}
     assert {'com.ichitaso.fakeclockup','jp.novi.fakeclockup','jp.novi.fakeclockup2'}<=conflicts
     assert not conflicts.intersection({'com.doimty.promotion','cn.zqbb.fix120hz','cn.zqbb.fix120hz15','com.zqbb.fix120hz','com.zqbb.dynamic120hz'})
@@ -41,6 +41,6 @@ make=(R/'Makefile').read_text().split('RelaxTune_FILES =',1)[1].split('\n',1)[0]
 assert 'src/Refresh.x' not in make and 'src/AdaptiveRefresh.x' not in make
 assert hashlib.sha256((FIX/'src/Refresh.x').read_bytes()).hexdigest()==rows['src/Refresh.x']['sha256'], 'Pinned historical loader source unavailable'
 assert plistlib.loads((R/'RelaxTune.plist').read_bytes())['Filter']['Bundles']==['com.apple.UIKit','com.apple.springboard','com.apple.UserNotificationsUIServer','com.apple.springboard.SpringBoardOutofCallUI']
-assert 'Version: 0.5.24\n' in (R/'control').read_text()
+assert 'Version: 0.5.25\n' in (R/'control').read_text()
 if len(sys.argv)>1: verify_package(sys.argv[1])
 print('PASS: current source/package excludes 120Hz module; fixed .20 provider/filter remain test inputs only')

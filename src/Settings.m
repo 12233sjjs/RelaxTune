@@ -10,7 +10,6 @@ atomic_bool RTAnimationExcluded = false;
 atomic_bool RTNetwork = true;
 atomic_bool RTTCPNoDelay = false;
 atomic_bool RTBalancedPower = false; // Manual normal mode; retain any saved choice.
-atomic_bool RTAudio = false;
 atomic_bool RTZombieReap = false;
 _Atomic(double) RTAnimationFactor = 3.0;
 _Atomic(double) RTWakeAcceleration = 0.0;
@@ -43,7 +42,6 @@ void RTLoadSettings(void) {
     atomic_store(&RTNetwork, RTRead(@"Network", YES));
     atomic_store(&RTTCPNoDelay, RTRead(@"TCPNoDelay", NO));
     atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", NO));
-    atomic_store(&RTAudio, RTRead(@"Audio", NO));
     atomic_store(&RTZombieReap, RTRead(@"ZombieReap", NO));
     atomic_store(&RTAnimationFactor, RTReadAcceleration(@"AnimationAcceleration", 3.0));
     atomic_store(&RTWakeAcceleration, RTReadAcceleration(@"WakeAcceleration", 0.0));

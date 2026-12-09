@@ -21,7 +21,7 @@ jobs:
       - name: Test core with sanitizers
         run: |
           mkdir -p work
-          cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc tests/test_core.c src/DSP.c -lm -o work/test_core
+          cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc -Itests/fixtures/retired_audio tests/test_core.c tests/fixtures/retired_audio/DSP.c -lm -o work/test_core
           ./work/test_core
       - name: Validate property lists and settings
         run: |

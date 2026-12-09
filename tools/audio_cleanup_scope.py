@@ -1,0 +1,41 @@
+from pathlib import Path
+import hashlib,json,shutil,tempfile
+
+def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def baseline(root):
+ root=Path(root); return json.loads((root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').read_text())
+def audit(root):
+ root=Path(root); rec=baseline(root); paths={x['path']:x for x in rec['files']}
+ assert (root/'control').read_text().count('Version: 0.5.25\n')==1
+ assert not any((root/p).exists() for p in ('src/Audio.x','src/DSP.c','src/DSP.h','RelaxTuneAudio.plist'))
+ h=(root/'src/Settings.h').read_text();m=(root/'src/Settings.m').read_text()
+ assert 'RTAudio' not in h+m and 'RTRead(@"Audio"' not in m
+ assert 'tests/fixtures/retired_audio/DSP.c' in (root/'.github/workflows/build.yml').read_text()
+ assert (root/'tests/fixtures/retired_audio/DSP.c').is_file() and (root/'tests/fixtures/retired_audio/DSP.h').is_file()
+ for p in ('third_party/fakeclockup/manifest.json','layout/Library/ccSystem/FakeClockUp/manifest.json'):
+  d=json.loads((root/p).read_text()); x=d['retired_audio_test_fixture']; assert x['scope'].startswith('Historical test inputs')
+  assert x['files']['tests/fixtures/retired_audio/DSP.c']==sha(root/'tests/fixtures/retired_audio/DSP.c')
+  assert x['files']['tests/fixtures/retired_audio/DSP.h']==sha(root/'tests/fixtures/retired_audio/DSP.h')
+ for p in ('third_party/fakeclockup/compatibility-source.json','layout/Library/ccSystem/FakeClockUp/compatibility-source.json'):
+  d=json.loads((root/p).read_text()); assert d['version']=='0.5.25'; assert d['audio_cleanup']['production_sources_removed'] and not d['audio_cleanup']['memory_measured']
+ return True
+def project_024(root,dest):
+ root=Path(root);dest=Path(dest);shutil.copytree(root,dest,ignore=shutil.ignore_patterns('.git','work','validation','__pycache__','.theos','packages'),dirs_exist_ok=True)
+ rec=baseline(root)
+ for p in rec['restored_paths']:
+  src=root/'tests/audio_cleanup_baseline'/p; out=dest/p; out.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,out)
+ for p in ('tests/fixtures/retired_audio/DSP.c','tests/fixtures/retired_audio/DSP.h'):
+  q=dest/p
+  if q.exists():q.unlink()
+ for p in ('tests/fixtures/retired_audio',):
+  q=dest/p
+  if q.exists(): shutil.rmtree(q)
+ f=dest/'control'; s=f.read_text().replace('Version: 0.5.25\n','Version: 0.5.24\n',1); f.write_text(s)
+ # Keep only files present in the frozen .24 source tree.
+ expected={x['path'] for x in rec['files']}
+ for q in sorted((x for x in dest.rglob('*') if x.is_file()),reverse=True):
+  if q.relative_to(dest).as_posix() not in expected:q.unlink()
+ for item in rec['files']:
+  q=dest/item['path']
+  assert q.is_file() and sha(q)==item['sha256'], 'Frozen projection drift: '+item['path']
+ return dest

@@ -1,0 +1,51 @@
+{
+  "version": "0.5.24",
+  "status": "TEST-device-validation-required",
+  "upstream_repository": "https://github.com/ichitaso/FakeClockUp",
+  "upstream_revision": "753f09310664a55b018b44459f3ee56beacacd81",
+  "license": "Apache-2.0",
+  "original_engine_sha256": "d98db5e9d9f25160b9dea9cb555804d2d0bc89660072eac203139aac3130029f",
+  "active_engine": "Theos source rebuild of src/FakeClockUpCompatibility.x, not original donor bytes",
+  "sources": {
+    "src/FCUTransitionPolicy.h": "8934c3e05f4672fe1493b87ec75225bce83fb2e9af375ac9f83be81bfb40d281",
+    "src/FakeClockUpCompatibility.x": "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
+    "src/FakeClockUpScrollPolicy.h": "63e2fe107ecd874d16ae10ef5234cd34051ede7d7ce4c6ab658e9be4d4dc85c7",
+    "src/BalancedPowerPolicy.h": "752bc55490c776231f64f9861ef6fd312ca0b13c00b2f4159ca42a691a6b9932",
+    "third_party/fakeclockup/upstream/Common.h": "701411e743a3b59119af8472411923991b743c2b0c45b93c0f3dfde471bcbf33",
+    "third_party/fakeclockup/upstream/Tweak.x": "ad2dcf0ee624b28769fb9f9b18f2ffd8dec5cbc23902139ca3899c238c79ff75"
+  },
+  "device_tested": false,
+  "no_memtrim": true,
+  "balanced_power": {
+    "default_enabled": false,
+    "saved_preferences_rewritten": false,
+    "power_policy": "manual normal/saving; both app-native; only normal desktop may accelerate below serious thermal state; system LPM ignored",
+    "forced_refresh_provider": "removed in 0.5.23; no provider replacement",
+    "energy_measured": false
+  },
+  "animation_acceleration_softening": {
+    "runtime_min_duration_multiplier": 0.65,
+    "saved_preference_rewritten": false,
+    "in_flight_animations_retimed": false,
+    "gradual_fade": false,
+    "device_effect_measured": false
+  },
+  "manual_modes": {
+    "storage_key": "BalancedPower",
+    "normal_value": 0,
+    "saving_value": 1,
+    "default_mode": "normal",
+    "old_saved_boolean_retained": true,
+    "system_lpm_dependency": false,
+    "system_lpm_observer_removed": true,
+    "thermal_observer_retained_desktop_only": true,
+    "saving_suspends_optional_zombie_timer": true
+  },
+  "low_overhead": {
+    "baseline_revision": "4f99b706a8db34cdcffdbc8f8eb32784d24adf03",
+    "skip_empty_record_writes": true,
+    "skip_nonrepeating_record_reads": true,
+    "new_timers_or_observers": false,
+    "energy_measured": false
+  }
+}

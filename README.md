@@ -1,6 +1,13 @@
 # cc优化系统
 
-为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.24 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；沿用 0.5.23 移除内置120Hz模块，并温和化 FakeClockUp 运行时最大加速，不含MemTrim，不适用于标准rootless。
+为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.25 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；沿用 0.5.23 移除内置120Hz模块，0.5.24 温和化 FakeClockUp 运行时最大加速，不含 MemTrim，不适用于标准rootless。
+
+## 0.5.25 TEST：移除未编译的音频源码
+
+- 删除从未进入生产 Makefile 的 `Audio.x`、DSP 源文件及旧音频资源，并移除 `RTAudio` 状态和设置加载时的 `Audio` 偏好读取；旧保存值不读、不改写、不迁移。
+- DSP 只保留为测试 fixture，明确不进入生产构建。现有注入 Filter 和 FCU 小组件兼容范围保持不变。
+- 每次设置加载减少一次偏好读取；没有设备驻留内存、峰值内存或性能测量，因此不宣称运行时内存节省。详见 [音频代码清理边界](docs/AUDIO-CLEANUP.md)。
+- 仅独立 TEST 分支/Actions，不改 main、不发 Release、不自动安装。
 
 ## 0.5.24 TEST：动画加速落差缓和
 

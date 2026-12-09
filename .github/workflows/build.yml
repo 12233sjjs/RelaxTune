@@ -2,7 +2,7 @@ name: Build and package
 
 on:
   push:
-    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207, codex/relaxtune-120hz-animation-20261207, codex/relaxtune-lazy-network-hooks-20261207, codex/relaxtune-runtime-trim-20261208, codex/relaxtune-remove-promotion120-20261208, codex/relaxtune-animation-transition-20261208]
+    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207, codex/relaxtune-120hz-animation-20261207, codex/relaxtune-lazy-network-hooks-20261207, codex/relaxtune-runtime-trim-20261208, codex/relaxtune-remove-promotion120-20261208, codex/relaxtune-animation-transition-20261208, codex/relaxtune-memory-audio-20261209]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
       - name: Test core with sanitizers
         run: |
           mkdir -p work
-          cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc tests/test_core.c src/DSP.c -lm -o work/test_core
+          cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc -Itests/fixtures/retired_audio tests/test_core.c tests/fixtures/retired_audio/DSP.c -lm -o work/test_core
           ./work/test_core
       - name: Install pinned Logos for portable operation-counter generation
         run: |
@@ -28,6 +28,7 @@ jobs:
           echo "RT_CI_LOGOS=$GITHUB_WORKSPACE/work/logos/bin/logos.pl" >> "$GITHUB_ENV"
       - name: Validate property lists and settings
         run: |
+          python3 tests/test_audio_cleanup.py
           python3 tests/test_preferences.py
           python3 tests/test_preferences_bridge.py --validate-only
           python3 tests/test_promotion_adapter.py
@@ -214,6 +215,7 @@ jobs:
           dpkg-deb -e packages/*.deb work/extracted/DEBIAN
           python3 tests/test_preferences.py work/extracted
           python3 tests/test_promotion_adapter.py work/extracted
+          python3 tests/test_audio_cleanup.py work/extracted
           python3 - <<'PY'
           from pathlib import Path
           import shutil, subprocess
@@ -259,6 +261,7 @@ jobs:
             xcodebuild -version
             echo "Core tests: passed in test job"
             echo "FakeClockUp: .20 process admission only; desktop .17 hooks/policy retained; engine/main/prefs exact-to-products; donor assets/Chinese panel retained"
+            echo "Audio .25: retired production sources/filter/state/read removed; DSP is test-only; injection unchanged; no measured memory benefit"
             echo "Runtime 0.5.23: 120Hz provider/filter/loader/runtime preference removed; ordinary App main-library startup reads 2 to 1; legacy HighRefresh is not read or rewritten"
             echo "Runtime native: actual .20/current startup and legacy-value preservation, FCU process identities and lazy visual lifecycle; NOT iOS/performance/energy/memory proof"
             echo "Desktop-fade .18: compile-time selectors and stack SEL loop only; all live signature/lock/icon guards retained; original experimental option still OFF by default"

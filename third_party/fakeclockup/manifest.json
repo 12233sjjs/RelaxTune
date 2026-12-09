@@ -74,10 +74,7 @@
     "src/Settings.m": "aa1e272c22e20ba8fd45a898bd686aebadf8558e65b6afad1e441f2876333955",
     "src/Settings.h": "bc4ac4a8152d02e45f36dcfa1667988ece7793d5a73e6f8de87d09a28f20f68e",
     "src/NetworkPolicy.h": "3d5bbe34ebce8cc503de0178fe52f0270eacbe8718fea78d9d4a851125079715",
-    "src/DSP.c": "d20a4b2dcfeb0198df18b9163259029ca16cbc65828fac9733d8ce8a91349619",
-    "src/DSP.h": "56b966e466a0bb2262c12f39739d525e93a661c09d89e58b87e130710d081861",
     "RelaxTune.plist": "bc95028ca3d1895ba75d82005412e954d6ae24fec966ac87e23b9cbea2c424e1",
-    "RelaxTuneAudio.plist": "ca8feac6b273a617c1c41043ee5511b7b2ace0592de7ee2a3fb1e06a88dcdbb0",
     "layout/Library/ccSystem/system_tweaks.sh": "855a2a956ffc68d434f50f25c9299e840eeda478a37dc1960fef49b6438c60b7",
     "layout/Library/PreferenceLoader/Preferences/RelaxTune.plist": "91dc06a838a97f960e9fead71f2e1656a97a002c4b19af4fede5ce41574317f4"
   },
@@ -153,11 +150,18 @@
   "top_level_preference_entry": {
     "path": "Library/PreferenceLoader/Preferences/FakeClockUp.plist",
     "packaged": false,
-    "reason": "Use cc优化系统 integrated entry only"
+    "reason": "Use cc\u4f18\u5316\u7cfb\u7edf integrated entry only"
   },
   "active_0_5_14_override": {
     "scope": "files and localization above pin archived 0.5.12 INPUTS, not the active rebuilt engine",
     "source_record": "compatibility-source.json",
     "device_tested": false
+  },
+  "retired_audio_test_fixture": {
+    "scope": "Historical test inputs only; never production sources or packaged payload",
+    "files": {
+      "tests/fixtures/retired_audio/DSP.c": "d20a4b2dcfeb0198df18b9163259029ca16cbc65828fac9733d8ce8a91349619",
+      "tests/fixtures/retired_audio/DSP.h": "56b966e466a0bb2262c12f39739d525e93a661c09d89e58b87e130710d081861"
+    }
   }
 }

@@ -18,7 +18,7 @@ static unsigned startupReadsPerLoad(void) {
 #ifdef RT_STARTUP_HAS_REFRESH
     return 15;
 #else
-    return 14;
+    return 13;
 #endif
 }
 static unsigned highRefreshReads(void) {
@@ -51,7 +51,7 @@ int main(int argc, const char **argv) {
         RTLazyBundleID = springboard ? @"com.apple.springboard" : (app ? @"com.example.startup" : @"com.example.extension");
         RTLazyBundlePath = app || springboard ? @"/fixture/Example.app" : @"/fixture/Example.appex";
         RTLazyPreferences = @{ @"Enabled": @(enabled), @"Network": @(network), @"TCPNoDelay": @(tcp),
-            @"HighRefresh": RTStartupLegacy, @"BalancedPower": @NO, @"ZombieReap": @YES };
+            @"HighRefresh": RTStartupLegacy, @"Audio": RTStartupLegacy, @"BalancedPower": @NO, @"ZombieReap": @YES };
         RTLazyMethods[0] = class_getClassMethod(RTLazySessionConfiguration.class, @selector(defaultSessionConfiguration));
         RTLazyMethods[1] = class_getClassMethod(RTLazySessionConfiguration.class, @selector(ephemeralSessionConfiguration));
         RTLazyOriginalIMPs[0] = currentIMP(0); RTLazyOriginalIMPs[1] = currentIMP(1);
@@ -72,6 +72,8 @@ int main(int argc, const char **argv) {
                 ((app || springboard) ? 2U : 1U) : ((app || springboard) ? 1U : 0U);
             check(loads == expectedLoads && loads == expectedActualLoads, "startup-exact-load-count");
             check(reads == loads * startupReadsPerLoad(), "startup-exact-preference-read-count");
+            check([RTLazyPreferenceReadKeys[@"Audio"] unsignedIntValue] == (RT_STARTUP_BASELINE ? loads : 0U),
+                  "audio-read-count-matches-version");
 #ifdef RT_STARTUP_HAS_REFRESH
             check(highRefreshReads() == loads, "baseline-reads-legacy-highrefresh-once-per-settings-load");
 #else
@@ -141,6 +143,9 @@ int main(int argc, const char **argv) {
                       "nonapp-has-no-main-startup-side-effects");
                 check(RTLazyTimerCreates == 0 && RTLazyTimerCancels == 0, "nonapp-has-no-main-timer");
             }
+            check([RTLazyPreferences[@"Audio"] isEqual:RTStartupLegacy], "legacy-audio-value-remains-opaque");
+            check([RTLazyPreferenceReadKeys[@"Audio"] unsignedIntValue] == (RT_STARTUP_BASELINE ? RTLazySyncs : 0U),
+                  "audio-never-read-by-current-startup-or-notifications");
             check(RTLazyPreferenceWrites == 0, "startup-and-notifications-never-write-preferences");
             check([RTLazyPreferences[@"HighRefresh"] isEqual:RTStartupLegacy], "legacy-value-remains-opaque-through-regression");
             printf("RT_STARTUP_SAMPLE loads=%u reads=%u highrefresh=%u dlopen=%u\n",

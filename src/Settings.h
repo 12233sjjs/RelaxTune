@@ -10,7 +10,6 @@ extern atomic_bool RTAnimationExcluded;
 extern atomic_bool RTNetwork;
 extern atomic_bool RTTCPNoDelay;
 extern atomic_bool RTBalancedPower;
-extern atomic_bool RTAudio;
 extern atomic_bool RTZombieReap;
 extern _Atomic(double) RTAnimationFactor;
 extern _Atomic(double) RTWakeAcceleration;

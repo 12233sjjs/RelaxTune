@@ -419,7 +419,7 @@ def check_removed_package(package):
             if key != 'Architecture':
                 assert fields.get(key, "").strip() == value.strip(), ("Package control differs from .23 source", key)
         assert fields.get('Architecture','').strip() == 'iphoneos-arm64e'
-        assert fields.get("Version", "").strip() == "0.5.24"
+        assert fields.get("Version", "").strip() == "0.5.25"
         conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
         assert conflicts == {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2"}
     with tempfile.TemporaryDirectory(prefix="fcu-remove-high-refresh-package-") as tmp:
