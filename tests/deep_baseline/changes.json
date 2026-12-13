@@ -21,7 +21,7 @@
    [
     [
      2,
-     11,
+     15,
      "为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.26 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；沿用 0.5.23 移除内置120Hz模块，0.5.24 温和化 FakeClockUp 运行时最大加速，不含 MemTrim，不适用于标准rootless。\n"
     ]
    ]
@@ -31,7 +31,7 @@
    [
     [
      0,
-     8,
+     12,
      ""
     ]
    ]
@@ -51,7 +51,7 @@
    [
     [
      0,
-     6,
+     10,
      ""
     ]
    ]
@@ -61,17 +61,17 @@
    [
     [
      1,
-     2,
+     3,
      "  \"version\": \"0.5.26\",\n"
     ],
     [
-     10,
      11,
+     12,
      "    \"src/FakeClockUpCompatibility.x\": \"31df66885303e060b0b7aed352625c402ced19bcc2684d45bed17ceffc6d00b7\",\n"
     ],
     [
-     47,
-     49,
+     48,
+     50,
      "    \"new_timers_or_observers\": false,\n"
     ]
    ]
@@ -110,94 +110,114 @@
      "static atomic_bool RTFCUBalancedPower = false;\n"
     ],
     [
-     48,
-     51,
+     47,
+     49,
+     ""
+    ],
+    [
+     50,
+     53,
      "static BOOL RTFCUEffectiveListedApps(void) {\n    return listedApps && RTBalancedAllowsAnimation(\n        atomic_load(&RTFCUBalancedPower), isSpringBoard,\n"
     ],
     [
-     79,
-     80,
+     66,
+     67,
+     ""
+    ],
+    [
+     82,
+     83,
      "static void settingsChanged(CFNotificationCenterRef center, void *observer, CFStringRef name,\n                            const void *object, CFDictionaryRef userInfo) {\n    // This new setting is read only; preserve every original FCU preference.\n    CFStringRef domain = CFSTR(\"com.12233sjjs.relaxtune\");\n    CFPreferencesAppSynchronize(domain);\n    id balanced = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR(\"BalancedPower\"), domain));\n    atomic_store(&RTFCUBalancedPower,\n        [balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : NO);\n"
     ],
     [
-     81,
-     86,
+     84,
+     89,
      "    isEnabled = (BOOL)[dict[@\"isEnabled\"] ?: @YES boolValue];\n    disableSB = (BOOL)[dict[@\"disableSB\"] ?: @NO boolValue];\n    BOOL whitelistMode = (BOOL)[dict[kWhitelistMode] ?: @YES boolValue];\n    if (isSpringBoard) {\n        listedApps = !disableSB;\n    } else {\n"
     ],
     [
-     90,
-     91,
-     ""
-    ],
-    [
+     93,
      94,
-     117,
      ""
     ],
     [
-     139,
-     140,
+     97,
+     121,
+     ""
+    ],
+    [
+     143,
+     144,
      "// A new native duration invalidates a previous accelerated-duration record.\n// Keep records during restoration and an eligible spring's superclass forward.\n"
     ],
     [
-     141,
-     142,
+     145,
+     146,
      "    if (!isRestoring && (!isEnabled || !RTFCUEffectiveListedApps() ||\n        RTFCUShouldPreserveScrollTiming(animation))) {\n        // The usual balanced/native path has no record. Avoid an unnecessary\n        // associated-object write; a real stale record must still be cleared.\n"
     ],
     [
-     148,
-     151,
+     152,
+     155,
      "    %orig(RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)\n              ? damping / durationMulti : damping);\n"
     ],
     [
-     153,
-     156,
+     157,
+     160,
      "    %orig(RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)\n              ? stiffness / (durationMulti * durationMulti) : stiffness);\n"
     ],
     [
-     158,
-     161,
+     162,
+     165,
      "    %orig(RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)\n              ? velocity / durationMulti : velocity);\n"
     ],
     [
-     163,
-     173,
+     167,
+     177,
      "    if (!RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)) {\n        RTFCUClearStaleDuration(self);\n        %orig;\n        return;\n    }\n    self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);\n    %orig(duration * durationMulti);\n"
     ],
     [
-     179,
-     185,
+     183,
+     189,
      "    if (!RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring) ||\n        [self isKindOfClass:%c(CASpringAnimation)]) {\n"
     ],
     [
-     189,
-     190,
+     193,
+     194,
      ""
     ],
     [
-     191,
-     192,
+     195,
+     196,
      "    %orig(duration * durationMulti);\n"
     ],
     [
-     198,
-     199,
+     202,
+     203,
      "    // lookup in that common case. Keep the original repeat/restore guard below.\n"
     ],
     [
-     200,
-     201,
+     204,
+     205,
      "    if (original && anim.repeatCount > 0) {\n"
     ],
     [
-     222,
-     223,
+     214,
+     231,
      ""
     ],
     [
-     230,
-     233,
+     243,
+     244,
      ""
+    ],
+    [
+     251,
+     254,
+     ""
+    ],
+    [
+     255,
+     255,
+     "        RTFCUInitializeCommonOriginalDurations();\n        %init;\n"
     ]
    ]
   ],
@@ -261,22 +281,22 @@
     ],
     [
      29,
-     78,
+     79,
      "// Process identity is established once by the main constructor. Both cold\n// start and Darwin notifications use the same scoped loader.\n"
     ],
     [
-     79,
      80,
+     81,
      "    CFPreferencesAppSynchronize(CFSTR(\"com.12233sjjs.relaxtune\"));\n"
     ],
     [
-     83,
-     86,
+     84,
+     87,
      "        BOOL fade = RTRead(@\"ReduceHomeScreenFade\", NO);\n        BOOL excluded = NO;\n        if (enabled && fade) {\n            id list = CFBridgingRelease(CFPreferencesCopyAppValue(\n                CFSTR(\"AnimationExcludedApps\"), CFSTR(\"com.12233sjjs.relaxtune\")));\n            excluded = RTIsAnimationExcluded(NSBundle.mainBundle.bundleIdentifier, list);\n        }\n        // Close the fade gate before clearing an old exclusion. On re-enable,\n        // publish the current list decision before opening either gate.\n        if (!fade) atomic_store(&RTReduceHomeScreenFade, false);\n        atomic_store(&RTAnimationExcluded, excluded);\n        if (fade) atomic_store(&RTReduceHomeScreenFade, true);\n        atomic_store(&RTBalancedPower, RTRead(@\"BalancedPower\", NO));\n        atomic_store(&RTZombieReap, RTRead(@\"ZombieReap\", NO));\n    } else {\n        atomic_store(&RTNetwork, RTRead(@\"Network\", YES));\n        atomic_store(&RTTCPNoDelay, RTRead(@\"TCPNoDelay\", NO));\n    }\n"
     ],
     [
-     90,
-     90,
+     91,
+     91,
      "    // Once injected, app hooks do not depend on RootHide's blacklist or game ID.\n    // The injector still controls whether this library is loaded in the first place.\n"
     ]
    ]
@@ -420,13 +440,18 @@
      "            check(!atomic_load(&RTFCUBalancedPower), \"normal-static-default\");\n"
     ],
     [
-     217,
+     207,
+     209,
+     "            RTScrollExpectHooks = observingDesktop;\n"
+    ],
+    [
      218,
+     219,
      "            check(atomic_load(&RTFCUBalancedPower) == saving, \"missing-invalid-default-normal-and-saved-bool-preserved\");\n"
     ],
     [
-     226,
      227,
+     228,
      ""
     ]
    ]
@@ -530,33 +555,43 @@
      "    require(predicate in source and predicate in baseline, \"stale predicate changed\")\n"
     ],
     [
-     181,
-     182,
+     120,
+     121,
+     ""
+    ],
+    [
+     123,
+     126,
+     "            \"RTFCUInitializeCommonOriginalDurations();\\n        %init;\" in source,\n            \"both setters must use one bounded helper initialized before hooks\")\n"
+    ],
+    [
+     183,
+     184,
      "            iterations, iterations if baseline else 0 if eligible or case.startswith(\"app-\") else iterations * (2 if spring else 1),\n"
     ],
     [
-     200,
-     201,
+     202,
+     203,
      "    return {cls: (1, 1 if baseline else 3 if cls == \"spring\" else 2, 0,\n"
     ],
     [
-     296,
-     297,
+     298,
+     299,
      "    lines = [\"# FCU 0.5.15 / 0.5.26 path-matched operation-counter review\", \"\",\n"
     ],
     [
-     316,
-     317,
+     318,
+     319,
      "             \"The source variants do NOT have equal power-policy semantics. Both use normal desktop for ordinary eligible/repeat/scroll paths. stale-balanced uses .15 App mode-off->balanced-on versus .26 desktop normal->saving. stale-desktop-saving uses .15 balanced desktop cool->LPM versus .26 desktop normal->saving with LPM OFF. stale-thermal holds .15 balanced-on / .26 normal while changing only thermal state. stale-unlisted uses desktop disableSB (otherwise eligible), not the always-native .26 App path. These are explicit path-matched property-operation comparisons, not identical-policy-input performance results. The independent manual-mode suite verifies App/LPM semantics.\", \"\",\n"
     ],
     [
-     329,
-     330,
+     331,
+     332,
      "             \"| Balanced app / protected scroll spring superclass chain | 1/0/2 | 2/0/0 |\",\n"
     ],
     [
-     334,
-     335,
+     336,
+     337,
      "             \"| Same stale scenario, spring | 1/0/2 | 3/0/1 |\", \"\",\n"
     ]
    ]
@@ -566,13 +601,8 @@
    [
     [
      30,
-     31,
-     "static void verifyState(BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger thermalReads) {\n"
-    ],
-    [
-     34,
      37,
-     "    check(RTScrollDarwinCount == (admitted ? 2u : 0u), \"exact-darwin-observer-count\");\n    BOOL names = RTScrollDarwinCount == 2 &&\n"
+     "static void verifyState(BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger thermalReads) {\n    RTScrollExpectHooks = admitted;\n    check(changedHooks() == (admitted ? 6u : 0u), \"exact-installed-hook-count\");\n    check(addedPropertyParts() == (admitted ? 3u : 0u), \"exact-added-property-count\");\n    check(RTScrollDarwinCount == (admitted ? 2u : 0u), \"exact-darwin-observer-count\");\n    BOOL names = RTScrollDarwinCount == 2 &&\n"
     ],
     [
      42,
@@ -580,53 +610,68 @@
      "    check(RTScrollFileReads == loads, \"exact-fcu-plist-read-count\");\n"
     ],
     [
-     109,
-     111,
-     "            NSUInteger loads = admitted ? 1 : 0, thermal = admitted ? 2 : 0;\n            verifyState(admitted, admitted && !saving, loads, thermal);\n"
+     57,
+     58,
+     "        check(admitted ? (hasRecord && animation.fcuOriginalDuration == nil) : !hasRecord,\n"
     ],
     [
-     112,
-     115,
+     84,
+     86,
      ""
     ],
     [
-     116,
-     119,
+     87,
+     88,
+     "            NSMutableDictionary *initial = [@{@\"BalancedPower\": @(saving), @\"isEnabled\": @YES,\n"
+    ],
+    [
+     111,
+     113,
+     "            NSUInteger loads = admitted ? 1 : 0, thermal = admitted ? 2 : 0;\n            verifyState(admitted, admitted && !saving, loads, thermal);\n"
+    ],
+    [
+     114,
+     117,
+     ""
+    ],
+    [
+     118,
+     122,
      "            loads += admitted; verifyState(admitted, NO, loads, thermal);\n            setPreference(@\"BalancedPower\", @NO, @Notify_Preferences);\n            loads += admitted; verifyState(admitted, admitted, loads, thermal);\n"
     ],
     [
-     121,
-     122,
-     "            verifyState(admitted, admitted, loads, thermal);\n"
-    ],
-    [
-     123,
      124,
-     "            verifyState(admitted, NO, loads, thermal);\n"
-    ],
-    [
      125,
-     126,
-     "            verifyState(admitted, NO, loads, thermal);\n"
-    ],
-    [
-     127,
-     128,
      "            verifyState(admitted, admitted, loads, thermal);\n"
     ],
     [
+     126,
+     127,
+     "            verifyState(admitted, NO, loads, thermal);\n"
+    ],
+    [
+     128,
      129,
-     133,
+     "            verifyState(admitted, NO, loads, thermal);\n"
+    ],
+    [
+     130,
+     131,
+     "            verifyState(admitted, admitted, loads, thermal);\n"
+    ],
+    [
+     132,
+     138,
      "            loads += admitted; verifyState(admitted, NO, loads, thermal);\n            setPreference(@\"isEnabled\", @YES, @Notify_Preferences); loads += admitted;\n            setPreference(@\"disableSB\", @YES, @Notify_Preferences); loads += admitted;\n            verifyState(admitted, NO, loads, thermal);\n"
     ],
     [
-     134,
-     135,
+     139,
+     140,
      "            loads += admitted; verifyState(admitted, admitted, loads, thermal);\n"
     ],
     [
-     144,
-     145,
+     149,
+     150,
      "                loads += admitted; verifyState(admitted, admitted && !mode, loads, thermal);\n"
     ]
    ]
@@ -635,29 +680,44 @@
    "93cff01f9cf27af35d2d69def30eab311164f36d87ae6b590cad707beda6d5ce",
    [
     [
-     114,
-     115,
+     23,
+     24,
+     "CHECKS = 489  # 6 startup + 12 states * 40 + 2 immutability + 1 saved duration\n"
+    ],
+    [
+     78,
+     82,
+     ""
+    ],
+    [
+     90,
+     93,
+     "    add(\"omit-admission\", \"        if (!isSpringBoard) return;\\n\", \"\", app, \"exact-installed-hook-count\")\n"
+    ],
+    [
+     120,
+     121,
      "    add(\"omit-fcu-observer\", \"CFSTR(Notify_Preferences)\", 'CFSTR(\"RTMutantMissingFCUNotification\")',\n"
     ],
     [
-     121,
-     122,
+     127,
+     128,
      "    add(\"ignore-saving\", \"atomic_load(&RTFCUBalancedPower)\", \"false\",\n"
     ],
     [
-     123,
-     127,
+     129,
+     133,
      ""
     ],
     [
-     201,
      202,
-     "        require(hashlib.sha256(source.encode()).hexdigest() ==\n"
+     202,
+     "        # The transition suite independently replays the exact .26 cache edits.\n        # Pin both sides here too: lifecycle runs against the actual derivative.\n"
     ],
     [
      204,
-     205,
-     ""
+     206,
+     "                \"fixed .23 plus the two .24 multiplier edits drifted\")\n        require(hashlib.sha256(source.encode()).hexdigest() ==\n                \"31df66885303e060b0b7aed352625c402ced19bcc2684d45bed17ceffc6d00b7\",\n                \"unexpected change beyond .26 bounded duration reuse\")\n"
     ]
    ]
   ],
@@ -701,37 +761,37 @@
     ],
     [
      171,
-     243,
+     251,
      ""
     ],
     [
-     254,
-     255,
+     262,
+     263,
      "    check(RTLazyObserverCount == 1 && RTLazyVisualCalls == 1, \"app-retains-main-startup-wiring\");\n"
     ],
     [
-     256,
-     257,
+     264,
+     265,
      ""
     ],
     [
-     258,
-     259,
+     266,
+     267,
      ""
     ],
     [
-     261,
-     263,
+     269,
+     271,
      ""
     ],
     [
-     373,
-     374,
+     381,
+     382,
      ""
     ],
     [
-     432,
-     433,
+     440,
+     441,
      "                @\"notification_observers\": @(RTLazyObserverCount) };\n"
     ]
    ]
@@ -1116,7 +1176,7 @@
    [
     [
      0,
-     6,
+     10,
      ""
     ]
    ]
@@ -1126,17 +1186,17 @@
    [
     [
      1,
-     2,
+     3,
      "  \"version\": \"0.5.26\",\n"
     ],
     [
-     10,
      11,
+     12,
      "    \"src/FakeClockUpCompatibility.x\": \"31df66885303e060b0b7aed352625c402ced19bcc2684d45bed17ceffc6d00b7\",\n"
     ],
     [
-     47,
-     49,
+     48,
+     50,
      "    \"new_timers_or_observers\": false,\n"
     ]
    ]
@@ -1193,17 +1253,17 @@
   ]
  },
  "production": {
-  "control": "5c97667921e0656bb79480d6d695d5ad609e403cfc9e845d4d73b7a3a59a4343",
-  "layout/Library/ccSystem/FakeClockUp/NOTICE": "cc6c18faccff0ed696bd5299c87565159ce7125d9221f005c7198f347f679957",
-  "layout/Library/ccSystem/FakeClockUp/compatibility-source.json": "c1596a3de8910984790e2bcfb741fd3186d1b0badc423dedc01c981d06edfb01",
+  "control": "14a6cc26e409f948bb026f89f76af88054975c001ecfbe8361e4d5171ab1aec7",
+  "layout/Library/ccSystem/FakeClockUp/NOTICE": "26bc1657abbf3e595473569ead0d1cc54a6952e263960df7edb0d988036bdcec",
+  "layout/Library/ccSystem/FakeClockUp/compatibility-source.json": "5458e3277c6ac8ddb27e187dce829d33ba0ab63a055916d9ebbab708cb74c154",
   "prefs/RootController.m": "897ecc8a579a8bfffca1d616e277b86816eace83133bf5e0a0c95c07fcd79f68",
-  "src/FakeClockUpCompatibility.x": "2c83da254095b881ed875472536e953c84ca9238f7d3108a94e2146583aff0f2",
+  "src/FakeClockUpCompatibility.x": "b756fe049b3ca6e975acad9f8b3b2050160452cfc49bceb4b5b01657a1718126",
   "src/Network.x": "7cf46d12b6fdfe131ae8b4c952be5030e94c74fdc06d413665d6d74891b78546",
-  "src/Settings.h": "c7eb54032a163759e8b9550e699eec98f6719ee60d24974abad7803dbf9f5b72",
-  "src/Settings.m": "867a73f3dca01e95d525b06e7ad3431928c7a102376dbe77832d0373ee3aaf02",
-  "src/Tweak.x": "e7880a24d4dfd71ffcff5b76e5f8eb2223d03f36c2ed11f90de02a5f57e0dd80",
+  "src/Settings.h": "092893fa0da5345c545a1300b4499a522c79e3ca1d45b7500e09f127c857efc2",
+  "src/Settings.m": "1b7614be819c3aa12cb7e4d76568249082ac9aee3b2c039c5eddc741b565a913",
+  "src/Tweak.x": "49d56dbd30af6d85f94af119c95911922da30d2a1898f4b400dda3f54b22a6cc",
   "src/VisualDimming.x": "5d55128af0ac8c9aa52304431e87a5a5a68073be8b272e862c90c6c311469da4",
-  "third_party/fakeclockup/NOTICE": "90ac53088de5c15a0d77c022bfe55550ef7d80c17b599359fb42ede4fba6c365",
-  "third_party/fakeclockup/compatibility-source.json": "c1596a3de8910984790e2bcfb741fd3186d1b0badc423dedc01c981d06edfb01"
+  "third_party/fakeclockup/NOTICE": "05bcb3635f8be5a427b9d9ff9b3e6188e477229d70400aabaf089f3d4b988712",
+  "third_party/fakeclockup/compatibility-source.json": "5458e3277c6ac8ddb27e187dce829d33ba0ab63a055916d9ebbab708cb74c154"
  }
 }

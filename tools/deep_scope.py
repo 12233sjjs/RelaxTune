@@ -6,7 +6,7 @@ import lightweight_scope as prev
 
 def baseline(root):
     path = root/'tests/deep_baseline/changes.json'
-    assert prev.digest(path) == '1f233d368d105be193b947d3dccb9b082601e4d711deb9133cae27881e841f11'
+    assert prev.digest(path) == '0672f71a40e0cee3ef6a195a4540024ebffbc489559d55ed0f46f98e57f6abc7'
     data = json.loads(path.read_text())
     assert data['base'] == 'c2a967cbfa864b3489d5e55b06d73b6af704800a'
     return data
@@ -38,7 +38,7 @@ def audit(root):
         assert not p.is_symlink() and p.is_file()
         assert stat.S_IMODE(p.stat().st_mode) == files[name]['mode']
         digest = expected.get(name,prev.PINNED.get(name,files[name]['sha256']))
-        assert prev.digest(p) == digest, 'Outside .27 scope: '+name
+        assert prev.digest(p) == digest, 'Outside .28 scope: '+name
     for name in ('FakeClockUpCompatibility.x','Network.x'):
         assert (root/'tests/deep_baseline'/name).read_bytes() == old_bytes(root,'src/'+name)
     return True

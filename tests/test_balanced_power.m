@@ -205,7 +205,8 @@ int main(int argc, const char **argv) {
             RTScrollFixtureEnterApp = YES;
             RT_SCROLL_INSTALL();
             BOOL observingDesktop = ![RTScrollFixtureBundleID isEqualToString:@"org.fixture"];
-            RTScrollExpectHooks = observingDesktop;
+            RTScrollExpectHooks = observingDesktop && [caseName isEqualToString:@"startup-saved-false"] &&
+                RTScrollFixtureThermal < NSProcessInfoThermalStateSerious;
             check(RTScrollFixturePowerReads == 0, "no-startup-lpm-read");
             check(observingDesktop ? (RTScrollThermalReadsAtRegistration > 0 &&
                   RTScrollFixtureThermalReads > RTScrollThermalReadsAtRegistration) :

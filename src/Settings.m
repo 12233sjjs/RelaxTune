@@ -64,9 +64,10 @@ void RTLoadNetworkSettings(void) {
     RTLoadNetworkSettingsAfterSync();
 }
 
-void RTLoadDesktopSettings(void) {
+void RTLoadDesktopSettings(BOOL includePower) {
     CFPreferencesAppSynchronize(RTDomain);
     RTLoadDesktopSettingsAfterSync(atomic_load(&RTEnabled));
+    if (includePower) RTLoadPowerSettingsAfterSync();
 }
 
 void RTLoadPowerSettings(void) {

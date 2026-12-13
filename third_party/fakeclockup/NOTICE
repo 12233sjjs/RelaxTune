@@ -1,3 +1,7 @@
+0.5.28 TEST additional modification notice (2026-12-13):
+Install animation hooks and duration cache once on first eligible desktop configuration.
+Thermal and preference notifications remain active.
+
 0.5.27 TEST additional modification notice (2026-12-13):
 The source derivative publishes a coherent eight-byte configuration per setter,
 selectively reloads mode and engine preferences, handles the same spring's

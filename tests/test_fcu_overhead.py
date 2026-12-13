@@ -118,10 +118,12 @@ def validate():
             "repeat guard/finally changed")
     require("%property (nonatomic, strong) NSNumber *fcuOriginalDuration;" in source,
             "actual Logos property required")
+    ensure = source.split("static void RTFCUEnsureHooksForCurrentConfig(void) {", 1)[1].split("\n}", 1)[0]
     require(source.count("self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);") == 2 and
             source.count("return @(duration);") == 1 and
-            "RTFCUInitializeCommonOriginalDurations();\n        %init;" in source,
-            "both setters must use one bounded helper initialized before hooks")
+            "RTFCUInitializeCommonOriginalDurations();" in ensure and
+            ensure.index("RTFCUInitializeCommonOriginalDurations();") < ensure.index("%init;"),
+            "both setters must use one bounded helper initialized before lazy hooks")
     require("#define main RTOverheadLegacyMain" in fixture and '#include "test_scroll_compatibility.m"' in fixture,
             "fixture must reuse legacy CA stubs and configuration")
     for token in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject(", "objc_setAssociatedObject("):
@@ -294,7 +296,7 @@ def compare_box_requests(results):
 
 def write_report(review, report):
     portable = report.get("validation_only", True)
-    lines = ["# FCU 0.5.15 / 0.5.27 path-matched operation-counter review", "",
+    lines = ["# FCU 0.5.15 / 0.5.28 path-matched operation-counter review", "",
              "## Verdict", "",
              ("PASS native property-operation and numberWithDouble-request comparisons with compile-success negatives."
               if report.get("passed") else

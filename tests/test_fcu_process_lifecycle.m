@@ -28,10 +28,10 @@ static NSUInteger addedPropertyParts(void) {
         (class_getProperty([CAAnimation class], "fcuOriginalDuration") != NULL);
 }
 // 40 checks per state; the same checks run even for incorrectly admitted mutants.
-static void verifyState(BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger files, NSUInteger thermalReads) {
-    RTScrollExpectHooks = admitted;
-    check(changedHooks() == (admitted ? 6u : 0u), "exact-installed-hook-count");
-    check(addedPropertyParts() == (admitted ? 3u : 0u), "exact-added-property-count");
+static void verifyState(BOOL hooksInstalled, BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger files, NSUInteger thermalReads) {
+    RTScrollExpectHooks = hooksInstalled;
+    check(changedHooks() == (hooksInstalled ? 6u : 0u), "exact-installed-hook-count");
+    check(addedPropertyParts() == (hooksInstalled ? 3u : 0u), "exact-added-property-count");
     check(RTScrollDarwinCount == (admitted ? 3u : 0u), "exact-darwin-observer-count");
     BOOL names = RTScrollDarwinCount == 3 &&
         [(__bridge NSString *)RTScrollDarwinNames[2] isEqualToString:@"com.12233sjjs.relaxtune.power"] &&
@@ -55,7 +55,7 @@ static void verifyState(BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger 
         closeTo(animation.duration, 3.25, "repeat-original-duration-preserved");
         check(animation.durationWrites == (allow ? 2u : 1u), "repeat-original-setter-count");
         BOOL hasRecord = [animation respondsToSelector:@selector(fcuOriginalDuration)];
-        check(admitted ? (hasRecord && animation.fcuOriginalDuration == nil) : !hasRecord,
+        check(hooksInstalled ? (hasRecord && animation.fcuOriginalDuration == nil) : !hasRecord,
               "repeat-record-consumed-or-never-installed");
         check(layer.addCalls == 1 && layer.lastAnimation == animation, "repeat-layer-forwarded-once");
     }
@@ -82,8 +82,10 @@ int main(int argc, const char **argv) {
             RTScrollFixtureBundlePath = input[@"path"];
             RTScrollFixtureExecutable = input[@"executable"];
             BOOL admitted = [input[@"admitted"] boolValue], saving = [input[@"saving"] boolValue];
+            BOOL engineEnabled = input[@"enabled"] ? [input[@"enabled"] boolValue] : YES;
+            BOOL hooksInstalled = admitted && engineEnabled && !saving;
             BOOL whitelist = [input[@"whitelist"] boolValue], member = [input[@"member"] boolValue];
-            NSMutableDictionary *initial = [@{@"BalancedPower": @(saving), @"isEnabled": @YES,
+            NSMutableDictionary *initial = [@{@"BalancedPower": @(saving), @"isEnabled": @(engineEnabled),
                 @"disableSB": @NO, @"duration": @0.25, @"whitelistMode": @(whitelist)} mutableCopy];
             for (id identity in @[input[@"bundle"], input[@"host"]]) if ([identity isKindOfClass:NSString.class]) {
                 initial[[@"Enable-" stringByAppendingString:identity]] = @(member);
@@ -108,31 +110,34 @@ int main(int argc, const char **argv) {
             check(admitted ? RTScrollThermalReadsAtRegistration == 1 : RTScrollThermalReadsAtRegistration == 0,
                   "thermal-read-before-registration");
             NSUInteger loads = admitted ? 1 : 0, files = loads, thermal = admitted ? 2 : 0;
-            verifyState(admitted, admitted && !saving, loads, files, thermal);
+            verifyState(hooksInstalled, admitted, admitted && engineEnabled && !saving, loads, files, thermal);
             // Both notifications and all manual mode transitions preserve admission.
             RTScrollPostDarwin(@"com.12233sjjs.relaxtune.network");
             RTScrollPostDarwin(@"com.12233sjjs.relaxtune.desktop");
             RTScrollPostDarwin(@"com.12233sjjs.relaxtune.enabled");
             setPreference(@"BalancedPower", @YES, @"com.12233sjjs.relaxtune.changed");
-            loads += admitted; files += admitted; verifyState(admitted, NO, loads, files, thermal);
+            loads += admitted; files += admitted; verifyState(hooksInstalled, admitted, NO, loads, files, thermal);
             setPreference(@"BalancedPower", @NO, @"com.12233sjjs.relaxtune.power");
-            loads += admitted; verifyState(admitted, admitted, loads, files, thermal);
+            hooksInstalled = admitted && engineEnabled; loads += admitted;
+            verifyState(hooksInstalled, admitted, hooksInstalled, loads, files, thermal);
             RTScrollFixtureLowPower = YES;
             [[NSNotificationCenter defaultCenter] postNotificationName:NSProcessInfoPowerStateDidChangeNotification object:nil];
-            verifyState(admitted, admitted, loads, files, thermal);
+            verifyState(hooksInstalled, admitted, hooksInstalled, loads, files, thermal);
             thermalEvent(NSProcessInfoThermalStateSerious); thermal += admitted;
-            verifyState(admitted, NO, loads, files, thermal);
+            verifyState(hooksInstalled, admitted, NO, loads, files, thermal);
             thermalEvent(NSProcessInfoThermalStateCritical); thermal += admitted;
-            verifyState(admitted, NO, loads, files, thermal);
+            verifyState(hooksInstalled, admitted, NO, loads, files, thermal);
             thermalEvent(NSProcessInfoThermalStateFair); thermal += admitted;
-            verifyState(admitted, admitted, loads, files, thermal);
+            verifyState(hooksInstalled, admitted, hooksInstalled, loads, files, thermal);
             setPreference(@"isEnabled", @NO, @Notify_Preferences);
-            files += admitted; verifyState(admitted, NO, loads, files, thermal);
-            setPreference(@"isEnabled", @YES, @Notify_Preferences); files += admitted;
+            files += admitted; verifyState(hooksInstalled, admitted, NO, loads, files, thermal);
+            setPreference(@"isEnabled", @YES, @Notify_Preferences);
+            hooksInstalled = admitted; files += admitted;
+            verifyState(hooksInstalled, admitted, admitted, loads, files, thermal);
             setPreference(@"disableSB", @YES, @Notify_Preferences); files += admitted;
-            verifyState(admitted, NO, loads, files, thermal);
+            verifyState(hooksInstalled, admitted, NO, loads, files, thermal);
             setPreference(@"disableSB", @NO, @Notify_Preferences);
-            files += admitted; verifyState(admitted, admitted, loads, files, thermal);
+            files += admitted; verifyState(hooksInstalled, admitted, hooksInstalled, loads, files, thermal);
             NSDictionary *saved = [preferences copy];
             for (unsigned mode = 0; mode < 2; mode++) {
                 NSMutableDictionary *dict = [preferences mutableCopy]; dict[@"BalancedPower"] = @(mode);
@@ -142,7 +147,7 @@ int main(int argc, const char **argv) {
                     dict[[@"Disable-" stringByAppendingString:identity]] = @(!member);
                 }
                 preferences = dict; RTScrollPostDarwin(@"com.12233sjjs.relaxtune.changed");
-                loads += admitted; files += admitted; verifyState(admitted, admitted && !mode, loads, files, thermal);
+                loads += admitted; files += admitted; verifyState(hooksInstalled, admitted, admitted && !mode, loads, files, thermal);
                 check([preferences isEqualToDictionary:dict], "notifications-never-rewrite-preferences");
             }
             check([saved[@"duration"] isEqual:@0.25] && [preferences[@"duration"] isEqual:@0.25],

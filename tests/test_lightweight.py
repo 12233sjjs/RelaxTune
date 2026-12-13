@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-""".27 production and installed-payload checks. No device performance claim."""
+""".28 production and installed-payload checks. No device performance claim."""
 from pathlib import Path
 import json, plistlib, re, sys, shutil, tempfile
 R = Path(__file__).resolve().parents[1]
@@ -36,7 +36,7 @@ assert all(x in fc['footerText'] for x in ('0.65', '1.54', '不控制动画', '�
 assert '2.5' not in fc['footerText']
 if len(sys.argv) == 2:
     pkg = Path(sys.argv[1]); lib, = [p for p in (pkg/'Library', pkg/'var/jb/Library') if p.is_dir()]
-    assert 'Version: 0.5.27\n' in (pkg/'DEBIAN/control').read_text()
+    assert 'Version: 0.5.28\n' in (pkg/'DEBIAN/control').read_text()
     assert len([f for f in lib.rglob('*') if f.is_file()]) == 23
     installed = (lib/'PreferenceBundles/RelaxTunePrefs.bundle/Root.plist').read_bytes()
     assert plistlib.dumps(plistlib.loads(installed)) == plistlib.dumps(settings)
@@ -60,8 +60,8 @@ else:
                   'src/VisualDimming.x','src/FakeClockUpCompatibility.x','prefs/Resources/Root.plist'):
             path = copy/p; raw = path.read_bytes(); path.write_bytes(raw+b'\n')
             try: gate.audit(copy)
-            except AssertionError as exc: assert str(exc) == 'Outside .27 scope: '+p
+            except AssertionError as exc: assert str(exc) == 'Outside .28 scope: '+p
             else: raise AssertionError('Unexpected edit accepted: '+p)
             path.write_bytes(raw)
         assert gate.audit(copy)
-print('PASS .27 production scope, removed state, defaults and controls; no device measurement')
+print('PASS .28 production scope, removed state, defaults and controls; no device measurement')

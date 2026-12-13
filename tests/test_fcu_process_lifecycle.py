@@ -21,7 +21,7 @@ FIXTURE = TESTS / "test_fcu_process_lifecycle.m"
 BASELINE = TESTS / "fcu_process_baseline.x"
 BASELINE_COMMIT = "8e1c6f05d108497f946fa7aff0090c9fbc613116"
 BASELINE_SHA = "141b431aedbbdae208a27a9c8b970eef90ac42bf7d50923646067df28311e212"
-CHECKS = 489  # 6 startup + 12 states * 40 + 2 immutability + 1 saved duration
+CHECKS = 529  # 6 startup + 13 states * 40 + 2 immutability + 1 saved duration
 spec = importlib.util.spec_from_file_location("lifecycle_balanced", TESTS / "test_balanced_power.py")
 balanced = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(balanced)
@@ -76,6 +76,10 @@ def cases():
             for whitelist, member in selections:
                 name = f"{identity['identity']}-{'saving' if saving else 'normal'}-w{int(whitelist)}m{int(member)}"
                 output.append(dict(identity, name=name, saving=saving, whitelist=whitelist, member=member))
+    disabled = dict(identities()[1])
+    disabled.update(identity="springboard-disabled-startup", name="springboard-disabled-startup",
+                    saving=False, whitelist=True, member=True, enabled=False)
+    output.append(disabled)
     return output
 
 
@@ -84,7 +88,9 @@ def controls(source):
     out = []
     def add(name, old, new, case, assertion):
         out.append((name, replace_once(source, old, new), case, assertion))
-    add("omit-admission", "        if (!isSpringBoard) return;\n", "", app, "exact-installed-hook-count")
+    add("omit-admission", "        if (!isSpringBoard) return;\n", "", app, "exact-darwin-observer-count")
+    add("disabled-startup-unconditional-hooks", "if (!config.enabled || !RTFCUEffectiveListedApps(config)) return;", "if (false) return;",
+        "springboard-disabled-startup", "exact-installed-hook-count")
     add("skip-all-desktop", "        if (!isSpringBoard) return;", "        return;",
         "springboard-normal-w1m1", "exact-installed-hook-count")
     add("reject-widget", '[bundleID hasPrefix:@"com.apple.chrono.WidgetRenderer"]', 'NO',
@@ -194,15 +200,10 @@ def main():
             b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n',
             b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n'
             b'    durationMulti = RTFCUTransitionMultiplier(durationMulti);\n', 1)
-        # The transition suite independently replays the exact .26 cache edits.
-        # Pin both sides here too: lifecycle runs against the actual derivative.
         require(hashlib.sha256(projected).hexdigest() ==
                 "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
-                "fixed .23 plus the two .24 multiplier edits drifted")
-        require(digest(TESTS / "deep_baseline/FakeClockUpCompatibility.x") ==
-                "31df66885303e060b0b7aed352625c402ced19bcc2684d45bed17ceffc6d00b7",
-                "unexpected change beyond .26 bounded duration reuse")
-        require(hashlib.sha256(source.encode()).hexdigest()=="2c83da254095b881ed875472536e953c84ca9238f7d3108a94e2146583aff0f2", "unexpected .27 FCU source drift")
+                "unexpected pinned .26 bounded-duration projection")
+        require(hashlib.sha256(source.encode()).hexdigest()=="b756fe049b3ca6e975acad9f8b3b2050160452cfc49bceb4b5b01657a1718126", "unexpected .28 FCU source drift")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):
             require(forbidden not in fixture, "handwritten hook logic forbidden: " + forbidden)

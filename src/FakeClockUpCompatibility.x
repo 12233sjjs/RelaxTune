@@ -1,4 +1,4 @@
-// FakeClockUp derivative for RelaxTune 0.5.27 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.28 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
 // manual normal/saving modes with thermal protection; saved FCU values preserved.
@@ -45,6 +45,8 @@ static __thread const void *RTFCUSpringForward;
 static atomic_bool RTFCUPowerConstrained = true;
 static NSLock *RTFCUPowerStateLock;
 static id RTFCUThermalObserver;
+static atomic_bool RTFCUHooksInstalled = false;
+static void RTFCUEnsureHooksForCurrentConfig(void);
 
 static BOOL RTFCUEffectiveListedApps(RTFCUConfig config) {
     return config.listed && RTBalancedAllowsAnimation(
@@ -62,6 +64,7 @@ static void RTFCURefreshPowerState(void) {
         thermal == NSProcessInfoThermalStateCritical;
     atomic_store(&RTFCUPowerConstrained, constrained);
     [RTFCUPowerStateLock unlock];
+    RTFCUEnsureHooksForCurrentConfig();
 }
 
 static void RTFCUStartPowerObservation(void) {
@@ -115,6 +118,7 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
         if (!modeOnly) RTFCULoadEngine(&next);
         atomic_store(&RTFCUSettings, next);
     } @finally { [RTFCUWriterLock unlock]; }
+    RTFCUEnsureHooksForCurrentConfig();
 }
 
 @interface CAAnimation (FakeClockUp)
@@ -209,6 +213,23 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
 }
 %end
 
+// Install once, on the UI thread, only after the current snapshot admits desktop
+// timing. Thermal and preference observers remain active while hooks are dormant.
+static void RTFCUEnsureHooksForCurrentConfig(void) {
+    if (atomic_load(&RTFCUHooksInstalled)) return;
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ RTFCUEnsureHooksForCurrentConfig(); });
+        return;
+    }
+    if (atomic_load(&RTFCUHooksInstalled)) return;
+    RTFCUConfig config = RTFCUReadConfig();
+    if (!config.enabled || !RTFCUEffectiveListedApps(config)) return;
+    bool expected = false;
+    if (!atomic_compare_exchange_strong(&RTFCUHooksInstalled, &expected, true)) return;
+    RTFCUInitializeCommonOriginalDurations();
+    %init;
+}
+
 %ctor {
     @autoreleasepool {
         if (!isUIAppProcess()) return;
@@ -232,7 +253,5 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
                                         settingsChanged, CFSTR("com.12233sjjs.relaxtune.power"), NULL,
                                         CFNotificationSuspensionBehaviorCoalesce);
         settingsChanged(NULL, NULL, NULL, NULL, NULL);
-        RTFCUInitializeCommonOriginalDurations();
-        %init;
     }
 }

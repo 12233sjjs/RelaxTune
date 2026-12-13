@@ -209,6 +209,14 @@ static void routeMatrix(BOOL desktop) {
         check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 1, "power-reads-only-mode");
         checkReadKeys(before, @[@"BalancedPower"], 1, "power-excludes-engine-keys");
         check(atomic_load(&RTBalancedPower), "power-publishes-mode");
+        before = [RTLazyPreferenceReadKeys copy]; syncs = RTLazySyncs;
+        reads = RTLazyPreferenceReads; queued = RTLazyAsyncEnqueued;
+        check(sendChannel(CFSTR("com.12233sjjs.relaxtune.power")) == 1 &&
+              sendChannel(CFSTR("com.12233sjjs.relaxtune.desktop")) == 1, "paired-channels");
+        drain();
+        check(RTLazySyncs == syncs + 1 && RTLazyAsyncEnqueued == queued + 1 &&
+              RTLazyPreferenceReads == reads + 3, "paired-single-sync");
+        checkReadKeys(before, @[@"ReduceHomeScreenFade", @"ZombieReap", @"BalancedPower"], 1, "paired-keys");
     } else {
         // Exercise real flag changes without installing more hooks in this cold-start sample.
         // The disabled master in the following burst then allows both keys to be reloaded.

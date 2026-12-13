@@ -6,9 +6,9 @@ def baseline(root):
  root=Path(root); return json.loads((root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').read_text())
 def audit(root):
  root=Path(root); rec=baseline(root); paths={x['path']:x for x in rec['files']}
- version = '0.5.27' if 'Version: 0.5.27\n' in (root/'control').read_text() else '0.5.26' if 'Version: 0.5.26\n' in (root/'control').read_text() else '0.5.25'
+ version = '0.5.28' if 'Version: 0.5.28\n' in (root/'control').read_text() else '0.5.26' if 'Version: 0.5.26\n' in (root/'control').read_text() else '0.5.25'
  assert (root/'control').read_text().count('Version: '+version+'\n')==1
- if version=='0.5.27':
+ if version=='0.5.28':
   import deep_scope
   deep_scope.audit(root)
  if version=='0.5.26':
@@ -29,7 +29,7 @@ def audit(root):
 def project_024(root,dest):
  root=Path(root);dest=Path(dest);shutil.copytree(root,dest,ignore=shutil.ignore_patterns('.git','work','validation','__pycache__','.theos','packages'),dirs_exist_ok=True)
  rec=baseline(root)
- if 'Version: 0.5.27\n' in (root/'control').read_text():
+ if 'Version: 0.5.28\n' in (root/'control').read_text():
   import deep_scope
   deep_scope.project(root,dest)
   root=dest

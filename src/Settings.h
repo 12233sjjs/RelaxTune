@@ -12,7 +12,7 @@ extern atomic_bool RTBalancedPower;
 extern atomic_bool RTZombieReap;
 void RTLoadSettings(BOOL springboard);
 void RTLoadNetworkSettings(void);
-void RTLoadDesktopSettings(void);
+void RTLoadDesktopSettings(BOOL includePower);
 void RTLoadPowerSettings(void);
 BOOL RTShouldLoadAppHooks(void);
 BOOL RTShouldLoadMainTweak(NSString *bundleIdentifier, BOOL isApplicationBundle);

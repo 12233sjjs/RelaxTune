@@ -42,9 +42,9 @@ static void RTApplySettingsFlags(unsigned flags) {
     if (flags & (RTReloadFull | RTReloadEnabled)) {
         RTLoadSettings(RTSpringBoard);
     } else {
-        if (flags & RTReloadDesktop) RTLoadDesktopSettings();
+        if (flags & RTReloadDesktop) RTLoadDesktopSettings((flags & RTReloadPower) != 0);
+        else if (flags & RTReloadPower) RTLoadPowerSettings();
         if (flags & RTReloadNetwork) RTLoadNetworkSettings();
-        if (flags & RTReloadPower) RTLoadPowerSettings();
     }
     if (!RTSpringBoard) {
         RTInstallAppNetworkHooksIfNeeded();
