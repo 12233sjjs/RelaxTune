@@ -103,8 +103,13 @@ jobs:
         run: |
           brew list ldid >/dev/null 2>&1 || brew install ldid
           brew list dpkg >/dev/null 2>&1 || brew install dpkg
-          git clone https://github.com/roothide/theos.git "$THEOS"
-          git -C "$THEOS" checkout --detach 958fea4f779943505b15b93c88bb4db8d97b346d
+          # The pinned revision is still fetchable but not in the default clone.
+          git init -q "$THEOS"
+          git -C "$THEOS" remote add origin https://github.com/roothide/theos.git
+          pin=958fea4f779943505b15b93c88bb4db8d97b346d
+          git -C "$THEOS" fetch --no-tags --depth=1 origin "$pin"
+          git -C "$THEOS" checkout --detach FETCH_HEAD
+          test "$(git -C "$THEOS" rev-parse HEAD)" = "$pin"
           git -C "$THEOS" submodule update --init --recursive
           sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
           mkdir -p "$THEOS/sdks"
