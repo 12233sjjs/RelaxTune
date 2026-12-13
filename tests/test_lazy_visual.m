@@ -12,7 +12,24 @@
 - (NSString *)bundleIdentifier { return @"com.apple.springboard"; }
 - (NSString *)bundlePath { return @"/fixture/SpringBoard.app"; }
 @end
-@implementation RTLazyVisualApplicationIcon @end
+static id RTTargetID;
+static unsigned RTTargetFault;
+@implementation RTLazyVisualApplicationIcon
+- (BOOL)respondsToSelector:(SEL)s {
+    if (s == @selector(applicationBundleID) && RTTargetFault == 1) return NO;
+    return [super respondsToSelector:s];
+}
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)s {
+    if (s == @selector(applicationBundleID) && RTTargetFault == 2)
+        return [NSMethodSignature signatureWithObjCTypes:"d@:"];
+    return [super methodSignatureForSelector:s];
+}
+- (id)applicationBundleID {
+    if (RTTargetFault == 3) [NSException raise:@"Test" format:@"unavailable"];
+    if (RTTargetFault == 4) return nil;
+    return RTTargetID ?: @"com.example.blocked";
+}
+@end
 @implementation RTLazyVisualFolderIcon @end
 @implementation RTLazyVisualLockManager
 + (instancetype)sharedInstance {
@@ -66,7 +83,7 @@ static void loadVisualSettings(BOOL enabled, BOOL fade, BOOL excluded) {
     check(RTLazyVisualPreferenceReads == reads + (enabled && fade ? 5u : 4u) &&
           RTLazyVisualExclusionReads == lists + (enabled && fade ? 1u : 0u),
           "exclusion-read-only-for-active-fade");
-    check(atomic_load(&RTAnimationExcluded) == excluded, "reload-publishes-current-exclusion");
+    check(RTIsTargetExcluded(@"com.example.blocked") == excluded, "reload-publishes-current-exclusion");
 }
 static void preferences(BOOL enabled, BOOL fade) {
     RTLazyVisualPreferences = @{ @"Enabled": @(enabled), @"ReduceHomeScreenFade": @(fade) };
@@ -217,7 +234,7 @@ static void offOn(void) {
 static void eligibility(const char *detail) {
     if (strcmp(detail, "excluded") == 0) {
         RTLazyVisualPreferences = @{@"Enabled": @YES, @"ReduceHomeScreenFade": @YES,
-            @"AnimationExcludedApps": @[@17, @"COM.APPLE.SPRINGBOARD"]};
+            @"AnimationExcludedApps": @[@17, @"COM.EXAMPLE.BLOCKED"]};
         loadVisualSettings(YES, YES, YES);
     } else {
         preferences(YES, YES);
@@ -232,10 +249,29 @@ static void eligibility(const char *detail) {
     probePair(s, c, YES, "runtime-ineligible-native");
     RTLazyVisualLocked = NO; RTLazyVisualReduceMotion = NO;
     if (strcmp(detail, "excluded") == 0) {
+        RTTargetID = @"com.example.other";
+        probePair(s, c, NO, "different-icon-reduced");
+        for (RTTargetFault = 1; RTTargetFault <= 4; RTTargetFault++)
+            probePair(s, c, YES, "unavailable-identity-native");
+        RTTargetFault = 0;
+        for (id invalid in @[@"", @42, @"bad identity", @"app..name", @"com.apple.springboard"]) {
+            RTTargetID = invalid;
+            probePair(s, c, YES, "invalid-identity-native");
+        }
+        RTTargetID = nil;
+        probePair(s, c, YES, "same-blocked-target-again");
+        RTLazyVisualPreferences = @{@"ReduceHomeScreenFade": @YES,
+            @"AnimationExcludedApps": @[@"com.apple.springboard"]};
+        loadVisualSettings(YES, YES, NO);
+        probePair(s, c, NO, "springboard-is-not-the-target");
+        RTLazyVisualPreferences = @{@"ReduceHomeScreenFade": @YES,
+            @"AnimationExcludedApps": @"corrupt"};
+        loadVisualSettings(YES, YES, NO);
+        probePair(s, c, YES, "invalid-container-native");
         // A live exclusion must not stick across either gate closing.
         preferences(YES, NO);
         RTLazyVisualPreferences = @{@"ReduceHomeScreenFade": @YES,
-            @"AnimationExcludedApps": @[@"com.apple.springboard"]};
+            @"AnimationExcludedApps": @[@"com.example.blocked"]};
         loadVisualSettings(YES, YES, YES);
         preferences(NO, YES);
         preferences(YES, YES);

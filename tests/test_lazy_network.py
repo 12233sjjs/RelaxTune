@@ -68,6 +68,8 @@ def controls(tweak, network):
     app = region(tweak, "void RTInstallAppNetworkHooksIfNeeded(void) {")
     tcp = region(network, "void RTInstallSocketHookIfNeeded(void) {")
     callback = region(tweak, "static void RTSettingsChanged(")
+    apply = region(tweak, "static void RTApplySettingsFlags(")
+    queue = region(tweak, "static void RTQueueSettingsReload(")
     add("url-ignore-master", replace(tweak, app, replace(app, "!atomic_load(&RTEnabled) || ", "")),
         network, "master-disabled", "master-disabled-startup-no-installs")
     add("socket-ignore-master", tweak,
@@ -75,17 +77,17 @@ def controls(tweak, network):
         "master-disabled", "master-disabled-startup-no-installs")
     # Do not call factories AFTER the duplicate installation in this isolated
     # case: the semantic counter assertion, never recursion/crash, kills it.
-    add("url-no-once", replace(tweak, app, replace(app,
+    add("url-no-once", replace(tweak, app, replace(replace(app, "atomic_load(&RTAppNetworkHooksInstalled) || ", ""),
         "atomic_compare_exchange_strong(&RTAppNetworkHooksInstalled, &expected, true)", "YES")),
         network, "cold-default", "repeated-notifications-no-install")
-    add("socket-no-once", tweak, replace(network, tcp, replace(tcp,
+    add("socket-no-once", tweak, replace(network, tcp, replace(replace(tcp, "atomic_load(&RTSocketHookInstalled) || ", ""),
         "if (!atomic_compare_exchange_strong(&RTSocketHookInstalled, &expected, true)) return;", "(void)expected;")),
         "matrix", "repeated-notifications-no-install", (1, 0, 1))
-    add("missing-url-notification-install", replace(tweak, callback,
-        replace(callback, "RTInstallAppNetworkHooksIfNeeded();", "(void)0;")), network,
+    add("missing-url-notification-install", replace(tweak, apply,
+        replace(apply, "RTInstallAppNetworkHooksIfNeeded();", "(void)0;")), network,
         "notify-network", "first-notification-installs-only-own-feature")
-    add("missing-socket-notification-install", replace(tweak, callback,
-        replace(callback, "RTInstallSocketHookIfNeeded();", "(void)0;")), network,
+    add("missing-socket-notification-install", replace(tweak, apply,
+        replace(apply, "RTInstallSocketHookIfNeeded();", "(void)0;")), network,
         "notify-tcp", "first-notification-installs-only-own-feature")
     add("socket-wrong-feature", tweak, replace(network, tcp,
         replace(tcp, "atomic_load(&RTTCPNoDelay)", "atomic_load(&RTNetwork)")),
@@ -121,20 +123,27 @@ def controls(tweak, network):
     clear = "atomic_store(&RTSettingsReloadQueued, false);"
     add("notification-no-coalescing", replace(tweak, callback,
         replace(callback, claim, "(void)0;")), network, "burst", "burst-queues-one-main-block")
-    add("notification-sticky-queued", replace(tweak, callback,
-        replace(callback, clear, "(void)0;")), network, "burst", "notification-queues-once")
-    late = replace(replace(callback, clear, ""), load, load + " " + clear)
-    add("notification-clear-after-read", replace(tweak, callback, late), network,
+    add("notification-sticky-queued", replace(tweak, queue,
+        replace(queue, clear, "(void)0;")), network, "burst", "notification-queues-once")
+    followup = "if (atomic_load(&RTSettingsPending) != 0 &&\n            !atomic_exchange(&RTSettingsReloadQueued, true)) RTQueueSettingsReload();"
+    add("notification-lost-followup", replace(tweak, queue,
+        replace(queue, followup, "(void)0;")), network,
         "during-read", "mid-read-notification-queues-followup")
-    add("notification-wrong-process", replace(tweak, callback,
-        replace(callback, load, "RTLoadSettings(NO);")), network,
+    add("notification-wrong-process", replace(tweak, apply,
+        replace(apply, load, "RTLoadSettings(NO);")), network,
         "springboard", "notification-exact-preference-keys")
-    add("notification-missing-reload", replace(tweak, callback,
-        replace(callback, load, "(void)0;")), network,
+    add("notification-missing-reload", replace(tweak, apply,
+        replace(apply, load, "(void)0;")), network,
         "notify-tcp", "notification-reloads-real-settings")
-    add("notification-missing-visual-request", replace(tweak, callback,
-        replace(callback, "if (RTSpringBoard) RTInstallVisualDimmingHooks(YES);", "(void)0;")), network,
+    add("notification-missing-visual-request", replace(tweak, apply,
+        replace(apply, "if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadDesktop)))\n        RTInstallVisualDimmingHooks(YES);", "(void)0;")), network,
         "springboard", "springboard-notification-requests-visual-install")
+    add("url-redundant-lookup", replace(tweak, "atomic_load(&RTAppNetworkHooksInstalled) || ", ""), network,
+        "cold-default", "no-repeat-identity-queries")
+    add("socket-redundant-lookup", tweak, replace(network, "atomic_load(&RTSocketHookInstalled) || ", ""),
+        "matrix", "no-repeat-identity-queries", (1, 0, 1))
+    add("network-as-desktop", replace(tweak, 'CFSTR("com.12233sjjs.relaxtune.network"),\n            NULL, CFNotificationSuspensionBehaviorDeliverImmediately)', 'CFSTR("com.12233sjjs.relaxtune.desktop"),\n            NULL, CFNotificationSuspensionBehaviorDeliverImmediately)'), network,
+        "cold-default", "app-ignores-desktop")
     return out
 
 

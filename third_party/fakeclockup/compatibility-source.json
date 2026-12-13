@@ -1,5 +1,5 @@
 {
-  "version": "0.5.26",
+  "version": "0.5.27",
   "status": "TEST-device-validation-required",
   "upstream_repository": "https://github.com/ichitaso/FakeClockUp",
   "upstream_revision": "753f09310664a55b018b44459f3ee56beacacd81",
@@ -8,7 +8,7 @@
   "active_engine": "Theos source rebuild of src/FakeClockUpCompatibility.x, not original donor bytes",
   "sources": {
     "src/FCUTransitionPolicy.h": "8934c3e05f4672fe1493b87ec75225bce83fb2e9af375ac9f83be81bfb40d281",
-    "src/FakeClockUpCompatibility.x": "31df66885303e060b0b7aed352625c402ced19bcc2684d45bed17ceffc6d00b7",
+    "src/FakeClockUpCompatibility.x": "2c83da254095b881ed875472536e953c84ca9238f7d3108a94e2146583aff0f2",
     "src/FakeClockUpScrollPolicy.h": "63e2fe107ecd874d16ae10ef5234cd34051ede7d7ce4c6ab658e9be4d4dc85c7",
     "src/BalancedPowerPolicy.h": "752bc55490c776231f64f9861ef6fd312ca0b13c00b2f4159ca42a691a6b9932",
     "third_party/fakeclockup/upstream/Common.h": "701411e743a3b59119af8472411923991b743c2b0c45b93c0f3dfde471bcbf33",
@@ -45,7 +45,8 @@
     "baseline_revision": "4f99b706a8db34cdcffdbc8f8eb32784d24adf03",
     "skip_empty_record_writes": true,
     "skip_nonrepeating_record_reads": true,
-    "new_timers_or_observers": false,
+    "new_timers_or_observers": true,
+    "observer_change": "0.5.27 adds a manual-mode notification, not a timer",
     "energy_measured": false
   },
   "audio_cleanup": {

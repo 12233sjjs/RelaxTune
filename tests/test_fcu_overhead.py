@@ -56,15 +56,15 @@ scroll = balanced.scroll
 require, replace_once = scroll.require, scroll.replace_once
 CLEAR_WRITE = "if (animation.fcuOriginalDuration != nil) animation.fcuOriginalDuration = nil;"
 LAZY_READ = "NSNumber *original = anim.repeatCount > 0 ? anim.fcuOriginalDuration : nil;"
-GUARD = "if (original && anim.repeatCount > 0)"
+GUARD = "if (original)"
 LIMITS = [
     "Only actual generated-property get/set/nil-set operations are counted; not CPU, energy, battery or FPS measurements.",
     "Foundation + public CA stubs, not device/CoreAnimation rendering, copies, commit validation or scroll physics.",
     "Standard Logos getter semantics only: eliding/moving getters changes observable getter side effects; no promise for all third-party overrides.",
     "No timer creation, preference writes, build/package/install/push or device measurements.",
     "Nested/exception/TLS assertions are reused verbatim from the existing scroll fixture, with counters OFF (not counter evidence).",
-    "Compared paths use explicit version-specific eligibility setup; .26 is NOT policy-equivalent to .15 and this is NOT an identical-policy-input benchmark.",
-    "stale-desktop-saving uses old .15 desktop LPM suppression versus .26 manual saving with LPM OFF; independent manual-mode tests establish .26 LPM independence.",
+    "Compared paths use explicit version-specific eligibility setup; .27 is NOT policy-equivalent to .15 and this is NOT an identical-policy-input benchmark.",
+    "stale-desktop-saving uses old .15 desktop LPM suppression versus .27 manual saving with LPM OFF; independent manual-mode tests establish .27 LPM independence.",
     "numberWithDouble factory requests are counted for targeted calls only; they do not establish heap allocations, retained-allocation totals or speed.",
 ]
 
@@ -111,7 +111,9 @@ def validate():
     require(source.count(CLEAR_WRITE) == 1 and source.count(LAZY_READ) == 1,
             "candidate missing exact conditional clear/lazy layer read")
     predicate = "if (!isRestoring && (!isEnabled || !RTFCUEffectiveListedApps() ||\n        RTFCUShouldPreserveScrollTiming(animation)))"
-    require(predicate in source and predicate in baseline, "stale predicate changed")
+    require(predicate in baseline and source.count("RTFCUClearStaleDuration(self);")==2 and
+            source.count("if (!isRestoring) {")==1 and source.count('anim.repeatCount')==1,
+            "native-only stale clearing or single repeat lookup changed")
     require(GUARD in source and "@finally { isRestoring = previous; }" in source,
             "repeat guard/finally changed")
     require("%property (nonatomic, strong) NSNumber *fcuOriginalDuration;" in source,
@@ -177,7 +179,7 @@ def expected_operations(case, baseline):
         spring = case.endswith("spring"); eligible = case.startswith("eligible")
         iterations = 128
         return {"spring" if spring else "basic": (
-            iterations, iterations if baseline else 0 if eligible or case.startswith("app-") else iterations * (2 if spring else 1),
+            iterations, iterations if baseline else 0 if eligible or case.startswith("app-") else iterations,
             iterations if eligible else 0, iterations * (2 if spring else 1) if baseline and not eligible else 0)}
     if case.startswith("repeat-") or case == "zero-original":
         restore = case in ("repeat-positive", "repeat-infinite", "zero-original")
@@ -196,7 +198,7 @@ def expected_operations(case, baseline):
     if case.startswith("legacy-"):
         return {}  # semantic assertions only; counters deliberately OFF
     require(case.startswith("stale-"), "unknown operation case " + case)
-    return {cls: (1, 1 if baseline else 3 if cls == "spring" else 2, 0,
+    return {cls: (1, 1 if baseline else 2, 0,
                   2 if baseline and cls == "spring" else 1) for cls in ("basic", "spring")}
 
 
@@ -292,7 +294,7 @@ def compare_box_requests(results):
 
 def write_report(review, report):
     portable = report.get("validation_only", True)
-    lines = ["# FCU 0.5.15 / 0.5.26 path-matched operation-counter review", "",
+    lines = ["# FCU 0.5.15 / 0.5.27 path-matched operation-counter review", "",
              "## Verdict", "",
              ("PASS native property-operation and numberWithDouble-request comparisons with compile-success negatives."
               if report.get("passed") else
@@ -312,7 +314,7 @@ def write_report(review, report):
              "## Method and scope", "",
              "The same fixture includes the legacy CA stubs after actual internal-Logos output. It swizzles CAAnimation fcuOriginalDuration getter/setter using method_setImplementation, saves real IMPs and forwards every call. Logos-generated accessors each contain exactly one associated-object access. Setup and assertion getters are excluded by a frozen counter window. Every case starts a separate process, including external-first with no prior eligible FCU write.", "",
              "32 fresh animations x 4 setDuration + nonrepeat add calls produce 128 iterations per hot case. The spring stub calls the real superclass setter hook. Saving ordinary apps, protected scroll on eligible desktop, normal eligible desktop animation, zero NSNumber, repeatCount 0/negative/NaN/+infinity/-infinity/positive, external records, nonrepeat-to-repeat, nil animation, and stale records after disable/desktop-disable/manual-mode/thermal/scroll suppression are covered. Targeted boxing cases count actual NSNumber +numberWithDouble: requests for the four bounded common values, an unusual fallback, adjacent doubles, signed zero, NaN, deferred repeat restoration, and concurrent basic/spring setters. This factory-call counter is not an allocation or speed measurement. The original nested/exception/TLS assertions also run on both sources with counters OFF.", "",
-             "The source variants do NOT have equal power-policy semantics. Both use normal desktop for ordinary eligible/repeat/scroll paths. stale-balanced uses .15 App mode-off->balanced-on versus .26 desktop normal->saving. stale-desktop-saving uses .15 balanced desktop cool->LPM versus .26 desktop normal->saving with LPM OFF. stale-thermal holds .15 balanced-on / .26 normal while changing only thermal state. stale-unlisted uses desktop disableSB (otherwise eligible), not the always-native .26 App path. These are explicit path-matched property-operation comparisons, not identical-policy-input performance results. The independent manual-mode suite verifies App/LPM semantics.", "",
+             "The source variants do NOT have equal power-policy semantics. Both use normal desktop for ordinary eligible/repeat/scroll paths. stale-balanced uses .15 App mode-off->balanced-on versus .27 desktop normal->saving. stale-desktop-saving uses .15 balanced desktop cool->LPM versus .27 desktop normal->saving with LPM OFF. stale-thermal holds .15 balanced-on / .27 normal while changing only thermal state. stale-unlisted uses desktop disableSB (otherwise eligible), not the always-native .27 App path. These are explicit path-matched property-operation comparisons, not identical-policy-input performance results. The independent manual-mode suite verifies App/LPM semantics.", "",
              "Every generation rewrites the wrapper and generated source before compiling. baseline/current and each mutation have distinct build/<name> trees. The saved baseline is a complete copyright-preserving source snapshot authenticated by SHA-256, so running does not fetch history or require any Git ref (including shallow/source-archive checkouts).", "",
              "## Independent review corrections", "",
              "- Freeze local G/S/N snapshots before any assertion getter; forward the exact saved Logos IMPs.",
@@ -325,12 +327,12 @@ def write_report(review, report):
              "| Path (per iteration) | 0.5.15 G/S/N | Candidate G/S/N |",
              "|---|---:|---:|",
              "| Balanced app / protected scroll basic | 1/0/1 | 1/0/0 |",
-             "| Balanced app / protected scroll spring superclass chain | 1/0/2 | 2/0/0 |",
+             "| Balanced app / protected scroll spring superclass chain | 1/0/2 | 1/0/0 |",
              "| Eligible duration + nonrepeat add (basic/spring) | 1/1/0 | 0/1/0 |",
              "| Eligible duration + positive repeat add (including +infinity and NSNumber zero) | 1/1/1 | 1/1/1 |",
              "| External manual record + positive repeat add | 1/0/1 | 1/0/1 |",
              "| Existing record + suppressed new 5.5 + positive repeat basic | 1/0/1 | 2/0/1 |",
-             "| Same stale scenario, spring | 1/0/2 | 3/0/1 |", "",
+             "| Same stale scenario, spring | 1/0/2 | 2/0/1 |", "",
              "A second repeat add only reads an eligible repeat record (1/0/0), never restores a consumed record again. Nonrepeat/negative/NaN/-infinity repeatCount skips the candidate layer read, while preserving its pending original record.", "",
              "## Native negative controls", "",
              "All require successful Foundation compilation, normal result output, exit 1 (not a signal/exit 2), exact check count and the named semantic assertion. Generation/compile failure or crash is never a kill.", ""]

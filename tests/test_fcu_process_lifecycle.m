@@ -28,18 +28,19 @@ static NSUInteger addedPropertyParts(void) {
         (class_getProperty([CAAnimation class], "fcuOriginalDuration") != NULL);
 }
 // 40 checks per state; the same checks run even for incorrectly admitted mutants.
-static void verifyState(BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger thermalReads) {
+static void verifyState(BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger files, NSUInteger thermalReads) {
     RTScrollExpectHooks = admitted;
     check(changedHooks() == (admitted ? 6u : 0u), "exact-installed-hook-count");
     check(addedPropertyParts() == (admitted ? 3u : 0u), "exact-added-property-count");
-    check(RTScrollDarwinCount == (admitted ? 2u : 0u), "exact-darwin-observer-count");
-    BOOL names = RTScrollDarwinCount == 2 &&
+    check(RTScrollDarwinCount == (admitted ? 3u : 0u), "exact-darwin-observer-count");
+    BOOL names = RTScrollDarwinCount == 3 &&
+        [(__bridge NSString *)RTScrollDarwinNames[2] isEqualToString:@"com.12233sjjs.relaxtune.power"] &&
         [(__bridge NSString *)RTScrollDarwinNames[0] isEqualToString:@"com.12233sjjs.relaxtune.changed"] &&
         [(__bridge NSString *)RTScrollDarwinNames[1] isEqualToString:@Notify_Preferences];
     check(admitted ? names : RTScrollDarwinCount == 0, "original-darwin-notification-names");
     check(RTScrollPreferenceSyncs == loads, "exact-preferences-synchronize-count");
     check(RTScrollPreferenceReads == loads, "exact-preferences-value-read-count");
-    check(RTScrollFileReads == loads, "exact-fcu-plist-read-count");
+    check(RTScrollFileReads == files, "exact-fcu-plist-read-count");
     check(RTScrollFixtureThermalReads == thermalReads, "exact-thermal-read-count");
     check(RTScrollThermalSubscriptions == (admitted ? 1u : 0u) &&
           (RTFCUThermalObserver != nil) == admitted, "only-admitted-observes-thermal");
@@ -106,29 +107,32 @@ int main(int argc, const char **argv) {
                   [RTScrollFixtureResolvedHostPath isEqualToString:expectedPath], "exact-host-bundle-path-resolution");
             check(admitted ? RTScrollThermalReadsAtRegistration == 1 : RTScrollThermalReadsAtRegistration == 0,
                   "thermal-read-before-registration");
-            NSUInteger loads = admitted ? 1 : 0, thermal = admitted ? 2 : 0;
-            verifyState(admitted, admitted && !saving, loads, thermal);
+            NSUInteger loads = admitted ? 1 : 0, files = loads, thermal = admitted ? 2 : 0;
+            verifyState(admitted, admitted && !saving, loads, files, thermal);
             // Both notifications and all manual mode transitions preserve admission.
+            RTScrollPostDarwin(@"com.12233sjjs.relaxtune.network");
+            RTScrollPostDarwin(@"com.12233sjjs.relaxtune.desktop");
+            RTScrollPostDarwin(@"com.12233sjjs.relaxtune.enabled");
             setPreference(@"BalancedPower", @YES, @"com.12233sjjs.relaxtune.changed");
-            loads += admitted; verifyState(admitted, NO, loads, thermal);
-            setPreference(@"BalancedPower", @NO, @Notify_Preferences);
-            loads += admitted; verifyState(admitted, admitted, loads, thermal);
+            loads += admitted; files += admitted; verifyState(admitted, NO, loads, files, thermal);
+            setPreference(@"BalancedPower", @NO, @"com.12233sjjs.relaxtune.power");
+            loads += admitted; verifyState(admitted, admitted, loads, files, thermal);
             RTScrollFixtureLowPower = YES;
             [[NSNotificationCenter defaultCenter] postNotificationName:NSProcessInfoPowerStateDidChangeNotification object:nil];
-            verifyState(admitted, admitted, loads, thermal);
+            verifyState(admitted, admitted, loads, files, thermal);
             thermalEvent(NSProcessInfoThermalStateSerious); thermal += admitted;
-            verifyState(admitted, NO, loads, thermal);
+            verifyState(admitted, NO, loads, files, thermal);
             thermalEvent(NSProcessInfoThermalStateCritical); thermal += admitted;
-            verifyState(admitted, NO, loads, thermal);
+            verifyState(admitted, NO, loads, files, thermal);
             thermalEvent(NSProcessInfoThermalStateFair); thermal += admitted;
-            verifyState(admitted, admitted, loads, thermal);
+            verifyState(admitted, admitted, loads, files, thermal);
             setPreference(@"isEnabled", @NO, @Notify_Preferences);
-            loads += admitted; verifyState(admitted, NO, loads, thermal);
-            setPreference(@"isEnabled", @YES, @Notify_Preferences); loads += admitted;
-            setPreference(@"disableSB", @YES, @Notify_Preferences); loads += admitted;
-            verifyState(admitted, NO, loads, thermal);
+            files += admitted; verifyState(admitted, NO, loads, files, thermal);
+            setPreference(@"isEnabled", @YES, @Notify_Preferences); files += admitted;
+            setPreference(@"disableSB", @YES, @Notify_Preferences); files += admitted;
+            verifyState(admitted, NO, loads, files, thermal);
             setPreference(@"disableSB", @NO, @Notify_Preferences);
-            loads += admitted; verifyState(admitted, admitted, loads, thermal);
+            files += admitted; verifyState(admitted, admitted, loads, files, thermal);
             NSDictionary *saved = [preferences copy];
             for (unsigned mode = 0; mode < 2; mode++) {
                 NSMutableDictionary *dict = [preferences mutableCopy]; dict[@"BalancedPower"] = @(mode);
@@ -138,7 +142,7 @@ int main(int argc, const char **argv) {
                     dict[[@"Disable-" stringByAppendingString:identity]] = @(!member);
                 }
                 preferences = dict; RTScrollPostDarwin(@"com.12233sjjs.relaxtune.changed");
-                loads += admitted; verifyState(admitted, admitted && !mode, loads, thermal);
+                loads += admitted; files += admitted; verifyState(admitted, admitted && !mode, loads, files, thermal);
                 check([preferences isEqualToDictionary:dict], "notifications-never-rewrite-preferences");
             }
             check([saved[@"duration"] isEqual:@0.25] && [preferences[@"duration"] isEqual:@0.25],

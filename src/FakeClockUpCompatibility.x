@@ -1,4 +1,4 @@
-// FakeClockUp derivative for RelaxTune 0.5.17 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.27 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
 // manual normal/saving modes with thermal protection; saved FCU values preserved.
@@ -26,23 +26,29 @@ static NSString *hostBundleID(void) {
 }
 static NSString *bundleID;
 static BOOL isSpringBoard;
-static BOOL isEnabled;
-static BOOL disableSB;
-static BOOL listedApps;
-static float durationMulti;
+// Exactly one word: a reader can never pair an old admission with a new
+// multiplier. Writers serialize the read-modify-publish, not animation work.
+typedef struct {
+    float multiplier;
+    bool enabled, listed, saving, reserved;
+} RTFCUConfig;
+_Static_assert(sizeof(RTFCUConfig) == 8 && __atomic_always_lock_free(8, 0), "lock-free snapshot");
+static _Atomic(RTFCUConfig) RTFCUSettings;
+static NSLock *RTFCUWriterLock;
+static RTFCUConfig RTFCUReadConfig(void) { return atomic_load(&RTFCUSettings); }
 // Bounded immutable records for common desktop animation durations. These are
 // populated once before hooks are installed; the setter hot path only reads them.
 static NSNumber *RTFCUCommonOriginalDurations[4];
 static __thread BOOL isRestoring;
-static atomic_bool RTFCUBalancedPower = false;
+static __thread const void *RTFCUSpringForward;
 // Historical internal names retained; this cache now contains thermal state only.
 static atomic_bool RTFCUPowerConstrained = true;
 static NSLock *RTFCUPowerStateLock;
 static id RTFCUThermalObserver;
 
-static BOOL RTFCUEffectiveListedApps(void) {
-    return listedApps && RTBalancedAllowsAnimation(
-        atomic_load(&RTFCUBalancedPower), isSpringBoard,
+static BOOL RTFCUEffectiveListedApps(RTFCUConfig config) {
+    return config.listed && RTBalancedAllowsAnimation(
+        config.saving, isSpringBoard,
         atomic_load(&RTFCUPowerConstrained));
 }
 
@@ -71,28 +77,44 @@ static void RTFCUStartPowerObservation(void) {
     RTFCURefreshPowerState();
 }
 
-static void settingsChanged(CFNotificationCenterRef center, void *observer, CFStringRef name,
-                            const void *object, CFDictionaryRef userInfo) {
-    // This new setting is read only; preserve every original FCU preference.
-    CFStringRef domain = CFSTR("com.12233sjjs.relaxtune");
-    CFPreferencesAppSynchronize(domain);
-    id balanced = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain));
-    atomic_store(&RTFCUBalancedPower,
-        [balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : NO);
+static void RTFCULoadEngine(RTFCUConfig *config) {
     NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];
-    isEnabled = (BOOL)[dict[@"isEnabled"] ?: @YES boolValue];
-    disableSB = (BOOL)[dict[@"disableSB"] ?: @NO boolValue];
-    BOOL whitelistMode = (BOOL)[dict[kWhitelistMode] ?: @YES boolValue];
-    if (isSpringBoard) {
-        listedApps = !disableSB;
-    } else {
+    BOOL isEnabled = (BOOL)[dict[@"isEnabled"] ?: @YES boolValue];
+    BOOL disableSB = (BOOL)[dict[@"disableSB"] ?: @NO boolValue];
+    BOOL listedApps = !disableSB;
+    if (!isSpringBoard) {
+        BOOL whitelistMode = (BOOL)[dict[kWhitelistMode] ?: @YES boolValue];
         NSString *prefix = whitelistMode ? kEnablePrefix : kDisablePrefix;
         BOOL inList = bundleID && [dict[[prefix stringByAppendingString:bundleID]] boolValue];
         listedApps = whitelistMode ? inList : !inList;
     }
+    float durationMulti;
     float duration = (float)[dict[@"duration"] ?: @0.4 floatValue];
     durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;
     durationMulti = RTFCUTransitionMultiplier(durationMulti);
+    config->enabled = isEnabled;
+    config->listed = listedApps;
+    config->multiplier = durationMulti;
+}
+
+static void settingsChanged(CFNotificationCenterRef center, void *observer, CFStringRef name,
+                            const void *object, CFDictionaryRef userInfo) {
+    // Startup and legacy broadcasts read both stores. Typed notifications
+    // reload only their own domain, preserving the other part of the snapshot.
+    BOOL engineOnly = name && CFEqual(name, CFSTR(Notify_Preferences));
+    BOOL modeOnly = name && CFEqual(name, CFSTR("com.12233sjjs.relaxtune.power"));
+    [RTFCUWriterLock lock];
+    @try {
+        RTFCUConfig next = RTFCUReadConfig();
+        if (!engineOnly) {
+            CFStringRef domain = CFSTR("com.12233sjjs.relaxtune");
+            CFPreferencesAppSynchronize(domain);
+            id balanced = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain));
+            next.saving = [balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : NO;
+        }
+        if (!modeOnly) RTFCULoadEngine(&next);
+        atomic_store(&RTFCUSettings, next);
+    } @finally { [RTFCUWriterLock unlock]; }
 }
 
 @interface CAAnimation (FakeClockUp)
@@ -115,61 +137,68 @@ static NSNumber *RTFCUOriginalDurationNumber(CFTimeInterval duration) {
     return @(duration);
 }
 
-// A new native duration invalidates a previous accelerated-duration record.
-// Keep records during restoration and an eligible spring's superclass forward.
+// Only called after the current setter has already chosen native timing.
 static void RTFCUClearStaleDuration(CAAnimation *animation) {
-    if (!isRestoring && (!isEnabled || !RTFCUEffectiveListedApps() ||
-        RTFCUShouldPreserveScrollTiming(animation))) {
-        // The usual balanced/native path has no record. Avoid an unnecessary
-        // associated-object write; a real stale record must still be cleared.
+    if (!isRestoring) {
         if (animation.fcuOriginalDuration != nil) animation.fcuOriginalDuration = nil;
     }
 }
 
 %hook CASpringAnimation
 - (void)setDamping:(CGFloat)damping {
-    %orig(RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)
-              ? damping / durationMulti : damping);
+    RTFCUConfig config = RTFCUReadConfig();
+    %orig(RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)
+              ? damping / config.multiplier : damping);
 }
 - (void)setStiffness:(CGFloat)stiffness {
-    %orig(RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)
-              ? stiffness / (durationMulti * durationMulti) : stiffness);
+    RTFCUConfig config = RTFCUReadConfig();
+    %orig(RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)
+              ? stiffness / (config.multiplier * config.multiplier) : stiffness);
 }
 - (void)setVelocity:(CGFloat)velocity {
-    %orig(RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)
-              ? velocity / durationMulti : velocity);
+    RTFCUConfig config = RTFCUReadConfig();
+    %orig(RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)
+              ? velocity / config.multiplier : velocity);
 }
 - (void)setDuration:(CFTimeInterval)duration {
-    if (!RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)) {
-        RTFCUClearStaleDuration(self);
-        %orig;
-        return;
-    }
-    self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);
-    %orig(duration * durationMulti);
+    RTFCUConfig config = RTFCUReadConfig();
+    if (RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)) {
+        self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);
+        duration *= config.multiplier;
+    } else RTFCUClearStaleDuration(self);
+    // Only bypass our own superclass forward, never another object or thread.
+    const void *previous = RTFCUSpringForward;
+    RTFCUSpringForward = (__bridge const void *)self;
+    @try { %orig(duration); }
+    @finally { RTFCUSpringForward = previous; }
 }
 %end
 
 %hook CAAnimation
 %property (nonatomic, strong) NSNumber *fcuOriginalDuration;
 - (void)setDuration:(CFTimeInterval)duration {
-    if (!RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring) ||
-        [self isKindOfClass:%c(CASpringAnimation)]) {
+    if (RTFCUSpringForward == (__bridge const void *)self) {
+        %orig;
+        return;
+    }
+    RTFCUConfig config = RTFCUReadConfig();
+    if (!RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)) {
         RTFCUClearStaleDuration(self);
         %orig;
         return;
     }
+    if ([self isKindOfClass:%c(CASpringAnimation)]) { %orig; return; }
     self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);
-    %orig(duration * durationMulti);
+    %orig(duration * config.multiplier);
 }
 %end
 
 %hook CALayer
 - (void)addAnimation:(CAAnimation *)anim forKey:(NSString *)key {
     // Nonrepeating animations never consume this record; avoid the associated
-    // lookup in that common case. Keep the original repeat/restore guard below.
+    // lookup in that common case. Read repeatCount only once.
     NSNumber *original = anim.repeatCount > 0 ? anim.fcuOriginalDuration : nil;
-    if (original && anim.repeatCount > 0) {
+    if (original) {
         anim.fcuOriginalDuration = nil;
         BOOL previous = isRestoring;
         isRestoring = YES;
@@ -191,12 +220,16 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
         if (!isSpringBoard) return;
         // App timing is native in both manual modes. Only desktop/WidgetRenderer
         // needs thermal observation; system Low Power Mode is never queried here.
+        RTFCUWriterLock = [NSLock new];
         if (isSpringBoard) RTFCUStartPowerObservation();
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
                                         settingsChanged, CFSTR("com.12233sjjs.relaxtune.changed"), NULL,
                                         CFNotificationSuspensionBehaviorCoalesce);
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
                                         settingsChanged, CFSTR(Notify_Preferences), NULL,
+                                        CFNotificationSuspensionBehaviorCoalesce);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
+                                        settingsChanged, CFSTR("com.12233sjjs.relaxtune.power"), NULL,
                                         CFNotificationSuspensionBehaviorCoalesce);
         settingsChanged(NULL, NULL, NULL, NULL, NULL);
         RTFCUInitializeCommonOriginalDurations();

@@ -133,9 +133,13 @@ def mutations(source):
     add("shared-class-once-flag", shared, ("missing-retry", "crossfade"), "missing-crossfade-retry")
     for detail, check in (("locked", "!RTVisualDeviceUnlocked()"),
                           ("motion", "UIAccessibilityIsReduceMotionEnabled()"),
-                          ("excluded", "atomic_load(&RTAnimationExcluded)")):
+                          ("excluded", 'RTIsTargetExcluded(@"com.example.blocked")')):
         add("install-gated-by-" + detail, replace(source, gate, gate + "\n    if (" + check + ") return;"),
             ("eligibility", detail), "ineligible-runtime-still-installs")
+    add("wrong-target", replace(source, "!RTIsTargetExcluded(identifier)", '!RTIsTargetExcluded(@"com.apple.springboard")'),
+        ("eligibility", "excluded"), "runtime-ineligible-native")
+    add("skip-id-signature", replace(source, "!RTVisualObjectSignature([icon methodSignatureForSelector:getter])", "NO"),
+        ("eligibility", "excluded"), "unavailable-identity-native")
     runtime = "if (!atomic_load(&RTEnabled) || !atomic_load(&RTReduceHomeScreenFade) ||\n        atomic_load(&RTAnimationExcluded)"
     add("runtime-ignores-master", replace(source, runtime, runtime.replace("!atomic_load(&RTEnabled)", "false")),
         ("off-on",), "master-off-native")

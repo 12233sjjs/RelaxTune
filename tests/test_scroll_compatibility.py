@@ -33,7 +33,7 @@ CASES = ("protected-bounds", "protected-origin", "protected-x", "protected-y",
          "springboard-disabled", "blacklist-allowed", "repeating", "restore-exception",
          "nested-restore", "tls-isolation", "late-keypath")
 EXPECTED_CHECKS = 486  # strict successful path including pthread_create/join
-CALL = "RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)"
+CALL = "RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)"
 
 
 def replace_once(text, old, new):
@@ -50,11 +50,11 @@ def mutations(source, policy):
                                 ("Velocity", "velocity"), ("Duration", "duration")):
         spring = re.search(r"%hook CASpringAnimation(.*?)%end", source, re.S).group(1)
         method = re.search(r"- \(void\)set" + selector + r":.*?(?=\n- \(void\)|\Z)", spring, re.S).group(0)
-        changed = replace_once(method, CALL, "(isEnabled && listedApps && !isRestoring)")
+        changed = replace_once(method, CALL, "(config.enabled && config.listed && !isRestoring)")
         result.append(("spring-" + selector.lower() + "-guard", replace_once(source, method, changed),
                        policy, "protected-bounds", "spring-" + assertion + "-native"))
     ca = re.search(r"%hook CAAnimation\n(.*?)%end", source, re.S).group(1)
-    changed = replace_once(ca, CALL, "(isEnabled && listedApps && !isRestoring)")
+    changed = replace_once(ca, CALL, "(config.enabled && config.listed && !isRestoring)")
     result.append(("ca-duration-guard", replace_once(source, ca, changed), policy,
                    "protected-bounds", "basic-duration-native"))
     for path, case in (("bounds", "protected-bounds"), ("bounds.origin", "protected-origin"),
@@ -71,10 +71,10 @@ def mutations(source, policy):
     ):
         result.append((name, source, replace_once(policy, old, new), case, assertion))
     for name, old, new, case, assertion in (
-        ("double-spring-duration", " ||\n        [self isKindOfClass:%c(CASpringAnimation)]", "", "unrelated", "spring-duration-scaled-once"),
+        ("double-spring-duration", "duration *= config.multiplier;", "duration *= config.multiplier * config.multiplier;", "unrelated", "spring-duration-scaled-once"),
         ("lost-finally", "@finally { isRestoring = previous; }", "@finally { (void)previous; }", "restore-exception", "after-exception-duration-scaled"),
         ("lost-nested-state", "@finally { isRestoring = previous; }", "@finally { isRestoring = NO; }", "nested-restore", "nested-previous-tls-preserved"),
-        ("skip-repeat-restore", "if (original && anim.repeatCount > 0)", "if (NO)", "repeating", "repeat-native-duration"),
+        ("skip-repeat-restore", "if (original)", "if (NO)", "repeating", "repeat-native-duration"),
         ("stale-protected-record", "animation.fcuOriginalDuration = nil;", "(void)animation;", "late-keypath", "protected-new-write-no-stale-restore"),
         ("global-restore-state", "static __thread BOOL isRestoring;", "static BOOL isRestoring;", "tls-isolation", "other-thread-duration-scaled"),
     ):
@@ -188,6 +188,7 @@ def generate_tree(build, name, source, policy, logos, review, commands, baseline
     output.write_text(generated)
     wrapper = tree / "main.m"
     wrapper.write_text('#include "src/Generated.m"\n' +
+                       ('#define RT_TEST_CURRENT_SNAPSHOT 1\n' if 'RTFCUConfig' in source else '') +
                        '#define RT_SCROLL_INSTALL() ' + constructors[0] + '(0, NULL, NULL)\n' +
                        '#define RT_SCROLL_REFRESH_STATE() ' +
                        ('((void)0)' if baseline else 'RTFCURefreshPowerState()') + '\n' +

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-""".26 production and installed-payload checks. No device performance claim."""
+""".27 production and installed-payload checks. No device performance claim."""
 from pathlib import Path
 import json, plistlib, re, sys, shutil, tempfile
 R = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(R/'tools'))
-import lightweight_scope as gate
+import deep_scope as gate
 
 assert gate.audit(R)
 retired = ('Animations', 'WakeAnimations', 'UnlockAnimations', 'AnimationAcceleration',
@@ -17,8 +17,12 @@ assert 'RTReadAcceleration' not in loader and 'RTInstallAnimationHooks' not in h
 assert 'CFPreferencesSet' not in loader
 assert main.count('RTLoadSettings(RTSpringBoard);') == 2
 callback = main.split('static void RTSettingsChanged(',1)[1].split('\n}',1)[0]
-assert callback.index('atomic_exchange(&RTSettingsReloadQueued, true)') < callback.index('dispatch_async(') < \
-       callback.index('atomic_store(&RTSettingsReloadQueued, false)') < callback.index('RTLoadSettings(')
+assert callback.index('RTSettingsFlags(name)') < callback.index('atomic_fetch_or(&RTSettingsPending, flags)') < \
+       callback.index('atomic_exchange(&RTSettingsReloadQueued, true)') < callback.index('RTQueueSettingsReload();')
+queue = main.split('static void RTQueueSettingsReload(void) {', 1)[1].split('\n}', 1)[0]
+assert queue.index('dispatch_async(') < queue.index('atomic_exchange(&RTSettingsPending, 0)') < \
+       queue.index('RTApplySettingsFlags(pending)') < queue.index('atomic_store(&RTSettingsReloadQueued, false)') < \
+       queue.index('RTSettingsPending) != 0') < queue.index('RTQueueSettingsReload();')
 keys = re.findall(r'RTRead\(@"([a-zA-Z]+)"', loader)
 assert sorted(keys) == sorted('Enabled Network TCPNoDelay BalancedPower ZombieReap ReduceHomeScreenFade'.split())
 assert loader.count('CFSTR("AnimationExcludedApps")') == 1
@@ -32,7 +36,7 @@ assert all(x in fc['footerText'] for x in ('0.65', '1.54', '不控制动画', '�
 assert '2.5' not in fc['footerText']
 if len(sys.argv) == 2:
     pkg = Path(sys.argv[1]); lib, = [p for p in (pkg/'Library', pkg/'var/jb/Library') if p.is_dir()]
-    assert 'Version: 0.5.26\n' in (pkg/'DEBIAN/control').read_text()
+    assert 'Version: 0.5.27\n' in (pkg/'DEBIAN/control').read_text()
     assert len([f for f in lib.rglob('*') if f.is_file()]) == 23
     installed = (lib/'PreferenceBundles/RelaxTunePrefs.bundle/Root.plist').read_bytes()
     assert plistlib.dumps(plistlib.loads(installed)) == plistlib.dumps(settings)
@@ -42,7 +46,7 @@ if len(sys.argv) == 2:
     data = (dylibs/'RelaxTune.dylib').read_bytes()
     for key in retired:
         assert key.encode()+b'\0' not in data, key
-    for key in keys + ['AnimationExcludedApps']:
+    for key in keys + ['AnimationExcludedApps', 'applicationBundleID']:
         assert key.encode()+b'\0' in data, key
     for name in ('compatibility-source.json','NOTICE','manifest.json'):
         p = Path('ccSystem/FakeClockUp')/name
@@ -56,8 +60,8 @@ else:
                   'src/VisualDimming.x','src/FakeClockUpCompatibility.x','prefs/Resources/Root.plist'):
             path = copy/p; raw = path.read_bytes(); path.write_bytes(raw+b'\n')
             try: gate.audit(copy)
-            except AssertionError as exc: assert str(exc) == 'Outside .26 scope: '+p
+            except AssertionError as exc: assert str(exc) == 'Outside .27 scope: '+p
             else: raise AssertionError('Unexpected edit accepted: '+p)
             path.write_bytes(raw)
         assert gate.audit(copy)
-print('PASS .26 production scope, removed state, defaults and controls; no device measurement')
+print('PASS .27 production scope, removed state, defaults and controls; no device measurement')

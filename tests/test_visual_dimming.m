@@ -50,7 +50,9 @@ BOOL UIAccessibilityIsReduceMotionEnabled(void) {
 }
 
 @interface SBApplicationIcon : NSObject @end
-@implementation SBApplicationIcon @end
+@implementation SBApplicationIcon
+- (NSString *)applicationBundleID { return @"com.example.allowed"; }
+@end
 @interface SBFolderIcon : NSObject @end
 @implementation SBFolderIcon @end
 @interface RTVisualFixture_AppSubclass : SBApplicationIcon @end

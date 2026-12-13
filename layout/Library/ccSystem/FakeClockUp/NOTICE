@@ -1,3 +1,9 @@
+0.5.27 TEST additional modification notice (2026-12-13):
+The source derivative publishes a coherent eight-byte configuration per setter,
+selectively reloads mode and engine preferences, handles the same spring's
+superclass forward once and reads repeatCount once. No timing, temperature,
+scroll policy or process admission changes. Device verification required.
+
 0.5.26 TEST additional modification notice (2026-12-13):
 The active source derivative reuses four immutable original-duration records
 for exact 0.25, 0.30, 0.35 and 0.5 second inputs on admitted desktop paths.

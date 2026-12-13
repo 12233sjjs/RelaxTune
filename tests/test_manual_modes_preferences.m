@@ -32,7 +32,7 @@ int main(void) {
             modeCheck(result == (value == NSNull.null ? specifier.properties[@"default"] : value), "nonmode-getter-preserves-object-or-default");
             modeCheck(RTModeWrites == 0 && RTModePosts == 0, "nonmode-getter-never-writes");
         }
-        // Exercise the actual unchanged setter, not a fixture reimplementation.
+        // Exercise the actual routed setter, not a fixture reimplementation.
         for (id value in @[@0, @1, @NO, @YES]) {
             specifier.properties = @{@"key": @"BalancedPower", @"default": @NO};
             RTModeStore = @{@"ZombieReap": @YES, @"HighRefresh": @YES, @"unrelated": @17};
@@ -41,6 +41,18 @@ int main(void) {
             modeCheck([RTModeStore[@"BalancedPower"] isEqual:value], "setter-saves-selected-zero-or-one");
             modeCheck(RTModeWrites == writes + 1 && RTModeSyncs == syncs + 1 && RTModePosts == posts + 1, "setter-persists-and-notifies-once");
             modeCheck([RTModeStore isEqualToDictionary:@{@"BalancedPower": value, @"ZombieReap": @YES, @"HighRefresh": @YES, @"unrelated": @17}], "setter-does-not-migrate-other-preferences");
+        }
+        NSDictionary *routes = @{@"BalancedPower": @"power", @"Enabled": @"enabled",
+            @"Network": @"network", @"TCPNoDelay": @"network", @"ZombieReap": @"desktop",
+            @"ReduceHomeScreenFade": @"desktop", @"AnimationExcludedApps": @"desktop", @"Unknown": @"changed"};
+        for (NSString *key in routes) {
+            specifier.properties = @{@"key": key};
+            unsigned writes = RTModeWrites, posts = RTModePosts, syncs = RTModeSyncs;
+            id value = [key isEqualToString:@"AnimationExcludedApps"] ? @[@"com.test.app"] : @YES;
+            [controller setPreferenceValue:value specifier:specifier];
+            modeCheck(RTModeWrites == writes + 1 && RTModePosts == posts + 1 && RTModeSyncs == syncs + 1 &&
+                      [RTModeStore[key] isEqual:value] && [RTModeLastChannel isEqualToString:
+                          [@"com.12233sjjs.relaxtune." stringByAppendingString:routes[key]]], "single-channel-route");
         }
         printf("RT_MODE_PREFERENCES checks=%u failures=%u\n", RTModeChecks, RTModeFailures);
         return RTModeFailures ? 1 : 0;

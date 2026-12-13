@@ -112,15 +112,19 @@ def controls(source):
     add("preferences-before-admission", "        if (!isSpringBoard) return;",
         "        if (!isSpringBoard) { settingsChanged(NULL, NULL, NULL, NULL, NULL); return; }", app,
         "exact-preferences-value-read-count")
-    add("omit-fcu-observer", "CFSTR(Notify_Preferences)", 'CFSTR("RTMutantMissingFCUNotification")',
+    add("omit-fcu-observer", "settingsChanged, CFSTR(Notify_Preferences)", 'settingsChanged, CFSTR("RTMutantMissingFCUNotification")',
         "springboard-saving-w1m1", "original-darwin-notification-names")
     add("omit-thermal-observer", "addObserverForName:NSProcessInfoThermalStateDidChangeNotification",
         'addObserverForName:@"RTMutantMissingThermal"', "widget-normal-w1m1", "only-admitted-observes-thermal")
     add("read-lpm", "BOOL constrained = thermal == NSProcessInfoThermalStateSerious ||",
         "BOOL constrained = process.isLowPowerModeEnabled || thermal == NSProcessInfoThermalStateSerious ||",
         "springboard-normal-w1m1", "no-lpm-reads-or-observers")
-    add("ignore-saving", "atomic_load(&RTFCUBalancedPower)", "false",
+    add("ignore-saving", "config.saving", "false",
         "springboard-saving-w1m1", "basic-duration-native")
+    add("read-file-on-mode", "if (!modeOnly) RTFCULoadEngine", "if (modeOnly || !modeOnly) RTFCULoadEngine",
+        "springboard-normal-w1m1", "exact-fcu-plist-read-count")
+    add("read-mode-on-file", "if (!engineOnly) {", "if (engineOnly || !engineOnly) {",
+        "springboard-normal-w1m1", "exact-preferences-value-read-count")
     return out
 
 
@@ -195,9 +199,10 @@ def main():
         require(hashlib.sha256(projected).hexdigest() ==
                 "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
                 "fixed .23 plus the two .24 multiplier edits drifted")
-        require(hashlib.sha256(source.encode()).hexdigest() ==
+        require(digest(TESTS / "deep_baseline/FakeClockUpCompatibility.x") ==
                 "31df66885303e060b0b7aed352625c402ced19bcc2684d45bed17ceffc6d00b7",
                 "unexpected change beyond .26 bounded duration reuse")
+        require(hashlib.sha256(source.encode()).hexdigest()=="2c83da254095b881ed875472536e953c84ca9238f7d3108a94e2146583aff0f2", "unexpected .27 FCU source drift")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):
             require(forbidden not in fixture, "handwritten hook logic forbidden: " + forbidden)

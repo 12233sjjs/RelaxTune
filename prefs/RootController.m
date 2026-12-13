@@ -15,8 +15,19 @@ static id RTReadPreference(NSString *key) {
 static void RTWritePreference(NSString *key, id value) {
     CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value, RTDomain);
     CFPreferencesAppSynchronize(RTDomain);
+    // One notification per write. Unknown keys retain legacy full refresh.
+    CFStringRef channel = CFSTR("com.12233sjjs.relaxtune.changed");
+    if ([key isEqualToString:@"Network"] || [key isEqualToString:@"TCPNoDelay"])
+        channel = CFSTR("com.12233sjjs.relaxtune.network");
+    else if ([key isEqualToString:@"ReduceHomeScreenFade"] ||
+             [key isEqualToString:@"AnimationExcludedApps"] || [key isEqualToString:@"ZombieReap"])
+        channel = CFSTR("com.12233sjjs.relaxtune.desktop");
+    else if ([key isEqualToString:@"BalancedPower"])
+        channel = CFSTR("com.12233sjjs.relaxtune.power");
+    else if ([key isEqualToString:@"Enabled"])
+        channel = CFSTR("com.12233sjjs.relaxtune.enabled");
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-        CFSTR("com.12233sjjs.relaxtune.changed"), NULL, NULL, YES);
+        channel, NULL, NULL, YES);
 }
 
 @interface RTRootController : PSListController

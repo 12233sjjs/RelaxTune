@@ -1,9 +1,10 @@
 // Included AFTER verbatim Settings.m and actual Logos-generated Tweak/Network.
 // Only platform boundaries and original API endpoints are mocked, not hook logic.
+static unsigned RTLazyBundleQueries;
 @implementation RTLazyBundle
 + (instancetype)mainBundle { static RTLazyBundle *bundle; if (!bundle) bundle = [self new]; return bundle; }
-- (NSString *)bundleIdentifier { return RTLazyBundleID; }
-- (NSString *)bundlePath { return RTLazyBundlePath; }
+- (NSString *)bundleIdentifier { RTLazyBundleQueries++; return RTLazyBundleID; }
+- (NSString *)bundlePath { RTLazyBundleQueries++; return RTLazyBundlePath; }
 @end
 @implementation RTLazySessionConfiguration
 + (instancetype)defaultSessionConfiguration {
@@ -78,15 +79,18 @@ static void constructors(void) {
     check(RTLazySyncs == loads && RTLazyPreferenceReads == loads * keys.count, "cold-exact-settings-load");
     checkReadKeys(nil, keys, loads, "cold-exact-preference-keys");
 }
-static void post(void) {
+static unsigned sendChannel(CFStringRef name) {
     unsigned matched = 0;
     for (unsigned i = 0; i < RTLazyObserverCount; i++) {
-        if (CFEqual(RTLazyNames[i], CFSTR("com.12233sjjs.relaxtune.changed"))) {
+        if (CFEqual(RTLazyNames[i], name)) {
             matched++;
             RTLazyCallbacks[i](NULL, NULL, RTLazyNames[i], NULL, NULL);
         }
     }
-    check(matched == 1, "one-main-settings-observer");
+    return matched;
+}
+static void post(void) {
+    check(sendChannel(CFSTR("com.12233sjjs.relaxtune.changed")) == 1, "one-main-settings-observer");
 }
 static void drainOne(void) {
     if (!RTLazyPending.count) return;
@@ -165,6 +169,78 @@ static void sockets(BOOL active) {
     socketCall(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0, 47, active);
 #endif
 }
+static void routeMatrix(BOOL desktop) {
+    unsigned syncs = RTLazySyncs, reads = RTLazyPreferenceReads, queued = RTLazyAsyncEnqueued;
+    check(sendChannel(CFSTR("com.ichitaso.fakeclockup.prefschanged")) == 0, "main-ignores-fcu");
+    if (desktop) {
+        check(sendChannel(CFSTR("com.12233sjjs.relaxtune.network")) == 0, "desktop-ignores-network");
+        check(RTLazyAsyncEnqueued == queued && RTLazySyncs == syncs, "unrelated-channel-no-reload");
+        NSMutableDictionary *saved = [RTLazyPreferences mutableCopy];
+        saved[@"Enabled"] = @YES; saved[@"ReduceHomeScreenFade"] = @YES;
+        saved[@"AnimationExcludedApps"] = @[@"COM.EXAMPLE.BLOCKED"];
+        saved[@"ZombieReap"] = @NO; RTLazyPreferences = [saved copy];
+        NSDictionary *before = [RTLazyPreferenceReadKeys copy];
+        queued = RTLazyAsyncEnqueued; syncs = RTLazySyncs;
+        check(sendChannel(CFSTR("com.12233sjjs.relaxtune.desktop")) == 1, "desktop-routed");
+        check(RTLazyPending.count == 1 && RTLazyAsyncEnqueued == queued + 1, "desktop-queues-once");
+        drain();
+        check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 3, "desktop-active-reads-list");
+        checkReadKeys(before, @[@"ReduceHomeScreenFade", @"ZombieReap", @"AnimationExcludedApps"], 1,
+                      "desktop-excludes-master-network-and-mode");
+#ifndef RT_STARTUP_HAS_REFRESH
+        check(RTIsTargetExcluded(@"com.example.blocked") && !RTIsTargetExcluded(@"com.example.other"),
+              "desktop-channel-matches-only-target");
+#endif
+        saved[@"ReduceHomeScreenFade"] = @NO; RTLazyPreferences = [saved copy];
+        before = [RTLazyPreferenceReadKeys copy]; syncs = RTLazySyncs; reads = RTLazyPreferenceReads;
+        check(sendChannel(CFSTR("com.12233sjjs.relaxtune.desktop")) == 1, "desktop-off-routed");
+        drain();
+        check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 2, "desktop-reads-only-its-two-keys");
+        checkReadKeys(before, @[@"ReduceHomeScreenFade", @"ZombieReap"], 1, "desktop-off-skips-list");
+#ifndef RT_STARTUP_HAS_REFRESH
+        check(!RTIsTargetExcluded(@"com.example.blocked"), "desktop-off-clears-target-list");
+#endif
+        reads = RTLazyPreferenceReads;
+        saved = [RTLazyPreferences mutableCopy]; saved[@"BalancedPower"] = @YES;
+        RTLazyPreferences = [saved copy];
+        before = [RTLazyPreferenceReadKeys copy]; queued = RTLazyAsyncEnqueued; syncs = RTLazySyncs;
+        check(sendChannel(CFSTR("com.12233sjjs.relaxtune.power")) == 1, "power-routed");
+        drain();
+        check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 1, "power-reads-only-mode");
+        checkReadKeys(before, @[@"BalancedPower"], 1, "power-excludes-engine-keys");
+        check(atomic_load(&RTBalancedPower), "power-publishes-mode");
+    } else {
+        // Exercise real flag changes without installing more hooks in this cold-start sample.
+        // The disabled master in the following burst then allows both keys to be reloaded.
+        BOOL networkValue = NO, tcpValue = NO;
+        check(sendChannel(CFSTR("com.12233sjjs.relaxtune.desktop")) == 0, "app-ignores-desktop");
+        check(sendChannel(CFSTR("com.12233sjjs.relaxtune.power")) == 0, "app-ignores-mode");
+        check(RTLazyAsyncEnqueued == queued && RTLazySyncs == syncs, "unrelated-channel-no-reload");
+        NSMutableDictionary *saved = [RTLazyPreferences mutableCopy];
+        saved[@"Network"] = @(networkValue); saved[@"TCPNoDelay"] = @(tcpValue); RTLazyPreferences = [saved copy];
+        NSDictionary *before = [RTLazyPreferenceReadKeys copy]; queued = RTLazyAsyncEnqueued; syncs = RTLazySyncs;
+        check(sendChannel(CFSTR("com.12233sjjs.relaxtune.network")) == 1, "network-routed");
+        drain();
+        check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 2, "network-reads-only-its-two-keys");
+        checkReadKeys(before, @[@"Network", @"TCPNoDelay"], 1, "network-excludes-master-and-desktop");
+        check(atomic_load(&RTNetwork) == networkValue && atomic_load(&RTTCPNoDelay) == tcpValue, "network-publishes-current-flags");
+        reads = RTLazyPreferenceReads;
+        // A master notification supersedes the network-only read, even when
+        // the two notifications are coalesced into one main-queue turn.
+        saved[@"Enabled"] = @NO; saved[@"Network"] = @YES; saved[@"TCPNoDelay"] = @NO;
+        saved[@"BalancedPower"] = @(atomic_load(&RTBalancedPower)); RTLazyPreferences = [saved copy];
+        before = [RTLazyPreferenceReadKeys copy]; queued = RTLazyAsyncEnqueued; syncs = RTLazySyncs;
+        sendChannel(CFSTR("com.12233sjjs.relaxtune.network"));
+        sendChannel(CFSTR("com.12233sjjs.relaxtune.enabled"));
+        check(RTLazyPending.count == 1 && RTLazyAsyncEnqueued == queued + 1, "cross-channel-burst-one-block");
+        drain();
+        check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 3, "cross-channel-burst-complete-snapshot");
+        checkReadKeys(before, @[@"Enabled", @"Network", @"TCPNoDelay"], 1,
+                      "cross-channel-burst-unions-flags");
+        check(!atomic_load(&RTEnabled) && atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay),
+              "cross-channel-burst-publishes-latest-snapshot");
+    }
+}
 static void cold(BOOL defaults, BOOL enabled, BOOL network, BOOL tcp) {
     if (defaults) RTLazyPreferences = @{}; else setPreferences(enabled, network, tcp);
     constructors();
@@ -176,11 +252,15 @@ static void cold(BOOL defaults, BOOL enabled, BOOL network, BOOL tcp) {
           RTLazySocketEntry == &RTLazyOriginalSocket, "cold-actual-socket-entry");
     check((currentIMP(0) != RTLazyOriginalIMPs[0]) == (enabled && network) &&
           (currentIMP(1) != RTLazyOriginalIMPs[1]) == (enabled && network), "cold-actual-url-imps");
-    check(RTLazyObserverCount == 1 && RTLazyVisualCalls == 1, "app-retains-main-startup-wiring");
+    check(RTLazyObserverCount == 3 && RTLazyVisualCalls == 1, "app-retains-main-startup-wiring");
     configurations(enabled && network); sockets(enabled && tcp);
+    unsigned queries = RTLazyBundleQueries;
     for (unsigned i = 0; i < 3; i++) notify(enabled, network, tcp);
+    check(RTLazyBundleQueries == queries, "no-repeat-identity-queries");
     installs(enabled && network, enabled && tcp, "repeated-notifications-no-install");
     check(RTLazyLookups == (unsigned)(enabled && tcp), "repeated-notifications-no-lookup");
+    // The next scenario deliberately changes flags and may install TCP.
+    routeMatrix(NO);
 }
 static void lifecycle(BOOL networkFirst) {
     setPreferences(YES, NO, NO); constructors(); installs(0, 0, "initially-off-no-installs");
@@ -291,6 +371,7 @@ static void rejectedProcess(BOOL springboard) {
         notify(YES, YES, YES);
         installs(0, 0, "springboard-notification-no-network-install");
         check(RTLazyVisualCalls == 2, "springboard-notification-requests-visual-install");
+        routeMatrix(YES);
     } else {
         check(RTLazyObserverCount == 0 && RTLazyVisualCalls == 0 && RTLazyRespringRegistrations == 0,
               "nonapp-no-main-startup");
@@ -349,7 +430,7 @@ int main(int argc, const char **argv) {
                 @"preference_syncs": @(RTLazySyncs), @"preference_writes": @(RTLazyPreferenceWrites),
                 @"preference_reads": @(RTLazyPreferenceReads), @"keys": RTLazyPreferenceReadKeys ?: @{},
                 @"queued": @(RTLazyAsyncEnqueued), @"drained": @(RTLazyAsyncDrained),
-                @"notification_observers": @(RTLazyObserverCount) };
+                @"bundle_queries": @(RTLazyBundleQueries), @"notification_observers": @(RTLazyObserverCount) };
             NSData *data = [NSJSONSerialization dataWithJSONObject:sample options:0 error:NULL];
             printf("RT_LAZY_SAMPLE %s\n", [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding].UTF8String);
             printf("RT_LAZY_RESULT cases=1 checks=%u failures=%u\n", RTLazyChecks, RTLazyFailures);

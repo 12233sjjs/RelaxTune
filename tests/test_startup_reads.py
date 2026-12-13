@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare native startup behavior with pinned .20 and current .26 sources.
+"""Compare native startup behavior with pinned .20 and current .27 sources.
 
 Native on macOS: Apple Foundation + actual pinned Logos hooks, simulated bundle,
 preference, notification, timer, and socket boundaries. Portable validate-only
@@ -59,7 +59,7 @@ def baseline_inputs():
         "baseline/Settings.h": BASE / "src/Settings.h",
         "baseline/Settings.m": BASE / "src/Settings.m",
         "baseline/Refresh.x": BASE / "src/Refresh.x",
-        "shared/Network.x": ROOT / "src/Network.x",
+        "shared/Network.x": TESTS / "deep_baseline/Network.x",
         "shared/Animation.h": ROOT / "src/Animation.h",
         "shared/BalancedPowerPolicy.h": ROOT / "src/BalancedPowerPolicy.h",
         "shared/NetworkPolicy.h": ROOT / "src/NetworkPolicy.h",
@@ -158,7 +158,7 @@ def generate(name, version, source, logos, review, report):
         found = re.findall(r"static\s+__attribute__\(\(constructor\)\)\s+void\s+(\w+)\(", raw)
         expected = 1 if module == "Tweak" or module == "Refresh" else 0
         require(len(found) == expected and raw.count("__attribute__((constructor))") == expected,
-                module + ": unexpected actual .20/.26 constructor count")
+                module + ": unexpected actual .20/.27 constructor count")
         constructors[module] = found
         raw_path, controlled_path = srcdir / (module + ".raw.m"), srcdir / (module + ".generated.m")
         raw_path.write_text(raw)
@@ -253,13 +253,13 @@ def main():
     args = parser.parse_args()
     review = Path(os.environ.get("RT_STARTUP_REVIEW_DIR", str(ROOT / "work/startup-read-review"))).resolve()
     review.mkdir(parents=True, exist_ok=True)
-    report = {"schema": 2, "suite": "RelaxTune .26 startup against fixed .20 high-refresh baseline",
+    report = {"schema": 2, "suite": "RelaxTune .27 startup against fixed .20 high-refresh baseline",
         "passed": False, "native": False, "validation_only": args.validate_only,
         "baseline_commit": BASELINE_COMMIT, "commands": [], "generated_variants": [],
         "compiled_variants": [], "native_results": [], "mutations": [],
         "limits": ["Actual pinned Logos and Settings/Tweak/Refresh source with mocked Apple boundaries; no device proof.",
-            ".20 has Tweak+Refresh constructors (2 app/SpringBoard loads); .26 has only the actual Tweak constructor (1).",
-            "Non-app .20 still executes its Refresh constructor; .26 has no constructor or load there.",
+            ".20 has Tweak+Refresh constructors (2 app/SpringBoard loads); .27 has only the actual Tweak constructor (1).",
+            "Non-app .20 still executes its Refresh constructor; .27 has no constructor or load there.",
             "Counts are preference reads, hook requests, notifications, timer schedule/cancel, and provider-load calls, not performance measurements.",
             "Portable validate-only runs Logos generation only; native Objective-C requires macOS Apple Foundation."]}
     watched = [ROOT / "src" / name for name in ("Tweak.x", "Network.x", "Settings.h", "Settings.m",
@@ -277,7 +277,7 @@ def main():
         now = current
         old = {"Tweak.x": (BASE / "src/Tweak.x").read_text(),
                "Settings.h": (BASE / "src/Settings.h").read_text(),
-               "Network.x": current["Network.x"], "Refresh.x": (BASE / "src/Refresh.x").read_text()}
+               "Network.x": (TESTS / "deep_baseline/Network.x").read_text(), "Refresh.x": (BASE / "src/Refresh.x").read_text()}
         require("RTRefreshRateDidChange" in old["Tweak.x"] and "RTHighRefresh" in old["Settings.h"],
                 "pinned .20 must include the real deleted callback and settings field")
         require("RTRefreshRateDidChange" not in now["Tweak.x"] and "RTRefreshRateDidChange" not in current["Settings.h"],
@@ -313,10 +313,10 @@ def main():
         if not args.validate_only:
             require(len(report["mutations"]) == len(variants) - 2, "not all exact startup mutants ran")
             report.update(passed=True, native=True, validation_passed=True)
-            print("PASS native startup comparison: actual .20/.26, app/SpringBoard/non-app, reads, notifications, network, visual, timer")
+            print("PASS native startup comparison: actual .20/.27, app/SpringBoard/non-app, reads, notifications, network, visual, timer")
         else:
             report.update(portable_passed=True, validation_passed=True)
-            print("PASS portable Logos generation ONLY: pinned .20 versus current .26 plus compile-success mutant sources; Objective-C/native NOT run")
+            print("PASS portable Logos generation ONLY: pinned .20 versus current .27 plus compile-success mutant sources; Objective-C/native NOT run")
         return 0
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, L.subprocess.SubprocessError) as error:
         report["error"] = str(error)

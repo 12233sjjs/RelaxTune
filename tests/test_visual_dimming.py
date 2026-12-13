@@ -35,7 +35,7 @@ from visual_dimming_scope import audited_original
 audited_original(root)
 assert 'if (!springboard) return;' in source
 assert source.index('if (!springboard) return;') < source.index('%init(')
-for required in ('RTEnabled', 'RTReduceHomeScreenFade', 'RTAnimationExcluded',
+for required in ('RTEnabled', 'RTReduceHomeScreenFade', 'RTAnimationExcluded', 'RTIsTargetExcluded(identifier)', '@selector(applicationBundleID)',
                  'UIAccessibilityIsReduceMotionEnabled', 'object_getClass(animator)',
                  '@"SBApplicationIcon"', 'isKindOfClass:appIconClass',
                  'RTVisualDeviceUnlocked()',

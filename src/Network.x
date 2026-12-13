@@ -15,9 +15,11 @@ static int RTSocket(int domain, int type, int protocol) {
 }
 
 void RTInstallSocketHookIfNeeded(void) {
-    if (!RTShouldLoadAppHooks() ||
+    // Hot reload usually needs no install. A failed symbol lookup still clears
+    // the claim below, allowing a later notification to retry.
+    if (atomic_load(&RTSocketHookInstalled) || !atomic_load(&RTEnabled) || !atomic_load(&RTTCPNoDelay) ||
         [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"] ||
-        !atomic_load(&RTEnabled) || !atomic_load(&RTTCPNoDelay)) return;
+        !RTShouldLoadAppHooks()) return;
     bool expected = false;
     if (!atomic_compare_exchange_strong(&RTSocketHookInstalled, &expected, true)) return;
     void *symbol = dlsym(RTLD_DEFAULT, "socket");

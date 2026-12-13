@@ -1,0 +1,1209 @@
+{
+ "base": "c2a967cbfa864b3489d5e55b06d73b6af704800a",
+ "patch": {
+  ".github/workflows/build.yml": [
+   "cb384402f1b607c80692eafa9b6c28acefb1a95eb7c06c42decd4849be4925b4",
+   [
+    [
+     4,
+     5,
+     "    branches: [main, codex/relaxtune-0.5.1-promotion120-20261126, codex/relaxtune-speed-optimization-20261129, codex/relaxtune-animation-stutter-20261130, codex/relaxtune-reduce-visual-dimming-20261130, codex/relaxtune-transition-smoothness-20261201, codex/relaxtune-promotion120-1.0.15-20261204, codex/relaxtune-animation-handoff-20261204, codex/relaxtune-fakeclockup-optimization-20261205, codex/relaxtune-fakeclockup-replacement-20261205, codex/relaxtune-fakeclockup-settings-fix-20261205, codex/relaxtune-single-chinese-entry-20261205, codex/relaxtune-scroll-stop-compatibility-20261205, codex/relaxtune-balanced-power-20261206, codex/relaxtune-fcu-low-overhead-20261207, codex/relaxtune-manual-power-modes-20261207, codex/relaxtune-120hz-animation-20261207, codex/relaxtune-lazy-network-hooks-20261207, codex/relaxtune-runtime-trim-20261208, codex/relaxtune-remove-promotion120-20261208, codex/relaxtune-animation-transition-20261208, codex/relaxtune-memory-audio-20261209, codex/relaxtune-lightweight-20261213]\n"
+    ],
+    [
+     269,
+     271,
+     "            echo \"FakeClockUp: .20 process admission only; desktop .17 hooks/policy retained; engine/main/prefs exact-to-products; donor assets/Chinese panel retained\"\n            echo \"Lightweight .26: main-library key reads app 13 -> 3 and desktop 13 -> 4/5; pending notification coalescing, exact duration reuse; not an allocation, speed or memory measurement\"\n"
+    ]
+   ]
+  ],
+  "README.md": [
+   "ca683f0f71a598cd453ebb14e04f549e06989a703905a0e09cb4699a929938ad",
+   [
+    [
+     2,
+     11,
+     "为 iPhone 13 Pro / iOS 16.6.1 / Relaxin 制作的实验性插件。当前版本 **0.5.26 TEST**，仅提供 **RootHide / iphoneos-arm64e** 构建；沿用 0.5.23 移除内置120Hz模块，0.5.24 温和化 FakeClockUp 运行时最大加速，不含 MemTrim，不适用于标准rootless。\n"
+    ]
+   ]
+  ],
+  "RELEASE_NOTES.md": [
+   "e84fac5709afdc0c2c2f0921687c9e047f1b2e9e7407be3c5b6e92f38076bfe1",
+   [
+    [
+     0,
+     8,
+     ""
+    ]
+   ]
+  ],
+  "control": [
+   "d19f14b4678dd6b6952a4e796c2a625fa32eb9c08e738ef422ef93ebbbb3cdd9",
+   [
+    [
+     2,
+     3,
+     "Version: 0.5.26\n"
+    ]
+   ]
+  ],
+  "layout/Library/ccSystem/FakeClockUp/NOTICE": [
+   "0df2c5995e87d422ee5c0445a650b15c914327c16c04cf31aeafebad6b4eadd4",
+   [
+    [
+     0,
+     6,
+     ""
+    ]
+   ]
+  ],
+  "layout/Library/ccSystem/FakeClockUp/compatibility-source.json": [
+   "1d73034de43143e9e4bdbcf6a22d5d6249cf222ac79080fe013057e57a8c6fdc",
+   [
+    [
+     1,
+     2,
+     "  \"version\": \"0.5.26\",\n"
+    ],
+    [
+     10,
+     11,
+     "    \"src/FakeClockUpCompatibility.x\": \"31df66885303e060b0b7aed352625c402ced19bcc2684d45bed17ceffc6d00b7\",\n"
+    ],
+    [
+     47,
+     49,
+     "    \"new_timers_or_observers\": false,\n"
+    ]
+   ]
+  ],
+  "prefs/RootController.m": [
+   "8ebe7d16df9617fb74b3585da341b8c63c856cc2701817590496843fefdfe1a0",
+   [
+    [
+     17,
+     28,
+     ""
+    ],
+    [
+     29,
+     30,
+     "        CFSTR(\"com.12233sjjs.relaxtune.changed\"), NULL, NULL, YES);\n"
+    ]
+   ]
+  ],
+  "src/FakeClockUpCompatibility.x": [
+   "31df66885303e060b0b7aed352625c402ced19bcc2684d45bed17ceffc6d00b7",
+   [
+    [
+     0,
+     1,
+     "// FakeClockUp derivative for RelaxTune 0.5.17 TEST (Apache-2.0).\n"
+    ],
+    [
+     28,
+     38,
+     "static BOOL isEnabled;\nstatic BOOL disableSB;\nstatic BOOL listedApps;\nstatic float durationMulti;\n"
+    ],
+    [
+     42,
+     43,
+     "static atomic_bool RTFCUBalancedPower = false;\n"
+    ],
+    [
+     48,
+     51,
+     "static BOOL RTFCUEffectiveListedApps(void) {\n    return listedApps && RTBalancedAllowsAnimation(\n        atomic_load(&RTFCUBalancedPower), isSpringBoard,\n"
+    ],
+    [
+     79,
+     80,
+     "static void settingsChanged(CFNotificationCenterRef center, void *observer, CFStringRef name,\n                            const void *object, CFDictionaryRef userInfo) {\n    // This new setting is read only; preserve every original FCU preference.\n    CFStringRef domain = CFSTR(\"com.12233sjjs.relaxtune\");\n    CFPreferencesAppSynchronize(domain);\n    id balanced = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR(\"BalancedPower\"), domain));\n    atomic_store(&RTFCUBalancedPower,\n        [balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : NO);\n"
+    ],
+    [
+     81,
+     86,
+     "    isEnabled = (BOOL)[dict[@\"isEnabled\"] ?: @YES boolValue];\n    disableSB = (BOOL)[dict[@\"disableSB\"] ?: @NO boolValue];\n    BOOL whitelistMode = (BOOL)[dict[kWhitelistMode] ?: @YES boolValue];\n    if (isSpringBoard) {\n        listedApps = !disableSB;\n    } else {\n"
+    ],
+    [
+     90,
+     91,
+     ""
+    ],
+    [
+     94,
+     117,
+     ""
+    ],
+    [
+     139,
+     140,
+     "// A new native duration invalidates a previous accelerated-duration record.\n// Keep records during restoration and an eligible spring's superclass forward.\n"
+    ],
+    [
+     141,
+     142,
+     "    if (!isRestoring && (!isEnabled || !RTFCUEffectiveListedApps() ||\n        RTFCUShouldPreserveScrollTiming(animation))) {\n        // The usual balanced/native path has no record. Avoid an unnecessary\n        // associated-object write; a real stale record must still be cleared.\n"
+    ],
+    [
+     148,
+     151,
+     "    %orig(RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)\n              ? damping / durationMulti : damping);\n"
+    ],
+    [
+     153,
+     156,
+     "    %orig(RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)\n              ? stiffness / (durationMulti * durationMulti) : stiffness);\n"
+    ],
+    [
+     158,
+     161,
+     "    %orig(RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)\n              ? velocity / durationMulti : velocity);\n"
+    ],
+    [
+     163,
+     173,
+     "    if (!RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)) {\n        RTFCUClearStaleDuration(self);\n        %orig;\n        return;\n    }\n    self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);\n    %orig(duration * durationMulti);\n"
+    ],
+    [
+     179,
+     185,
+     "    if (!RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring) ||\n        [self isKindOfClass:%c(CASpringAnimation)]) {\n"
+    ],
+    [
+     189,
+     190,
+     ""
+    ],
+    [
+     191,
+     192,
+     "    %orig(duration * durationMulti);\n"
+    ],
+    [
+     198,
+     199,
+     "    // lookup in that common case. Keep the original repeat/restore guard below.\n"
+    ],
+    [
+     200,
+     201,
+     "    if (original && anim.repeatCount > 0) {\n"
+    ],
+    [
+     222,
+     223,
+     ""
+    ],
+    [
+     230,
+     233,
+     ""
+    ]
+   ]
+  ],
+  "src/Network.x": [
+   "44e3da7981632939f515b7667d253d5c5d3d1e9cd3561ff24d5398d57db28b95",
+   [
+    [
+     17,
+     20,
+     "    if (!RTShouldLoadAppHooks() ||\n"
+    ],
+    [
+     21,
+     22,
+     "        !atomic_load(&RTEnabled) || !atomic_load(&RTTCPNoDelay)) return;\n"
+    ]
+   ]
+  ],
+  "src/Settings.h": [
+   "e0f664535a770c6560ed8cc7e46872a1f5da7c97be8866187880ac41ff30302f",
+   [
+    [
+     5,
+     6,
+     ""
+    ],
+    [
+     7,
+     8,
+     ""
+    ],
+    [
+     13,
+     16,
+     ""
+    ]
+   ]
+  ],
+  "src/Settings.m": [
+   "f670a1b73c3e7e1980befb3ba802726a7181626dd18bcbf918903d2afd1f7430",
+   [
+    [
+     1,
+     13,
+     ""
+    ],
+    [
+     16,
+     17,
+     "atomic_bool RTAnimationExcluded = false;\n"
+    ],
+    [
+     19,
+     20,
+     "atomic_bool RTBalancedPower = false; // Manual normal mode; retain any saved choice.\n"
+    ],
+    [
+     23,
+     24,
+     "    CFPropertyListRef value = CFPreferencesCopyAppValue((__bridge CFStringRef)key,\n                                                      CFSTR(\"com.12233sjjs.relaxtune\"));\n"
+    ],
+    [
+     29,
+     78,
+     "// Process identity is established once by the main constructor. Both cold\n// start and Darwin notifications use the same scoped loader.\n"
+    ],
+    [
+     79,
+     80,
+     "    CFPreferencesAppSynchronize(CFSTR(\"com.12233sjjs.relaxtune\"));\n"
+    ],
+    [
+     83,
+     86,
+     "        BOOL fade = RTRead(@\"ReduceHomeScreenFade\", NO);\n        BOOL excluded = NO;\n        if (enabled && fade) {\n            id list = CFBridgingRelease(CFPreferencesCopyAppValue(\n                CFSTR(\"AnimationExcludedApps\"), CFSTR(\"com.12233sjjs.relaxtune\")));\n            excluded = RTIsAnimationExcluded(NSBundle.mainBundle.bundleIdentifier, list);\n        }\n        // Close the fade gate before clearing an old exclusion. On re-enable,\n        // publish the current list decision before opening either gate.\n        if (!fade) atomic_store(&RTReduceHomeScreenFade, false);\n        atomic_store(&RTAnimationExcluded, excluded);\n        if (fade) atomic_store(&RTReduceHomeScreenFade, true);\n        atomic_store(&RTBalancedPower, RTRead(@\"BalancedPower\", NO));\n        atomic_store(&RTZombieReap, RTRead(@\"ZombieReap\", NO));\n    } else {\n        atomic_store(&RTNetwork, RTRead(@\"Network\", YES));\n        atomic_store(&RTTCPNoDelay, RTRead(@\"TCPNoDelay\", NO));\n    }\n"
+    ],
+    [
+     90,
+     90,
+     "    // Once injected, app hooks do not depend on RootHide's blacklist or game ID.\n    // The injector still controls whether this library is loaded in the first place.\n"
+    ]
+   ]
+  ],
+  "src/Tweak.x": [
+   "f6129a5469e3debed7c925ae0512e516695ff97a84e3b8eb5b3170ff2cf29be0",
+   [
+    [
+     8,
+     15,
+     ""
+    ],
+    [
+     17,
+     18,
+     ""
+    ],
+    [
+     23,
+     69,
+     ""
+    ],
+    [
+     71,
+     74,
+     "    // Only one pending read per queue turn. Release the claim *before* the\n    // snapshot so a write racing with the read can schedule a follow-up.\n"
+    ],
+    [
+     75,
+     76,
+     "    dispatch_async(dispatch_get_main_queue(), ^{\n        atomic_store(&RTSettingsReloadQueued, false);\n        RTLoadSettings(RTSpringBoard);\n        if (!RTSpringBoard && RTShouldLoadAppHooks()) {\n            RTInstallAppNetworkHooksIfNeeded();\n            RTInstallSocketHookIfNeeded();\n        }\n        if (RTSpringBoard) RTInstallVisualDimmingHooks(YES);\n        RTUpdateZombieReaping();\n    });\n"
+    ],
+    [
+     100,
+     100,
+     "\n"
+    ],
+    [
+     114,
+     114,
+     "// Installation is process-lifetime only: turning a feature off leaves an\n// existing hook in place, whose replacement still checks the current settings.\n"
+    ],
+    [
+     115,
+     118,
+     "    if (RTSpringBoard || !RTShouldLoadAppHooks() ||\n        [NSBundle.mainBundle.bundleIdentifier isEqualToString:@\"com.apple.springboard\"] ||\n        !atomic_load(&RTEnabled) || !atomic_load(&RTNetwork)) return;\n"
+    ],
+    [
+     131,
+     131,
+     "        // Restrict hooks to app processes without consulting external blacklists.\n"
+    ],
+    [
+     132,
+     142,
+     ""
+    ],
+    [
+     143,
+     143,
+     "        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,\n            RTSettingsChanged, CFSTR(\"com.12233sjjs.relaxtune.changed\"), NULL,\n            CFNotificationSuspensionBehaviorDeliverImmediately);\n        // Animation acceleration is provided exclusively by the separately\n        // packaged FakeClockUp module and its own preferences.\n"
+    ]
+   ]
+  ],
+  "src/VisualDimming.x": [
+   "ad0a8836b2b526c26a655b8dafc87371c73339b29f412d1cf9a3aa8bc5ceecbe",
+   [
+    [
+     40,
+     64,
+     ""
+    ],
+    [
+     79,
+     80,
+     "        return RTVisualDeviceUnlocked();\n"
+    ]
+   ]
+  ],
+  "tests/manual_modes_preferences_namespace.h": [
+   "95a1e253c847ba2bf63294a03f7c4fb92e1950273c51a9c2e38b8cc88c015324",
+   [
+    [
+     6,
+     7,
+     ""
+    ],
+    [
+     24,
+     25,
+     "    if (!CFEqual(name, CFSTR(\"com.12233sjjs.relaxtune.changed\"))) abort();\n"
+    ]
+   ]
+  ],
+  "tests/test_app_policy.m": [
+   "3a705cd2888180de326f04e190d0f2b6e651dd782af779b64a0ab92fbfb3e47a",
+   [
+    [
+     109,
+     110,
+     "        puts(\"PASS: blacklist-independent app eligibility, exclusions, manual mode and .26 scoped preferences\");\n"
+    ]
+   ]
+  ],
+  "tests/test_balanced_power.m": [
+   "1e2c8ad2ffa5637949bfc68a41ce1fd9f726aac11bc2fb38e9bfd94ac1ccb615",
+   [
+    [
+     5,
+     6,
+     ""
+    ],
+    [
+     21,
+     22,
+     "    RTScrollPostDarwin(@\"com.12233sjjs.relaxtune.changed\");\n"
+    ],
+    [
+     81,
+     82,
+     ""
+    ],
+    [
+     86,
+     87,
+     "        preferences = [expected copy]; RTScrollPostDarwin(@\"com.12233sjjs.relaxtune.changed\");\n"
+    ],
+    [
+     88,
+     89,
+     "        check(atomic_load(&RTFCUBalancedPower) == saving, \"saved-bool-or-segment-number-keeps-meaning\");\n"
+    ],
+    [
+     140,
+     183,
+     ""
+    ],
+    [
+     202,
+     203,
+     "            check(!atomic_load(&RTFCUBalancedPower), \"normal-static-default\");\n"
+    ],
+    [
+     217,
+     218,
+     "            check(atomic_load(&RTFCUBalancedPower) == saving, \"missing-invalid-default-normal-and-saved-bool-preserved\");\n"
+    ],
+    [
+     226,
+     227,
+     ""
+    ]
+   ]
+  ],
+  "tests/test_balanced_power.py": [
+   "e60e34ab2bc4d89d7d8a805a7bf69aa70d0180f5ac01c718064cb5a1018035af",
+   [
+    [
+     25,
+     26,
+     "         \"matrix\", \"notifications\", \"preferences\", \"no-queries\", \"stale\")\n"
+    ],
+    [
+     27,
+     28,
+     "                   \"notifications\": 254, \"preferences\": 432, \"no-queries\": 690, \"stale\": 108}\n"
+    ],
+    [
+     43,
+     46,
+     "    add(\"ignore-saving\", \"atomic_load(&RTFCUBalancedPower)\", \"false\", \"startup-saved-true\", \"basic-duration-native\")\n"
+    ],
+    [
+     65,
+     67,
+     "    add(\"missing-balanced-preference-observer\", 'CFSTR(\"com.12233sjjs.relaxtune.changed\")',\n        'CFSTR(\"RTMutantMissingPreferences\")', \"preferences\", \"saved-bool-or-segment-number-keeps-meaning\")\n"
+    ],
+    [
+     73,
+     75,
+     "    add(\"fcu-static-saving\", \"static atomic_bool RTFCUBalancedPower = false;\",\n        \"static atomic_bool RTFCUBalancedPower = true;\", \"startup-desktop\", \"normal-static-default\")\n"
+    ],
+    [
+     78,
+     80,
+     "    add(\"stale-old-precondition\", \"if (!isRestoring && (!isEnabled || !RTFCUEffectiveListedApps() ||\\n        RTFCUShouldPreserveScrollTiming(animation)))\",\n        \"if (!isRestoring && isEnabled && RTFCUEffectiveListedApps() &&\\n        RTFCUShouldPreserveScrollTiming(animation))\", \"stale\", \"suppressed-repeat-keeps-new-native-duration\")\n"
+    ],
+    [
+     224,
+     225,
+     "                \"wrapper_sha256\": digest(wrapper), \"expected_checks\": 84}\n"
+    ],
+    [
+     231,
+     232,
+     "        require(match and int(match[1]) == 84, name + \": missing complete native preference assertions\", result)\n"
+    ],
+    [
+     250,
+     251,
+     "              \"positive_cases\": len(CASES) + 2, \"expected_positive_checks\": sum(EXPECTED_CHECKS.values()) + TIMER_CHECKS + 84,\n"
+    ],
+    [
+     313,
+     314,
+     "                (\"timer-settings-callback-missing-update\", replace_once(timer, \"        RTUpdateZombieReaping();\\n    });\", \"        (void)0;\\n    });\"), settings, \"actual-settings-callback-restores-timer\"),\n"
+    ]
+   ]
+  ],
+  "tests/test_fakeclockup_integration.py": [
+   "ae50f03a50cfa7d404d326f8e6b6355ec94a19cc2fabbf7a127d0e8ee8fff3b5",
+   [
+    [
+     421,
+     422,
+     "        assert fields.get(\"Version\", \"\").strip() == \"0.5.26\"\n"
+    ]
+   ]
+  ],
+  "tests/test_fcu_overhead.m": [
+   "c34d27e2b57bf4eba5a90d9e373456e0a0fbe76d80a9a2d60f794752ba31d216",
+   [
+    [
+     106,
+     107,
+     "    NSUInteger gets = RT_OVERHEAD_BASELINE ? iterations : (eligible || hooklessApp ? 0 : iterations * (spring ? 2 : 1));\n"
+    ],
+    [
+     201,
+     202,
+     "                      RT_OVERHEAD_BASELINE ? 1 : (spring ? 3 : 2), 0,\n"
+    ]
+   ]
+  ],
+  "tests/test_fcu_overhead.py": [
+   "0720dc3793444e2d7f386be6cca1c49cd918b650ab6e537a453253581d55e284",
+   [
+    [
+     58,
+     59,
+     "GUARD = \"if (original && anim.repeatCount > 0)\"\n"
+    ],
+    [
+     65,
+     67,
+     "    \"Compared paths use explicit version-specific eligibility setup; .26 is NOT policy-equivalent to .15 and this is NOT an identical-policy-input benchmark.\",\n    \"stale-desktop-saving uses old .15 desktop LPM suppression versus .26 manual saving with LPM OFF; independent manual-mode tests establish .26 LPM independence.\",\n"
+    ],
+    [
+     113,
+     116,
+     "    require(predicate in source and predicate in baseline, \"stale predicate changed\")\n"
+    ],
+    [
+     181,
+     182,
+     "            iterations, iterations if baseline else 0 if eligible or case.startswith(\"app-\") else iterations * (2 if spring else 1),\n"
+    ],
+    [
+     200,
+     201,
+     "    return {cls: (1, 1 if baseline else 3 if cls == \"spring\" else 2, 0,\n"
+    ],
+    [
+     296,
+     297,
+     "    lines = [\"# FCU 0.5.15 / 0.5.26 path-matched operation-counter review\", \"\",\n"
+    ],
+    [
+     316,
+     317,
+     "             \"The source variants do NOT have equal power-policy semantics. Both use normal desktop for ordinary eligible/repeat/scroll paths. stale-balanced uses .15 App mode-off->balanced-on versus .26 desktop normal->saving. stale-desktop-saving uses .15 balanced desktop cool->LPM versus .26 desktop normal->saving with LPM OFF. stale-thermal holds .15 balanced-on / .26 normal while changing only thermal state. stale-unlisted uses desktop disableSB (otherwise eligible), not the always-native .26 App path. These are explicit path-matched property-operation comparisons, not identical-policy-input performance results. The independent manual-mode suite verifies App/LPM semantics.\", \"\",\n"
+    ],
+    [
+     329,
+     330,
+     "             \"| Balanced app / protected scroll spring superclass chain | 1/0/2 | 2/0/0 |\",\n"
+    ],
+    [
+     334,
+     335,
+     "             \"| Same stale scenario, spring | 1/0/2 | 3/0/1 |\", \"\",\n"
+    ]
+   ]
+  ],
+  "tests/test_fcu_process_lifecycle.m": [
+   "be17cff69e49ad9220f3cd847859b4072b47b4b895f5f86fa87c4ff46457d2fa",
+   [
+    [
+     30,
+     31,
+     "static void verifyState(BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger thermalReads) {\n"
+    ],
+    [
+     34,
+     37,
+     "    check(RTScrollDarwinCount == (admitted ? 2u : 0u), \"exact-darwin-observer-count\");\n    BOOL names = RTScrollDarwinCount == 2 &&\n"
+    ],
+    [
+     42,
+     43,
+     "    check(RTScrollFileReads == loads, \"exact-fcu-plist-read-count\");\n"
+    ],
+    [
+     109,
+     111,
+     "            NSUInteger loads = admitted ? 1 : 0, thermal = admitted ? 2 : 0;\n            verifyState(admitted, admitted && !saving, loads, thermal);\n"
+    ],
+    [
+     112,
+     115,
+     ""
+    ],
+    [
+     116,
+     119,
+     "            loads += admitted; verifyState(admitted, NO, loads, thermal);\n            setPreference(@\"BalancedPower\", @NO, @Notify_Preferences);\n            loads += admitted; verifyState(admitted, admitted, loads, thermal);\n"
+    ],
+    [
+     121,
+     122,
+     "            verifyState(admitted, admitted, loads, thermal);\n"
+    ],
+    [
+     123,
+     124,
+     "            verifyState(admitted, NO, loads, thermal);\n"
+    ],
+    [
+     125,
+     126,
+     "            verifyState(admitted, NO, loads, thermal);\n"
+    ],
+    [
+     127,
+     128,
+     "            verifyState(admitted, admitted, loads, thermal);\n"
+    ],
+    [
+     129,
+     133,
+     "            loads += admitted; verifyState(admitted, NO, loads, thermal);\n            setPreference(@\"isEnabled\", @YES, @Notify_Preferences); loads += admitted;\n            setPreference(@\"disableSB\", @YES, @Notify_Preferences); loads += admitted;\n            verifyState(admitted, NO, loads, thermal);\n"
+    ],
+    [
+     134,
+     135,
+     "            loads += admitted; verifyState(admitted, admitted, loads, thermal);\n"
+    ],
+    [
+     144,
+     145,
+     "                loads += admitted; verifyState(admitted, admitted && !mode, loads, thermal);\n"
+    ]
+   ]
+  ],
+  "tests/test_fcu_process_lifecycle.py": [
+   "93cff01f9cf27af35d2d69def30eab311164f36d87ae6b590cad707beda6d5ce",
+   [
+    [
+     114,
+     115,
+     "    add(\"omit-fcu-observer\", \"CFSTR(Notify_Preferences)\", 'CFSTR(\"RTMutantMissingFCUNotification\")',\n"
+    ],
+    [
+     121,
+     122,
+     "    add(\"ignore-saving\", \"atomic_load(&RTFCUBalancedPower)\", \"false\",\n"
+    ],
+    [
+     123,
+     127,
+     ""
+    ],
+    [
+     201,
+     202,
+     "        require(hashlib.sha256(source.encode()).hexdigest() ==\n"
+    ],
+    [
+     204,
+     205,
+     ""
+    ]
+   ]
+  ],
+  "tests/test_fcu_transition_policy.py": [
+   "89995b23965095d2c5bb53f63d46ad25f859d0adc066195d4a30f29bbfbbb984",
+   [
+    [
+     75,
+     78,
+     "    require(SOURCE.read_bytes()==projected.encode(),\"current FCU source must be exact fixed .23 + policy + bounded duration fast-path projection\")\n"
+    ]
+   ]
+  ],
+  "tests/test_lazy_network.m": [
+   "7b6da4516ddce22c096ab517c6d8b7f200e590ee952401821f7dd3bf1f8546e9",
+   [
+    [
+     2,
+     3,
+     ""
+    ],
+    [
+     5,
+     7,
+     "- (NSString *)bundleIdentifier { return RTLazyBundleID; }\n- (NSString *)bundlePath { return RTLazyBundlePath; }\n"
+    ],
+    [
+     81,
+     82,
+     "static void post(void) {\n"
+    ],
+    [
+     84,
+     85,
+     "        if (CFEqual(RTLazyNames[i], CFSTR(\"com.12233sjjs.relaxtune.changed\"))) {\n"
+    ],
+    [
+     89,
+     93,
+     "    check(matched == 1, \"one-main-settings-observer\");\n"
+    ],
+    [
+     171,
+     243,
+     ""
+    ],
+    [
+     254,
+     255,
+     "    check(RTLazyObserverCount == 1 && RTLazyVisualCalls == 1, \"app-retains-main-startup-wiring\");\n"
+    ],
+    [
+     256,
+     257,
+     ""
+    ],
+    [
+     258,
+     259,
+     ""
+    ],
+    [
+     261,
+     263,
+     ""
+    ],
+    [
+     373,
+     374,
+     ""
+    ],
+    [
+     432,
+     433,
+     "                @\"notification_observers\": @(RTLazyObserverCount) };\n"
+    ]
+   ]
+  ],
+  "tests/test_lazy_network.py": [
+   "1d0dd28c6488eb6a79edea0cc271a5be4232b693d5f20c398bc1f8cbbebd2b68",
+   [
+    [
+     70,
+     72,
+     ""
+    ],
+    [
+     79,
+     80,
+     "    add(\"url-no-once\", replace(tweak, app, replace(app,\n"
+    ],
+    [
+     82,
+     83,
+     "    add(\"socket-no-once\", tweak, replace(network, tcp, replace(tcp,\n"
+    ],
+    [
+     85,
+     87,
+     "    add(\"missing-url-notification-install\", replace(tweak, callback,\n        replace(callback, \"RTInstallAppNetworkHooksIfNeeded();\", \"(void)0;\")), network,\n"
+    ],
+    [
+     88,
+     90,
+     "    add(\"missing-socket-notification-install\", replace(tweak, callback,\n        replace(callback, \"RTInstallSocketHookIfNeeded();\", \"(void)0;\")), network,\n"
+    ],
+    [
+     125,
+     130,
+     "    add(\"notification-sticky-queued\", replace(tweak, callback,\n        replace(callback, clear, \"(void)0;\")), network, \"burst\", \"notification-queues-once\")\n    late = replace(replace(callback, clear, \"\"), load, load + \" \" + clear)\n    add(\"notification-clear-after-read\", replace(tweak, callback, late), network,\n"
+    ],
+    [
+     131,
+     133,
+     "    add(\"notification-wrong-process\", replace(tweak, callback,\n        replace(callback, load, \"RTLoadSettings(NO);\")), network,\n"
+    ],
+    [
+     134,
+     136,
+     "    add(\"notification-missing-reload\", replace(tweak, callback,\n        replace(callback, load, \"(void)0;\")), network,\n"
+    ],
+    [
+     137,
+     139,
+     "    add(\"notification-missing-visual-request\", replace(tweak, callback,\n        replace(callback, \"if (RTSpringBoard) RTInstallVisualDimmingHooks(YES);\", \"(void)0;\")), network,\n"
+    ],
+    [
+     140,
+     146,
+     ""
+    ]
+   ]
+  ],
+  "tests/test_lazy_visual.m": [
+   "b044b5a5808dc5cef4ad0eef0dd43b4a1d800962c6361e7f481e8b93593ad5a0",
+   [
+    [
+     14,
+     32,
+     "@implementation RTLazyVisualApplicationIcon @end\n"
+    ],
+    [
+     85,
+     86,
+     "    check(atomic_load(&RTAnimationExcluded) == excluded, \"reload-publishes-current-exclusion\");\n"
+    ],
+    [
+     236,
+     237,
+     "            @\"AnimationExcludedApps\": @[@17, @\"COM.APPLE.SPRINGBOARD\"]};\n"
+    ],
+    [
+     251,
+     270,
+     ""
+    ],
+    [
+     273,
+     274,
+     "            @\"AnimationExcludedApps\": @[@\"com.apple.springboard\"]};\n"
+    ]
+   ]
+  ],
+  "tests/test_lazy_visual.py": [
+   "ec34ffcda002789380af07b3a69734e63c91a3a8f40e96d331607e83ac429cee",
+   [
+    [
+     135,
+     136,
+     "                          (\"excluded\", \"atomic_load(&RTAnimationExcluded)\")):\n"
+    ],
+    [
+     138,
+     142,
+     ""
+    ]
+   ]
+  ],
+  "tests/test_lightweight.py": [
+   "7ee6ab8def6504ef1d453abdb8fab9ec74e48d9945ebc08f7af4aac3851f6e91",
+   [
+    [
+     1,
+     2,
+     "\"\"\".26 production and installed-payload checks. No device performance claim.\"\"\"\n"
+    ],
+    [
+     6,
+     7,
+     "import lightweight_scope as gate\n"
+    ],
+    [
+     19,
+     25,
+     "assert callback.index('atomic_exchange(&RTSettingsReloadQueued, true)') < callback.index('dispatch_async(') < \\\n       callback.index('atomic_store(&RTSettingsReloadQueued, false)') < callback.index('RTLoadSettings(')\n"
+    ],
+    [
+     38,
+     39,
+     "    assert 'Version: 0.5.26\\n' in (pkg/'DEBIAN/control').read_text()\n"
+    ],
+    [
+     48,
+     49,
+     "    for key in keys + ['AnimationExcludedApps']:\n"
+    ],
+    [
+     62,
+     63,
+     "            except AssertionError as exc: assert str(exc) == 'Outside .26 scope: '+p\n"
+    ],
+    [
+     66,
+     67,
+     "print('PASS .26 production scope, removed state, defaults and controls; no device measurement')\n"
+    ]
+   ]
+  ],
+  "tests/test_manual_modes_preferences.m": [
+   "570a69b5801265cdec7fc09668f012e4639145a095217527028fda4a331c075e",
+   [
+    [
+     34,
+     35,
+     "        // Exercise the actual unchanged setter, not a fixture reimplementation.\n"
+    ],
+    [
+     44,
+     56,
+     ""
+    ]
+   ]
+  ],
+  "tests/test_preferences.py": [
+   "4c2d4c4c6c59df5adfac1daca417890effacd20a4c149ba6953cfdc0b81ad9b6",
+   [
+    [
+     93,
+     94,
+     "    \"Packaged Root.plist must exactly match the audited .26 source settings\"\n"
+    ],
+    [
+     134,
+     144,
+     ""
+    ]
+   ]
+  ],
+  "tests/test_promotion_adapter.py": [
+   "6c990b25d9861723101c2a93d038ff0b52c3a8827eee530c00a8d93cc5052373",
+   [
+    [
+     21,
+     22,
+     "    assert fields['Version']=='0.5.26' and 'high refresh retained' not in fields['Description'].lower()\n"
+    ],
+    [
+     43,
+     44,
+     "assert 'Version: 0.5.26\\n' in (R/'control').read_text()\n"
+    ]
+   ]
+  ],
+  "tests/test_scroll_compatibility.m": [
+   "a90f989b4ad43d42f20f635eb6e41cb0c1b95bc0161a34d9ddd0dd4e8caf6576",
+   [
+    [
+     9,
+     14,
+     ""
+    ]
+   ]
+  ],
+  "tests/test_scroll_compatibility.py": [
+   "3f6a720ac6a8659233dba4715ab178b9b57445b1c4a04a6ce8eddf6a85465a1e",
+   [
+    [
+     35,
+     36,
+     "CALL = \"RTFCUShouldTimeScale(self, isEnabled, RTFCUEffectiveListedApps(), isRestoring)\"\n"
+    ],
+    [
+     52,
+     53,
+     "        changed = replace_once(method, CALL, \"(isEnabled && listedApps && !isRestoring)\")\n"
+    ],
+    [
+     56,
+     57,
+     "    changed = replace_once(ca, CALL, \"(isEnabled && listedApps && !isRestoring)\")\n"
+    ],
+    [
+     73,
+     74,
+     "        (\"double-spring-duration\", \" ||\\n        [self isKindOfClass:%c(CASpringAnimation)]\", \"\", \"unrelated\", \"spring-duration-scaled-once\"),\n"
+    ],
+    [
+     76,
+     77,
+     "        (\"skip-repeat-restore\", \"if (original && anim.repeatCount > 0)\", \"if (NO)\", \"repeating\", \"repeat-native-duration\"),\n"
+    ],
+    [
+     190,
+     191,
+     ""
+    ]
+   ]
+  ],
+  "tests/test_startup_reads.m": [
+   "1ca899363d744f07344d9b0243fac2c7924c2b624fbff0cfc4535d423a3ffe2f",
+   [
+    [
+     27,
+     28,
+     "static void setModeAndNotify(BOOL enabled, BOOL balanced, BOOL zombieReap) {\n"
+    ],
+    [
+     29,
+     29,
+     "    saved[@\"Enabled\"] = @(enabled);\n"
+    ],
+    [
+     30,
+     30,
+     "    saved[@\"ZombieReap\"] = @(zombieReap);\n"
+    ],
+    [
+     31,
+     49,
+     "    unsigned syncs = RTLazySyncs, reads = RTLazyPreferenceReads;\n    BOOL reduceFade = [saved[@\"ReduceHomeScreenFade\"] boolValue];\n    reloadOnce(enabled, reduceFade);\n    check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + startupReadsPerLoad(YES, enabled, reduceFade),\n          \"notification-mode-performs-one-real-settings-reload\");\n    check(atomic_load(&RTEnabled) == enabled && atomic_load(&RTBalancedPower) == balanced &&\n          atomic_load(&RTZombieReap) == zombieReap, \"notification-mode-publishes-current-settings\");\n"
+    ],
+    [
+     53,
+     54,
+     "    return @[@17, @\"com.example.other\", @\"COM.APPLE.SpringBoard\"];\n"
+    ],
+    [
+     65,
+     66,
+     "    check(atomic_load(&RTAnimationExcluded) == excluded, \"fade-reload-exclusion-validity\");\n"
+    ],
+    [
+     100,
+     101,
+     "    check(atomic_load(&RTEnabled) && atomic_load(&RTReduceHomeScreenFade) && atomic_load(&RTAnimationExcluded) &&\n"
+    ],
+    [
+     155,
+     157,
+     "                check(atomic_load(&RTAnimationExcluded) == (enabled && reduceFade), \"startup-blacklist-gated\");\n"
+    ],
+    [
+     160,
+     161,
+     "                      !atomic_load(&RTZombieReap) && !atomic_load(&RTAnimationExcluded), \"startup-no-springboard-publication\");\n"
+    ],
+    [
+     188,
+     189,
+     "            check(RTLazyObserverCount == (unsigned)(app || springboard), \"actual-main-observer-eligibility\");\n"
+    ],
+    [
+     200,
+     201,
+     "                      !atomic_load(&RTZombieReap) && !atomic_load(&RTAnimationExcluded), \"app-reload-no-springboard-publication\");\n"
+    ],
+    [
+     214,
+     220,
+     "                atomic_store(&RTReduceHomeScreenFade, true); atomic_store(&RTAnimationExcluded, true);\n"
+    ],
+    [
+     222,
+     223,
+     "                check(atomic_load(&RTReduceHomeScreenFade) && atomic_load(&RTAnimationExcluded) &&\n"
+    ],
+    [
+     240,
+     242,
+     "                setModeAndNotify(YES, YES, YES);\n                check(RTLazyVisualCalls == 3 && RTLazyTimerCancels == cancels + 1 && RTZombieTimer == nil,\n"
+    ],
+    [
+     243,
+     245,
+     "                setModeAndNotify(YES, NO, YES);\n                check(RTLazyVisualCalls == 4 && RTLazyTimerCreates == creates + 1 && RTZombieTimer != nil,\n"
+    ]
+   ]
+  ],
+  "tests/test_startup_reads.py": [
+   "50d97546d619eb229ad11a655c915d07e3680c1b7b7449e0f183d142b9dc7838",
+   [
+    [
+     1,
+     2,
+     "\"\"\"Compare native startup behavior with pinned .20 and current .26 sources.\n"
+    ],
+    [
+     61,
+     62,
+     "        \"shared/Network.x\": ROOT / \"src/Network.x\",\n"
+    ],
+    [
+     160,
+     161,
+     "                module + \": unexpected actual .20/.26 constructor count\")\n"
+    ],
+    [
+     255,
+     256,
+     "    report = {\"schema\": 2, \"suite\": \"RelaxTune .26 startup against fixed .20 high-refresh baseline\",\n"
+    ],
+    [
+     260,
+     262,
+     "            \".20 has Tweak+Refresh constructors (2 app/SpringBoard loads); .26 has only the actual Tweak constructor (1).\",\n            \"Non-app .20 still executes its Refresh constructor; .26 has no constructor or load there.\",\n"
+    ],
+    [
+     279,
+     280,
+     "               \"Network.x\": current[\"Network.x\"], \"Refresh.x\": (BASE / \"src/Refresh.x\").read_text()}\n"
+    ],
+    [
+     315,
+     316,
+     "            print(\"PASS native startup comparison: actual .20/.26, app/SpringBoard/non-app, reads, notifications, network, visual, timer\")\n"
+    ],
+    [
+     318,
+     319,
+     "            print(\"PASS portable Logos generation ONLY: pinned .20 versus current .26 plus compile-success mutant sources; Objective-C/native NOT run\")\n"
+    ]
+   ]
+  ],
+  "tests/test_visual_dimming.m": [
+   "a29ad4d24434540bb140b03ebb7a69e8e3a0f3107220e86e0a2795831beb4155",
+   [
+    [
+     52,
+     55,
+     "@implementation SBApplicationIcon @end\n"
+    ]
+   ]
+  ],
+  "tests/test_visual_dimming.py": [
+   "6106819d28b97ccb59774b7efeff13ce5c9fd668f1a75e0badfa1ae5885bc3fb",
+   [
+    [
+     37,
+     38,
+     "for required in ('RTEnabled', 'RTReduceHomeScreenFade', 'RTAnimationExcluded',\n"
+    ]
+   ]
+  ],
+  "third_party/fakeclockup/NOTICE": [
+   "e171b2b14f5bd5a68dfd34068bf805a91d1848e3d8294ab891f6fb0be52d18e7",
+   [
+    [
+     0,
+     6,
+     ""
+    ]
+   ]
+  ],
+  "third_party/fakeclockup/compatibility-source.json": [
+   "1d73034de43143e9e4bdbcf6a22d5d6249cf222ac79080fe013057e57a8c6fdc",
+   [
+    [
+     1,
+     2,
+     "  \"version\": \"0.5.26\",\n"
+    ],
+    [
+     10,
+     11,
+     "    \"src/FakeClockUpCompatibility.x\": \"31df66885303e060b0b7aed352625c402ced19bcc2684d45bed17ceffc6d00b7\",\n"
+    ],
+    [
+     47,
+     49,
+     "    \"new_timers_or_observers\": false,\n"
+    ]
+   ]
+  ],
+  "tools/audio_cleanup_scope.py": [
+   "74db3d4016f4ccfb1336a1ea31bae84d70ed4a7a90765e72cde0b78949485ea3",
+   [
+    [
+     8,
+     9,
+     " version = '0.5.26' if 'Version: 0.5.26\\n' in (root/'control').read_text() else '0.5.25'\n"
+    ],
+    [
+     10,
+     13,
+     ""
+    ],
+    [
+     31,
+     35,
+     ""
+    ]
+   ]
+  ],
+  "tools/remove_high_refresh_scope.py": [
+   "90a87345c2a6327e8eb4c3f5072832d0d5cd4a04ab9db4f2c0db10e0f0e53039",
+   [
+    [
+     106,
+     107,
+     " if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and any(f'Version: 0.5.{v}\\n' in (root/'control').read_text() for v in (25,26)):\n"
+    ],
+    [
+     198,
+     199,
+     " if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and any(f'Version: 0.5.{v}\\n' in (root/'control').read_text() for v in (25,26)):\n"
+    ],
+    [
+     228,
+     229,
+     " if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and any(f'Version: 0.5.{v}\\n' in (root/'control').read_text() for v in (25,26)):\n"
+    ]
+   ]
+  ],
+  "tools/visual_dimming_scope.py": [
+   "04cf8d1ae1f7e6b5c74c5d08cdfeebf6fe99141eb3813b094cfd5fee49f1c8e3",
+   [
+    [
+     4,
+     16,
+     "from runtime_trim_scope import audited_original as runtime_trim_original\n"
+    ]
+   ]
+  ]
+ },
+ "production": {
+  "control": "5c97667921e0656bb79480d6d695d5ad609e403cfc9e845d4d73b7a3a59a4343",
+  "layout/Library/ccSystem/FakeClockUp/NOTICE": "cc6c18faccff0ed696bd5299c87565159ce7125d9221f005c7198f347f679957",
+  "layout/Library/ccSystem/FakeClockUp/compatibility-source.json": "c1596a3de8910984790e2bcfb741fd3186d1b0badc423dedc01c981d06edfb01",
+  "prefs/RootController.m": "897ecc8a579a8bfffca1d616e277b86816eace83133bf5e0a0c95c07fcd79f68",
+  "src/FakeClockUpCompatibility.x": "2c83da254095b881ed875472536e953c84ca9238f7d3108a94e2146583aff0f2",
+  "src/Network.x": "7cf46d12b6fdfe131ae8b4c952be5030e94c74fdc06d413665d6d74891b78546",
+  "src/Settings.h": "c7eb54032a163759e8b9550e699eec98f6719ee60d24974abad7803dbf9f5b72",
+  "src/Settings.m": "867a73f3dca01e95d525b06e7ad3431928c7a102376dbe77832d0373ee3aaf02",
+  "src/Tweak.x": "e7880a24d4dfd71ffcff5b76e5f8eb2223d03f36c2ed11f90de02a5f57e0dd80",
+  "src/VisualDimming.x": "5d55128af0ac8c9aa52304431e87a5a5a68073be8b272e862c90c6c311469da4",
+  "third_party/fakeclockup/NOTICE": "90ac53088de5c15a0d77c022bfe55550ef7d80c17b599359fb42ede4fba6c365",
+  "third_party/fakeclockup/compatibility-source.json": "c1596a3de8910984790e2bcfb741fd3186d1b0badc423dedc01c981d06edfb01"
+ }
+}

@@ -104,7 +104,7 @@ static void RTOverheadHot(BOOL spring, BOOL scroll, BOOL eligible) {
         for (NSUInteger j = 0; j < RTOverheadWrites; j++) {
             animation.duration = 3.25; [layer addAnimation:animation forKey:@"hot"];
         }
-    NSUInteger gets = RT_OVERHEAD_BASELINE ? iterations : (eligible || hooklessApp ? 0 : iterations * (spring ? 2 : 1));
+    NSUInteger gets = RT_OVERHEAD_BASELINE ? iterations : (eligible || hooklessApp ? 0 : iterations);
     NSUInteger nilSets = RT_OVERHEAD_BASELINE && !eligible ? iterations * (spring ? 2 : 1) : 0;
     RTOverheadEnd(RTOverheadClassName(cls), iterations, gets, eligible ? iterations : 0, nilSets);
     for (CAPropertyAnimation *animation in animations) {
@@ -199,7 +199,7 @@ static void RTOverheadStale(NSString *mode) {
         animation.duration = 5.5;
         [layer addAnimation:animation forKey:@"new-native"];
         RTOverheadEnd(RTOverheadClassName(cls), 1,
-                      RT_OVERHEAD_BASELINE ? 1 : (spring ? 3 : 2), 0,
+                      RT_OVERHEAD_BASELINE ? 1 : 2, 0,
                       RT_OVERHEAD_BASELINE && spring ? 2 : 1);
         closeTo(animation.duration, 5.5, "suppressed-repeat-keeps-new-native-duration");
         check(animation.fcuOriginalDuration == nil && animation.durationWrites == 2,

@@ -25,24 +25,33 @@ static unsigned startupReadsPerLoad(BOOL springboard, BOOL enabled, BOOL reduceF
 static unsigned highRefreshReads(void) {
     return [RTLazyPreferenceReadKeys[@"HighRefresh"] unsignedIntValue];
 }
-static void setModeAndNotify(BOOL enabled, BOOL balanced, BOOL zombieReap) {
+static void setModeAndNotify(BOOL balanced) {
     NSMutableDictionary *saved = [RTLazyPreferences mutableCopy];
-    saved[@"Enabled"] = @(enabled);
     saved[@"BalancedPower"] = @(balanced);
-    saved[@"ZombieReap"] = @(zombieReap);
     RTLazyPreferences = [saved copy];
-    unsigned syncs = RTLazySyncs, reads = RTLazyPreferenceReads;
-    BOOL reduceFade = [saved[@"ReduceHomeScreenFade"] boolValue];
-    reloadOnce(enabled, reduceFade);
-    check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + startupReadsPerLoad(YES, enabled, reduceFade),
-          "notification-mode-performs-one-real-settings-reload");
-    check(atomic_load(&RTEnabled) == enabled && atomic_load(&RTBalancedPower) == balanced &&
-          atomic_load(&RTZombieReap) == zombieReap, "notification-mode-publishes-current-settings");
+#ifdef RT_STARTUP_HAS_REFRESH
+    // Frozen .20 has no typed observer: this is the original full broadcast.
+    reloadOnce(YES, NO);
+    check(atomic_load(&RTBalancedPower) == balanced && atomic_load(&RTEnabled) &&
+          atomic_load(&RTZombieReap), "baseline-notification-publishes-mode");
+#else
+    unsigned syncs = RTLazySyncs, reads = RTLazyPreferenceReads, visuals = RTLazyVisualCalls;
+    NSDictionary *before = [RTLazyPreferenceReadKeys copy];
+    check(sendChannel(CFSTR("com.12233sjjs.relaxtune.power")) == 1, "mode-notification-is-routed");
+    check(RTLazyPending.count == 1, "mode-notification-queues-once");
+    drain();
+    check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 1,
+          "notification-mode-reads-only-mode-key");
+    checkReadKeys(before, @[@"BalancedPower"], 1, "mode-read-excludes-desktop-and-master");
+    check(atomic_load(&RTBalancedPower) == balanced && atomic_load(&RTEnabled) &&
+          atomic_load(&RTZombieReap), "notification-mode-publishes-mode-only");
+    check(RTLazyVisualCalls == visuals, "mode-update-does-not-reinstall-fade-hooks");
+#endif
     check([RTLazyPreferences[@"HighRefresh"] isEqual:RTStartupLegacy], "legacy-highrefresh-value-survives-notification");
 }
 #ifndef RT_STARTUP_HAS_REFRESH
 static NSArray *matchingBlacklist(void) {
-    return @[@17, @"com.example.other", @"COM.APPLE.SpringBoard"];
+    return @[@17, @"com.example.other", @"COM.EXAMPLE.Blocked"];
 }
 static void fadeReload(BOOL enabled, BOOL reduceFade, id list, BOOL excluded) {
     NSMutableDictionary *saved = [RTLazyPreferences mutableCopy];
@@ -54,7 +63,7 @@ static void fadeReload(BOOL enabled, BOOL reduceFade, id list, BOOL excluded) {
     reloadOnce(enabled, reduceFade);
     check(atomic_load(&RTEnabled) == enabled && atomic_load(&RTReduceHomeScreenFade) == reduceFade,
           "fade-reload-publishes-both-switches");
-    check(atomic_load(&RTAnimationExcluded) == excluded, "fade-reload-exclusion-validity");
+    check(RTIsTargetExcluded(@"com.example.blocked") == excluded, "fade-reload-exclusion-validity");
     check([RTLazyPreferences isEqualToDictionary:saved], "fade-preserves-saved-blacklist");
     check(RTLazyVisualCalls == visuals + 1, "fade-reload-one-visual-request");
     check(!atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay), "fade-keeps-app-state");
@@ -89,7 +98,7 @@ static void springboardBurst(void) {
     check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 5 && RTLazyAsyncDrained == queued + 1,
           "springboard-burst-one-reload");
     checkReadKeys(before, expectedReadKeys(YES, YES, YES), 1, "springboard-burst-exact-keys");
-    check(atomic_load(&RTEnabled) && atomic_load(&RTReduceHomeScreenFade) && atomic_load(&RTAnimationExcluded) &&
+    check(atomic_load(&RTEnabled) && atomic_load(&RTReduceHomeScreenFade) && RTIsTargetExcluded(@"com.example.blocked") &&
           atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap), "springboard-burst-latest-settings");
     check(RTLazyVisualCalls == visuals + 1 && RTLazyTimerCancels == cancels + 1 && !RTZombieTimer,
           "springboard-burst-one-visual-and-timer-update");
@@ -144,11 +153,12 @@ int main(int argc, const char **argv) {
             if (springboard) {
                 check(atomic_load(&RTReduceHomeScreenFade) == reduceFade && !atomic_load(&RTBalancedPower) &&
                       atomic_load(&RTZombieReap), "startup-springboard-settings");
-                check(atomic_load(&RTAnimationExcluded) == (enabled && reduceFade), "startup-blacklist-gated");
+                check(RTIsTargetExcluded(@"com.example.blocked") == (enabled && reduceFade), "startup-blacklist-gated");
+                check(!RTIsTargetExcluded(@"com.apple.springboard"), "springboard-identity-is-not-target");
                 check(atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay), "startup-no-app-publication");
             } else {
                 check(!atomic_load(&RTReduceHomeScreenFade) && !atomic_load(&RTBalancedPower) &&
-                      !atomic_load(&RTZombieReap) && !atomic_load(&RTAnimationExcluded), "startup-no-springboard-publication");
+                      !atomic_load(&RTZombieReap) && !RTIsTargetExcluded(@"com.example.blocked"), "startup-no-springboard-publication");
             }
             check([RTLazyPreferences isEqualToDictionary:saved], "startup-preserves-all-preferences");
 #endif
@@ -176,7 +186,7 @@ int main(int argc, const char **argv) {
             if (mutateBetween && RT_STARTUP_BASELINE && order[0] != 'R') refreshEnabled = !enabled;
             unsigned expectedDlopen = RT_STARTUP_BASELINE && refreshEnabled && highRefresh;
             check(RTStartupDlopenCalls == expectedDlopen, "provider-load-policy-matches-version-and-saved-values");
-            check(RTLazyObserverCount == (unsigned)(app || springboard), "actual-main-observer-eligibility");
+            check(RTLazyObserverCount == (RT_STARTUP_BASELINE ? (unsigned)(app || springboard) : (springboard ? 4U : (app ? 3U : 0U))), "actual-main-observer-eligibility");
             check(RTLazyVisualCalls == (unsigned)(app || springboard), "remaining-visual-startup-request");
             check(RTLazyRespringRegistrations == (unsigned)springboard, "springboard-respring-registration-remains");
             if (!mutateBetween) installs(app && enabled && network, app && enabled && tcp, "startup-network-policy");
@@ -188,7 +198,7 @@ int main(int argc, const char **argv) {
                 check(RTLazyPreferenceReads == readsBefore + startupReadsPerLoad(NO, YES, reduceFade), "app-notification-one-complete-settings-reload");
 #ifndef RT_STARTUP_HAS_REFRESH
                 check(!atomic_load(&RTReduceHomeScreenFade) && !atomic_load(&RTBalancedPower) &&
-                      !atomic_load(&RTZombieReap) && !atomic_load(&RTAnimationExcluded), "app-reload-no-springboard-publication");
+                      !atomic_load(&RTZombieReap) && !RTIsTargetExcluded(@"com.example.blocked"), "app-reload-no-springboard-publication");
 #endif
 #ifdef RT_STARTUP_HAS_REFRESH
                 check(highRefreshReads() == highReadsBefore + 1, "baseline-notification-rereads-legacy-key");
@@ -202,10 +212,15 @@ int main(int argc, const char **argv) {
                 check(RTLazyLookups == 1, "app-notification-does-not-repeat-socket-resolution");
 #ifndef RT_STARTUP_HAS_REFRESH
                 // Also catch code resetting another process's state to defaults.
-                atomic_store(&RTReduceHomeScreenFade, true); atomic_store(&RTAnimationExcluded, true);
+                // Seed a real nonempty desktop list using the production loader.
+                NSMutableDictionary *seed = [RTLazyPreferences mutableCopy];
+                seed[@"Enabled"] = @YES; seed[@"ReduceHomeScreenFade"] = @YES;
+                seed[@"AnimationExcludedApps"] = matchingBlacklist();
+                NSDictionary *appSnapshot = RTLazyPreferences; RTLazyPreferences = seed;
+                RTLoadSettings(YES); RTLazyPreferences = appSnapshot;
                 atomic_store(&RTBalancedPower, true); atomic_store(&RTZombieReap, true);
                 notify(NO, NO, NO);
-                check(atomic_load(&RTReduceHomeScreenFade) && atomic_load(&RTAnimationExcluded) &&
+                check(atomic_load(&RTReduceHomeScreenFade) && RTIsTargetExcluded(@"com.example.blocked") &&
                       atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap), "app-reload-keeps-springboard-state");
                 check([RTLazyPreferences[@"AnimationExcludedApps"] isEqual:saved[@"AnimationExcludedApps"]],
                       "app-preserves-saved-blacklist");
@@ -223,11 +238,11 @@ int main(int argc, const char **argv) {
                 check([RTLazyPreferences[@"HighRefresh"] isEqual:RTStartupLegacy], "springboard-notification-preserves-legacy-value");
                 check(RTStartupDlopenCalls == expectedDlopen, "provider-load-remains-startup-only");
                 unsigned cancels = RTLazyTimerCancels, creates = RTLazyTimerCreates;
-                setModeAndNotify(YES, YES, YES);
-                check(RTLazyVisualCalls == 3 && RTLazyTimerCancels == cancels + 1 && RTZombieTimer == nil,
+                setModeAndNotify(YES);
+                check(RTLazyVisualCalls == (RT_STARTUP_BASELINE ? 3u : 2u) && RTLazyTimerCancels == cancels + 1 && RTZombieTimer == nil,
                       "springboard-notification-cancels-zombie-timer-in-balanced-mode");
-                setModeAndNotify(YES, NO, YES);
-                check(RTLazyVisualCalls == 4 && RTLazyTimerCreates == creates + 1 && RTZombieTimer != nil,
+                setModeAndNotify(NO);
+                check(RTLazyVisualCalls == (RT_STARTUP_BASELINE ? 4u : 2u) && RTLazyTimerCreates == creates + 1 && RTZombieTimer != nil,
                       "springboard-notification-restores-zombie-timer-in-normal-mode");
 #ifdef RT_STARTUP_HAS_REFRESH
                 check(RTStartupRefreshNotifications == 3, "baseline-refresh-callback-is-counted-but-not-reloaded");

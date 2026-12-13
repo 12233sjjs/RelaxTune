@@ -3,6 +3,7 @@
 #define main RTBalancedLegacyMain
 #include "test_scroll_compatibility.m"
 #undef main
+#include <sched.h>
 @implementation RTManualModeNotificationCenter
 - (id<NSObject>)addObserverForName:(NSNotificationName)name object:(id)object
     queue:(NSOperationQueue *)queue usingBlock:(void (^)(NSNotification *))block {
@@ -18,7 +19,7 @@ static void powerEvent(BOOL low, NSProcessInfoThermalState thermal, NSString *na
 static void balanced(BOOL value) {
     NSMutableDictionary *dict = [preferences mutableCopy];
     dict[@"BalancedPower"] = @(value); preferences = dict;
-    RTScrollPostDarwin(@"com.12233sjjs.relaxtune.changed");
+    RTScrollPostDarwin(@"com.12233sjjs.relaxtune.power");
 }
 static void setup(BOOL mode, BOOL desktop, BOOL enabled, BOOL whitelist, BOOL member, BOOL disabled) {
     configure(0.4f, enabled, whitelist, member, desktop, disabled);
@@ -78,13 +79,14 @@ static void preferenceToggle(void) {
     powerEvent(NO, NSProcessInfoThermalStateNominal, NSProcessInfoThermalStateDidChangeNotification);
     NSMutableDictionary *saved = [preferences mutableCopy];
     saved[@"duration"] = @0.25; saved[@"unrelated"] = @[@"preserve", @17];
+    preferences = [saved copy]; RTScrollPostDarwin(@Notify_Preferences);
     for (id value in @[NSNull.null, @NO, @YES, @0, @1, @2, @(-1), @(NAN), @"true", @[], @{}]) {
         NSMutableDictionary *expected = [saved mutableCopy];
         if (value == NSNull.null) [expected removeObjectForKey:@"BalancedPower"];
         else expected[@"BalancedPower"] = value;
-        preferences = [expected copy]; RTScrollPostDarwin(@"com.12233sjjs.relaxtune.changed");
+        preferences = [expected copy]; RTScrollPostDarwin(@"com.12233sjjs.relaxtune.power");
         BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
-        check(atomic_load(&RTFCUBalancedPower) == saving, "saved-bool-or-segment-number-keeps-meaning");
+        check(RTFCUReadConfig().saving == saving, "saved-bool-or-segment-number-keeps-meaning");
         probe(!saving);
         check([preferences isEqualToDictionary:expected], "toggle-does-not-rewrite-fcu-preferences");
         closeTo(durationMulti, 0.65, "effective-duration-lower-bound");
@@ -136,6 +138,49 @@ static void stale(void) {
         check(animation.durationWrites == 2, "suppressed-repeat-no-stale-restore-write");
     }
 }
+// Only the writer touches the mock preferences. A reader must never see
+// a saving multiplier with the opposite mode or an independently torn flag.
+static atomic_bool RTProbeReady, RTProbeGo;
+static unsigned RTInconsistent, RTIterations;
+static void *snapshotWorker(void *arg) {
+    @autoreleasepool {
+        atomic_store(&RTProbeReady, true);
+        while (!atomic_load(&RTProbeGo)) sched_yield();
+        for (unsigned i = 0; i < 20000; i++) {
+            RTFCUConfig sample = RTFCUReadConfig();
+            if (!(sample.listed && sample.enabled &&
+                sample.multiplier == (sample.saving ? 1.25f : 0.75f))) RTInconsistent++;
+            RTIterations++;
+            if (i % 16 == 0) sched_yield();
+        }
+    }
+    return NULL;
+}
+static void snapshotRace(void) {
+    NSDictionary *a = @{@"BalancedPower": @NO, @"duration": @0.75};
+    NSDictionary *b = @{@"BalancedPower": @YES, @"duration": @1.25};
+    preferences = a; settingsChanged(NULL, NULL, NULL, NULL, NULL);
+    pthread_t t; int code = pthread_create(&t, NULL, snapshotWorker, NULL);
+    check(code == 0, "snapshot-thread-start");
+    if (code) return;
+    while (!atomic_load(&RTProbeReady)) sched_yield();
+    atomic_store(&RTProbeGo, true);
+    for (unsigned i = 0; i < 2000; i++) {
+        preferences = i % 2 ? a : b;
+        settingsChanged(NULL, NULL, NULL, NULL, NULL);
+    }
+    check(pthread_join(t, NULL) == 0, "snapshot-thread-finished");
+    check(RTIterations == 20000 && !RTInconsistent, "coherent-mode-and-duration");
+    CASpringAnimation *spring = (id)property([CASpringAnimation class], @"opacity");
+    CABasicAnimation *other = (id)property([CABasicAnimation class], @"opacity");
+    spring.duringDuration = ^{ other.duration = 4; };
+    spring.duration = 4;
+    check(spring.duration == 3 && other.duration == 3, "reentrant-unrelated-animation");
+    BOOL caught = NO; spring.throwOnNextDuration = YES;
+    @try { spring.duration = 5; }
+    @catch (NSException *exception) { caught = [exception.name isEqualToString:@"RTScrollExpected"]; }
+    check(caught && !RTFCUSpringForward, "exception-clears-spring-forward");
+}
 int main(int argc, const char **argv) {
     @autoreleasepool {
         @try {
@@ -155,7 +200,7 @@ int main(int argc, const char **argv) {
             if ([caseName isEqualToString:@"startup-saved-false"]) initial[@"BalancedPower"] = @NO;
             if ([caseName isEqualToString:@"startup-invalid"]) initial[@"BalancedPower"] = @"invalid";
             preferences = initial;
-            check(!atomic_load(&RTFCUBalancedPower), "normal-static-default");
+            check(!RTFCUReadConfig().saving, "normal-static-default");
             check(atomic_load(&RTFCUPowerConstrained), "conservative-thermal-static-default");
             RTScrollFixtureEnterApp = YES;
             RT_SCROLL_INSTALL();
@@ -170,7 +215,7 @@ int main(int argc, const char **argv) {
             check(RTModeThermalSubscriptions == (observingDesktop ? 1u : 0u) &&
                   (RTFCUThermalObserver != nil) == observingDesktop, "only-desktop-observes-thermal");
             BOOL saving = [caseName isEqualToString:@"startup-saved-true"];
-            check(atomic_load(&RTFCUBalancedPower) == saving, "missing-invalid-default-normal-and-saved-bool-preserved");
+            check(RTFCUReadConfig().saving == saving, "missing-invalid-default-normal-and-saved-bool-preserved");
             if ([caseName hasPrefix:@"startup-"]) {
                 check(isSpringBoard == observingDesktop, "actual-constructor-process-classification");
                 probe(!saving && observingDesktop && RTScrollFixtureThermal < NSProcessInfoThermalStateSerious);
@@ -179,6 +224,7 @@ int main(int argc, const char **argv) {
             else if ([caseName isEqualToString:@"preferences"]) preferenceToggle();
             else if ([caseName isEqualToString:@"no-queries"]) noQueries();
             else if ([caseName isEqualToString:@"stale"]) stale();
+            else if ([caseName isEqualToString:@"snapshot"]) snapshotRace();
             else return 2;
             check(RTModePreferenceWrites == 0, "fcu-never-writes-preferences");
             printf("RT_BALANCED_RESULT cases=%lu checks=%lu failures=%lu\n", (unsigned long)cases,

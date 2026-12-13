@@ -6,28 +6,74 @@
 #import "BalancedPowerPolicy.h"
 #include <stdlib.h>
 
+enum {
+    RTReloadFull = 1u << 0,
+    RTReloadEnabled = 1u << 1,
+    RTReloadNetwork = 1u << 2,
+    RTReloadDesktop = 1u << 3,
+    RTReloadPower = 1u << 4
+};
 static BOOL RTSpringBoard;
 static atomic_bool RTSettingsReloadQueued = false;
+static atomic_uint RTSettingsPending = 0;
 static dispatch_source_t RTZombieTimer;
 static int RTRespringToken = -1;
 static atomic_bool RTAppNetworkHooksInstalled = false;
 static void RTUpdateZombieReaping(void);
 
+static unsigned RTSettingsFlags(CFStringRef name) {
+    if (!name) return RTReloadFull;
+    if (CFEqual(name, CFSTR("com.12233sjjs.relaxtune.changed"))) return RTReloadFull;
+    if (CFEqual(name, CFSTR("com.12233sjjs.relaxtune.enabled"))) return RTReloadEnabled;
+    if (CFEqual(name, CFSTR("com.12233sjjs.relaxtune.network"))) return RTReloadNetwork;
+    if (CFEqual(name, CFSTR("com.12233sjjs.relaxtune.desktop"))) return RTReloadDesktop;
+    if (CFEqual(name, CFSTR("com.12233sjjs.relaxtune.power"))) return RTReloadPower;
+    return RTReloadFull; // Preserve a safe full reload for future/legacy callers.
+}
+
+static unsigned RTSettingsProcessMask(void) {
+    return RTSpringBoard ? (RTReloadFull | RTReloadEnabled | RTReloadDesktop | RTReloadPower) :
+                           (RTReloadFull | RTReloadEnabled | RTReloadNetwork);
+}
+
+static void RTApplySettingsFlags(unsigned flags) {
+    flags &= RTSettingsProcessMask();
+    if (!flags) return;
+    if (flags & (RTReloadFull | RTReloadEnabled)) {
+        RTLoadSettings(RTSpringBoard);
+    } else {
+        if (flags & RTReloadDesktop) RTLoadDesktopSettings();
+        if (flags & RTReloadNetwork) RTLoadNetworkSettings();
+        if (flags & RTReloadPower) RTLoadPowerSettings();
+    }
+    if (!RTSpringBoard) {
+        RTInstallAppNetworkHooksIfNeeded();
+        RTInstallSocketHookIfNeeded();
+    }
+    if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadDesktop)))
+        RTInstallVisualDimmingHooks(YES);
+    if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadDesktop | RTReloadPower)))
+        RTUpdateZombieReaping();
+}
+
+static void RTQueueSettingsReload(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        unsigned pending = atomic_exchange(&RTSettingsPending, 0);
+        RTApplySettingsFlags(pending);
+        atomic_store(&RTSettingsReloadQueued, false);
+        // A write racing with the snapshot always gets one follow-up turn.
+        if (atomic_load(&RTSettingsPending) != 0 &&
+            !atomic_exchange(&RTSettingsReloadQueued, true)) RTQueueSettingsReload();
+    });
+}
+
 static void RTSettingsChanged(CFNotificationCenterRef center, void *observer,
                                CFStringRef name, const void *object, CFDictionaryRef info) {
-    // Only one pending read per queue turn. Release the claim *before* the
-    // snapshot so a write racing with the read can schedule a follow-up.
+    unsigned flags = RTSettingsFlags(name) & RTSettingsProcessMask();
+    if (!flags) return;
+    atomic_fetch_or(&RTSettingsPending, flags);
     if (atomic_exchange(&RTSettingsReloadQueued, true)) return;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        atomic_store(&RTSettingsReloadQueued, false);
-        RTLoadSettings(RTSpringBoard);
-        if (!RTSpringBoard && RTShouldLoadAppHooks()) {
-            RTInstallAppNetworkHooksIfNeeded();
-            RTInstallSocketHookIfNeeded();
-        }
-        if (RTSpringBoard) RTInstallVisualDimmingHooks(YES);
-        RTUpdateZombieReaping();
-    });
+    RTQueueSettingsReload();
 }
 
 static void RTUpdateZombieReaping(void) {
@@ -52,7 +98,6 @@ static void RTUpdateZombieReaping(void) {
 }
 
 %group RTApps
-
 %hook NSURLSessionConfiguration
 + (NSURLSessionConfiguration *)defaultSessionConfiguration {
     NSURLSessionConfiguration *config = %orig;
@@ -67,12 +112,10 @@ static void RTUpdateZombieReaping(void) {
 %end
 %end
 
-// Installation is process-lifetime only: turning a feature off leaves an
-// existing hook in place, whose replacement still checks the current settings.
 void RTInstallAppNetworkHooksIfNeeded(void) {
-    if (RTSpringBoard || !RTShouldLoadAppHooks() ||
-        [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"] ||
-        !atomic_load(&RTEnabled) || !atomic_load(&RTNetwork)) return;
+    if (atomic_load(&RTAppNetworkHooksInstalled) || RTSpringBoard ||
+        !atomic_load(&RTEnabled) || !atomic_load(&RTNetwork) || !RTShouldLoadAppHooks() ||
+        [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
     bool expected = false;
     if (atomic_compare_exchange_strong(&RTAppNetworkHooksInstalled, &expected, true)) {
         %init(RTApps);
@@ -86,14 +129,18 @@ void RTInstallAppNetworkHooksIfNeeded(void) {
         BOOL isApplicationBundle = [mainBundle.bundlePath.pathExtension isEqualToString:@"app"];
         if (!RTShouldLoadMainTweak(bundleIdentifier, isApplicationBundle)) return;
         RTSpringBoard = [bundleIdentifier isEqualToString:@"com.apple.springboard"];
-        // Restrict hooks to app processes without consulting external blacklists.
         if (!RTSpringBoard && !RTShouldLoadAppHooks()) return;
+        CFNotificationCenterRef center = CFNotificationCenterGetDarwinNotifyCenter();
+        CFNotificationCenterAddObserver(center, NULL, RTSettingsChanged,
+            CFSTR("com.12233sjjs.relaxtune.changed"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(center, NULL, RTSettingsChanged,
+            CFSTR("com.12233sjjs.relaxtune.enabled"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(center, NULL, RTSettingsChanged, RTSpringBoard ?
+            CFSTR("com.12233sjjs.relaxtune.desktop") : CFSTR("com.12233sjjs.relaxtune.network"),
+            NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        if (RTSpringBoard) CFNotificationCenterAddObserver(center, NULL, RTSettingsChanged,
+            CFSTR("com.12233sjjs.relaxtune.power"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         RTLoadSettings(RTSpringBoard);
-        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
-            RTSettingsChanged, CFSTR("com.12233sjjs.relaxtune.changed"), NULL,
-            CFNotificationSuspensionBehaviorDeliverImmediately);
-        // Animation acceleration is provided exclusively by the separately
-        // packaged FakeClockUp module and its own preferences.
         RTInstallVisualDimmingHooks(RTSpringBoard);
         if (RTSpringBoard) {
             notify_register_dispatch("com.12233sjjs.relaxtune.respring", &RTRespringToken,

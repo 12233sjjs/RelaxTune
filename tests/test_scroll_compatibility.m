@@ -7,6 +7,11 @@
 #include <pthread.h>
 #include <string.h>
 
+#ifdef RT_TEST_CURRENT_SNAPSHOT
+#define durationMulti (RTFCUReadConfig().multiplier)
+#define isEnabled (RTFCUReadConfig().enabled)
+#define listedApps (RTFCUReadConfig().listed)
+#endif
 BOOL RTScrollFixtureEnterApp = NO;
 NSString *RTScrollFixtureBundleID = @"com.apple.springboard";
 NSString *RTScrollFixtureBundlePath = @"/Fixture.app";

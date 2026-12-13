@@ -91,7 +91,7 @@ assert "保留滚动保护" in mode_footer and "两档保留高刷控制" not in
 footer, = [i['footerText'] for i in settings if i.get('label') == 'FakeClockUp 动画']
 assert '0.65' in footer and '1.54' in footer and '2.5' not in footer and '0.5.17' not in footer
 assert settings == read(repo_root / "prefs/Resources/Root.plist")["items"], \
-    "Packaged Root.plist must exactly match the audited .26 source settings"
+    "Packaged Root.plist must exactly match the audited .27 source settings"
 for path in (repo_root / "src/Settings.h", repo_root / "src/Settings.m", repo_root / "src/Tweak.x"):
     text = path.read_text(encoding="utf-8")
     assert "RTHighRefresh" not in text and "RTRefreshRateDidChange" not in text
@@ -132,6 +132,16 @@ assert not any("音效" in item.get("label", "") or item.get("key") == "Audio"
                for item in settings)
 if len(sys.argv) == 1:
     controller_source = (root / "prefs/RootController.m").read_text(encoding="utf-8")
+    writer = controller_source.split("static void RTWritePreference(NSString *key, id value) {", 1)[1].split("\n}", 1)[0]
+    expected_routes = (
+        ('if ([key isEqualToString:@"Network"] || [key isEqualToString:@"TCPNoDelay"])\n        channel = CFSTR("com.12233sjjs.relaxtune.network");',),
+        ('if ([key isEqualToString:@"ReduceHomeScreenFade"] ||\n             [key isEqualToString:@"AnimationExcludedApps"] || [key isEqualToString:@"ZombieReap"])\n        channel = CFSTR("com.12233sjjs.relaxtune.desktop");',),
+        ('else if ([key isEqualToString:@"BalancedPower"])\n        channel = CFSTR("com.12233sjjs.relaxtune.power");',),
+        ('else if ([key isEqualToString:@"Enabled"])\n        channel = CFSTR("com.12233sjjs.relaxtune.enabled");',),
+    )
+    assert all(writer.count(route[0]) == 1 for route in expected_routes), \
+        "UI preference writes must route exactly by feature"
+    assert 'com.12233sjjs.relaxtune.changed' in writer, "Unclassified preferences keep legacy full reload"
     assert "rtEditAnimationExclusions:(PSSpecifier *)specifier" in controller_source
     assert "RTAnimationExclusionController" not in controller_source
     lifecycle_source = (root / "src/Tweak.x").read_text(encoding="utf-8")

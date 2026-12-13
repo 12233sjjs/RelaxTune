@@ -2,7 +2,18 @@
 """Exact, pinned .17 -> .18 VisualDimming transform; no learned production hash."""
 from pathlib import Path
 import hashlib
-from runtime_trim_scope import audited_original as runtime_trim_original
+from runtime_trim_scope import audited_original as legacy_original
+
+def runtime_trim_original(root, path):
+    if 'Version: 0.5.27\n' in (root/'control').read_text():
+        import deep_scope
+        deep_scope.audit(root)
+        actual = deep_scope.old_bytes(root, path)
+        import runtime_trim_scope as trim
+        baseline = (root/'tests/runtime_trim_baseline/VisualDimming.x').read_bytes()
+        assert actual == trim.transform('VisualDimming.x', baseline)
+        return baseline
+    return legacy_original(root, path)
 
 BASE_SHA256 = '74e9273085c2f6a7d3ba4ab5f28321c8641ff80b843bd86d17c4277eb663ff4d'
 OLD_LOOP = '''    for (NSString *name in @[@"isUILocked", @"isLockScreenVisible", @"isUIUnlocking"]) {

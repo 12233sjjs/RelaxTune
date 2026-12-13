@@ -107,7 +107,7 @@ int main(void) {
         assert(!RTIsAnimationExcluded(@"com.example.allowed", @[@"com.example.blocked"]));
         assert(!RTIsAnimationExcluded(nil, @[@"com.example.blocked"]));
         testScopedPreferences();
-        puts("PASS: blacklist-independent app eligibility, exclusions, manual mode and .26 scoped preferences");
+        puts("PASS: blacklist-independent app eligibility, target-ID exclusions, manual mode and .27 scoped preferences");
     }
     return 0;
 }

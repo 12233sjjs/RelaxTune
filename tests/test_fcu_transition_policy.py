@@ -73,7 +73,9 @@ static NSNumber *RTFCUOriginalDurationNumber(CFTimeInterval duration) {
     require(projected.count(ctor_call)==1,"fixed .23 constructor anchor drift")
     projected=projected.replace(ctor_call,
       '        settingsChanged(NULL, NULL, NULL, NULL, NULL);\n        RTFCUInitializeCommonOriginalDurations();\n        %init;',1)
-    require(SOURCE.read_bytes()==projected.encode(),"current FCU source must be exact fixed .23 + policy + bounded duration fast-path projection")
+    require((ROOT/'tests/deep_baseline/FakeClockUpCompatibility.x').read_bytes()==projected.encode(),"current FCU source must be exact fixed .23 + policy + bounded duration fast-path projection")
+    require(source.count(helper)==1 and source.count(cache_block)==1 and source.count('RTFCUOriginalDurationNumber(duration);')==2, 'duration cache changed')
+    require(source.count('RTFCUTransitionMultiplier(')==1, 'duplicate floor')
     rows=[compile_run(header,True,"current-native-helper"),
           compile_run(header.replace("validatedMultiplier < 0.65f ? 0.65f : validatedMultiplier", "validatedMultiplier"),False,"identity-helper-mutation"),
           compile_run(header.replace("0.65f ? 0.65f", "0.60f ? 0.60f"),False,"lower-floor-mutation")]

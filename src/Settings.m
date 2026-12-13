@@ -1,52 +1,93 @@
 #import "Settings.h"
+#import <os/lock.h>
+
+static const CFStringRef RTDomain = CFSTR("com.12233sjjs.relaxtune");
+static os_unfair_lock RTListLock = OS_UNFAIR_LOCK_INIT;
+static NSArray *RTExclusions;
+
+BOOL RTIsTargetExcluded(NSString *identifier) {
+    os_unfair_lock_lock(&RTListLock);
+    NSArray *list = RTExclusions;
+    os_unfair_lock_unlock(&RTListLock);
+    return RTIsAnimationExcluded(identifier, list);
+}
 
 atomic_bool RTEnabled = true;
 atomic_bool RTReduceHomeScreenFade = false;
-atomic_bool RTAnimationExcluded = false;
+atomic_bool RTAnimationExcluded = false; // Corrupt exclusion container: fail closed.
 atomic_bool RTNetwork = true;
 atomic_bool RTTCPNoDelay = false;
-atomic_bool RTBalancedPower = false; // Manual normal mode; retain any saved choice.
+atomic_bool RTBalancedPower = false;
 atomic_bool RTZombieReap = false;
 
 static BOOL RTRead(NSString *key, BOOL fallback) {
-    CFPropertyListRef value = CFPreferencesCopyAppValue((__bridge CFStringRef)key,
-                                                      CFSTR("com.12233sjjs.relaxtune"));
+    CFPropertyListRef value = CFPreferencesCopyAppValue((__bridge CFStringRef)key, RTDomain);
     if (!value) return fallback;
     id object = CFBridgingRelease(value);
     return [object isKindOfClass:NSNumber.class] ? [object boolValue] : fallback;
 }
 
-// Process identity is established once by the main constructor. Both cold
-// start and Darwin notifications use the same scoped loader.
+static void RTLoadDesktopSettingsAfterSync(BOOL enabled) {
+    BOOL fade = RTRead(@"ReduceHomeScreenFade", NO);
+    BOOL corrupt = NO;
+    NSArray *snapshot = nil;
+    if (enabled && fade) {
+        id list = CFBridgingRelease(CFPreferencesCopyAppValue(
+            CFSTR("AnimationExcludedApps"), RTDomain));
+        corrupt = list && ![list isKindOfClass:NSArray.class];
+        if (!corrupt) snapshot = [list copy];
+    }
+    if (!fade) atomic_store(&RTReduceHomeScreenFade, false);
+    if (corrupt) atomic_store(&RTAnimationExcluded, true);
+    os_unfair_lock_lock(&RTListLock);
+    __attribute__((objc_precise_lifetime)) NSArray *oldList = RTExclusions;
+    RTExclusions = snapshot;
+    os_unfair_lock_unlock(&RTListLock);
+    (void)oldList;
+    if (!corrupt) atomic_store(&RTAnimationExcluded, false);
+    if (fade) atomic_store(&RTReduceHomeScreenFade, true);
+    atomic_store(&RTZombieReap, RTRead(@"ZombieReap", NO));
+}
+
+static void RTLoadNetworkSettingsAfterSync(void) {
+    atomic_store(&RTNetwork, RTRead(@"Network", YES));
+    atomic_store(&RTTCPNoDelay, RTRead(@"TCPNoDelay", NO));
+}
+
+static void RTLoadPowerSettingsAfterSync(void) {
+    atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", NO));
+}
+
+// Typed notifications intentionally read only their feature's preferences.
+void RTLoadNetworkSettings(void) {
+    CFPreferencesAppSynchronize(RTDomain);
+    RTLoadNetworkSettingsAfterSync();
+}
+
+void RTLoadDesktopSettings(void) {
+    CFPreferencesAppSynchronize(RTDomain);
+    RTLoadDesktopSettingsAfterSync(atomic_load(&RTEnabled));
+}
+
+void RTLoadPowerSettings(void) {
+    CFPreferencesAppSynchronize(RTDomain);
+    RTLoadPowerSettingsAfterSync();
+}
+
+// Cold start and the legacy broadcast are complete snapshots, preserving the
+// original per-process key set and the default semantics of every saved value.
 void RTLoadSettings(BOOL springboard) {
-    CFPreferencesAppSynchronize(CFSTR("com.12233sjjs.relaxtune"));
+    CFPreferencesAppSynchronize(RTDomain);
     BOOL enabled = RTRead(@"Enabled", YES);
     if (!enabled) atomic_store(&RTEnabled, false);
     if (springboard) {
-        BOOL fade = RTRead(@"ReduceHomeScreenFade", NO);
-        BOOL excluded = NO;
-        if (enabled && fade) {
-            id list = CFBridgingRelease(CFPreferencesCopyAppValue(
-                CFSTR("AnimationExcludedApps"), CFSTR("com.12233sjjs.relaxtune")));
-            excluded = RTIsAnimationExcluded(NSBundle.mainBundle.bundleIdentifier, list);
-        }
-        // Close the fade gate before clearing an old exclusion. On re-enable,
-        // publish the current list decision before opening either gate.
-        if (!fade) atomic_store(&RTReduceHomeScreenFade, false);
-        atomic_store(&RTAnimationExcluded, excluded);
-        if (fade) atomic_store(&RTReduceHomeScreenFade, true);
-        atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", NO));
-        atomic_store(&RTZombieReap, RTRead(@"ZombieReap", NO));
-    } else {
-        atomic_store(&RTNetwork, RTRead(@"Network", YES));
-        atomic_store(&RTTCPNoDelay, RTRead(@"TCPNoDelay", NO));
-    }
+        RTLoadDesktopSettingsAfterSync(enabled);
+        RTLoadPowerSettingsAfterSync();
+    } else RTLoadNetworkSettingsAfterSync();
     if (enabled) atomic_store(&RTEnabled, true);
 }
 
 BOOL RTShouldLoadAppHooks(void) {
-    // Once injected, app hooks do not depend on RootHide's blacklist or game ID.
-    // The injector still controls whether this library is loaded in the first place.
     return [NSBundle.mainBundle.bundlePath.pathExtension isEqualToString:@"app"];
 }
 

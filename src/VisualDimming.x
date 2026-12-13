@@ -38,6 +38,30 @@ static BOOL RTVisualDeviceUnlocked(void) {
     return YES;
 }
 
+// A target is an application icon, not necessarily the frontmost app. Never
+// guess a bundle ID from SpringBoard, display names or the previous transition.
+static BOOL RTVisualTargetAllowed(id icon) {
+    SEL getter = @selector(applicationBundleID);
+    if (![icon respondsToSelector:getter] ||
+        !RTVisualObjectSignature([icon methodSignatureForSelector:getter])) return NO;
+    NSString *identifier = ((id (*)(id, SEL))objc_msgSend)(icon, getter);
+    if (![identifier isKindOfClass:NSString.class] || !identifier.length ||
+        identifier.length > 255 || [identifier caseInsensitiveCompare:@"com.apple.springboard"] == NSOrderedSame) return NO;
+    BOOL component = NO, dotted = NO;
+    for (NSUInteger i = 0; i < identifier.length; i++) {
+        unichar ch = [identifier characterAtIndex:i];
+        if (ch == '.') {
+            if (!component) return NO;
+            component = NO; dotted = YES;
+        } else {
+            if (!(ch == '-' || (ch >= '0' && ch <= '9') ||
+                (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z'))) return NO;
+            component = YES;
+        }
+    }
+    return component && dotted && !RTIsTargetExcluded(identifier);
+}
+
 static BOOL RTVisualShouldReduceFade(id animator) {
     if (!atomic_load(&RTEnabled) || !atomic_load(&RTReduceHomeScreenFade) ||
         atomic_load(&RTAnimationExcluded) || UIAccessibilityIsReduceMotionEnabled()) return NO;
@@ -53,7 +77,7 @@ static BOOL RTVisualShouldReduceFade(id animator) {
             !RTVisualObjectSignature([animator methodSignatureForSelector:target])) return NO;
         id icon = ((id (*)(id, SEL))objc_msgSend)(animator, target);
         if (![icon isKindOfClass:appIconClass]) return NO;
-        return RTVisualDeviceUnlocked();
+        return RTVisualTargetAllowed(icon) && RTVisualDeviceUnlocked();
     } @catch (__unused NSException *exception) {
         return NO;
     }
