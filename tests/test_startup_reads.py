@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare native startup behavior with pinned .20 and current .22 sources.
+"""Compare native startup behavior with pinned .20 and current .26 sources.
 
 Native on macOS: Apple Foundation + actual pinned Logos hooks, simulated bundle,
 preference, notification, timer, and socket boundaries. Portable validate-only
@@ -88,6 +88,46 @@ def current_sources():
     return src
 
 
+def controls(current):
+    app = ("app", "T", (1, 1, 1), "true", 0, 0)
+    board = ("springboard", "T", (1, 0, 1), "true", 0, 1)
+    disabled = ("springboard", "T", (0, 0, 1), "true", 0, 1)
+    tweak, settings = current["Tweak.x"], current["Settings.m"]
+    ctor = L.region(tweak, "%ctor {")
+    load = "RTLoadSettings(RTSpringBoard);"
+    anchor = '    BOOL enabled = RTRead(@"Enabled", YES);'
+
+    def constructor(replacement):
+        return {**current, "Tweak.x": L.replace(tweak, ctor, L.replace(ctor, load, replacement))}
+
+    def change(old, new):
+        return {**current, "Settings.m": L.replace(settings, old, new)}
+
+    def insert(statement):
+        return change(anchor, anchor + "\n    " + statement)
+
+    return [
+        ("restored-audio-read", insert('(void)RTRead(@"Audio", NO);'), app, "startup-exact-preference-read-count"),
+        ("duplicate-main-read", constructor(load + " " + load), app, "startup-exact-load-count"),
+        ("missing-main-read", constructor("(void)0;"), app, "startup-exact-load-count"),
+        ("wrong-main-process", constructor("RTLoadSettings(NO);"), board, "startup-exact-preference-keys"),
+        # Same total, wrong multiset: counting calls alone must not suffice.
+        ("app-wrong-key", change('@"Network"', '@"BalancedPower"'), app, "startup-exact-preference-keys"),
+        ("springboard-wrong-key", change('@"ZombieReap"', '@"TCPNoDelay"'), board, "startup-exact-preference-keys"),
+        ("disabled-blacklist-read", insert('if (springboard && !enabled) (void)RTRead(@"AnimationExcludedApps", NO);'),
+         disabled, "startup-exact-preference-keys"),
+        ("wrong-blacklist-key", change('"AnimationExcludedApps"', '"AnimationExcludedApp"'),
+         board, "startup-blacklist-gated"),
+        ("app-publishes-springboard", insert('if (!springboard) atomic_store(&RTBalancedPower, true);'),
+         app, "startup-no-springboard-publication"),
+        ("springboard-publishes-app", insert('if (springboard) atomic_store(&RTTCPNoDelay, true);'),
+         board, "startup-no-app-publication"),
+        ("springboard-no-coalescing", {**current, "Tweak.x": L.replace(tweak,
+            "if (atomic_exchange(&RTSettingsReloadQueued, true)) return;", "(void)0;")},
+         board, "springboard-burst-one-block"),
+    ]
+
+
 def generate(name, version, source, logos, review, report):
     tree = review / "build" / name
     srcdir = tree / "src"
@@ -103,11 +143,8 @@ def generate(name, version, source, logos, review, report):
             ("Animation.h", ROOT / "src/Animation.h"),
             ("BalancedPowerPolicy.h", ROOT / "src/BalancedPowerPolicy.h"),
             ("NetworkPolicy.h", ROOT / "src/NetworkPolicy.h")):
-        if filename == "Settings.m" and source.get("restore_audio_read"):
-            text = path.read_text()
-            anchor = '    atomic_store(&RTEnabled, RTRead(@"Enabled", YES));'
-            require(text.count(anchor) == 1, "audio-read control insertion anchor drift")
-            (srcdir / filename).write_text(text.replace(anchor, '    (void)RTRead(@"Audio", NO);\n' + anchor, 1))
+        if filename == "Settings.m" and version == "current":
+            (srcdir / filename).write_text(source[filename])
         else:
             shutil.copyfile(path, srcdir / filename)
     constructors, rows = {}, {}
@@ -121,7 +158,7 @@ def generate(name, version, source, logos, review, report):
         found = re.findall(r"static\s+__attribute__\(\(constructor\)\)\s+void\s+(\w+)\(", raw)
         expected = 1 if module == "Tweak" or module == "Refresh" else 0
         require(len(found) == expected and raw.count("__attribute__((constructor))") == expected,
-                module + ": unexpected actual .20/.22 constructor count")
+                module + ": unexpected actual .20/.26 constructor count")
         constructors[module] = found
         raw_path, controlled_path = srcdir / (module + ".raw.m"), srcdir / (module + ".generated.m")
         raw_path.write_text(raw)
@@ -172,14 +209,18 @@ def scenarios(version):
         for order in ORDERS[version]:
             cases.append(("app", order, (1, 1, 1), "true", 1))
             cases.append(("nonapp", order, (1, 1, 1), "true", 1))
+    cases = [(*case, 0) for case in cases]  # Original cases have fade off.
+    if version == "current":
+        cases += [("springboard", "T", (enabled, 0, 1), "true", 0, 1) for enabled in (0, 1)]
+        cases.append(("app", "T", (1, 1, 1), "true", 0, 1))
     return cases
 
 
 def run_native(executable, variant, version, selected, expected_assertion, review, report, expected_checks=None):
-    kind, order, bits, legacy, between = selected
-    label = "run-" + variant + "-" + kind + "-" + order + "-" + "".join(map(str, bits)) + "-" + legacy + "-" + str(between)
+    kind, order, bits, legacy, between, fade = selected
+    label = "run-" + variant + "-" + kind + "-" + order + "-" + "".join(map(str, bits)) + "-" + legacy + "-" + str(between) + "-fade" + str(fade)
     expected_loads = (2 if kind in ("app", "springboard") else 1) if version == "baseline" else (1 if kind in ("app", "springboard") else 0)
-    result = command([executable, kind, order, *map(str, bits), str(expected_loads), str(between), legacy],
+    result = command([executable, kind, order, *map(str, bits), str(expected_loads), str(between), legacy, str(fade)],
                      label, review, report)
     matches = re.findall(r"RT_STARTUP_RESULT checks=(\d+) failures=(\d+)", result.stdout)
     require(len(matches) == 1 and "UNEXPECTED_EXCEPTION" not in result.stderr,
@@ -199,7 +240,7 @@ def run_native(executable, variant, version, selected, expected_assertion, revie
         require(result.returncode == 0 and failures == 0 and "ASSERTION_FAILED" not in result.stderr,
                 label + ": positive runtime assertion failed")
     row = {"variant": variant, "version": version, "scenario": [kind, order, *bits, legacy, between],
-           "checks": checks, "failures": failures, "sample": sample, "compiled": True,
+           "fade": fade, "checks": checks, "failures": failures, "sample": sample, "compiled": True,
            "executed": True, "negative": bool(expected_assertion), "expected_assertion": expected_assertion}
     report["native_results"].append(row)
     return row
@@ -212,13 +253,13 @@ def main():
     args = parser.parse_args()
     review = Path(os.environ.get("RT_STARTUP_REVIEW_DIR", str(ROOT / "work/startup-read-review"))).resolve()
     review.mkdir(parents=True, exist_ok=True)
-    report = {"schema": 2, "suite": "RelaxTune .22 startup against fixed .20 high-refresh baseline",
+    report = {"schema": 2, "suite": "RelaxTune .26 startup against fixed .20 high-refresh baseline",
         "passed": False, "native": False, "validation_only": args.validate_only,
         "baseline_commit": BASELINE_COMMIT, "commands": [], "generated_variants": [],
         "compiled_variants": [], "native_results": [], "mutations": [],
         "limits": ["Actual pinned Logos and Settings/Tweak/Refresh source with mocked Apple boundaries; no device proof.",
-            ".20 has Tweak+Refresh constructors (2 app/SpringBoard loads); .22 has only the actual Tweak constructor (1).",
-            "Non-app .20 still executes its Refresh constructor; .22 has no constructor or load there.",
+            ".20 has Tweak+Refresh constructors (2 app/SpringBoard loads); .26 has only the actual Tweak constructor (1).",
+            "Non-app .20 still executes its Refresh constructor; .26 has no constructor or load there.",
             "Counts are preference reads, hook requests, notifications, timer schedule/cancel, and provider-load calls, not performance measurements.",
             "Portable validate-only runs Logos generation only; native Objective-C requires macOS Apple Foundation."]}
     watched = [ROOT / "src" / name for name in ("Tweak.x", "Network.x", "Settings.h", "Settings.m",
@@ -233,7 +274,7 @@ def main():
         report["input_sha256"] = {str(p.relative_to(ROOT)): sha(p) for p in watched}
         report["pinned_baseline_sha256"] = baseline_inputs()
         current = current_sources()
-        now = {"Tweak.x": current["Tweak.x"], "Network.x": current["Network.x"]}
+        now = current
         old = {"Tweak.x": (BASE / "src/Tweak.x").read_text(),
                "Settings.h": (BASE / "src/Settings.h").read_text(),
                "Network.x": current["Network.x"], "Refresh.x": (BASE / "src/Refresh.x").read_text()}
@@ -241,17 +282,10 @@ def main():
                 "pinned .20 must include the real deleted callback and settings field")
         require("RTRefreshRateDidChange" not in now["Tweak.x"] and "RTRefreshRateDidChange" not in current["Settings.h"],
                 "current main must not call or declare removed callback")
-        # Compile-success mutants target only current main's exact settings-read count.
-        ctor = L.region(now["Tweak.x"], "%ctor {")
-        duplicates = L.replace(ctor, "RTLoadSettings();", "RTLoadSettings(); RTLoadSettings();")
-        missing = L.replace(ctor, "RTLoadSettings();", "(void)0;")
-        mutated_duplicate = dict(now); mutated_duplicate["Tweak.x"] = L.replace(now["Tweak.x"], ctor, duplicates)
-        mutated_missing = dict(now); mutated_missing["Tweak.x"] = L.replace(now["Tweak.x"], ctor, missing)
-        restored_audio = dict(now); restored_audio["restore_audio_read"] = True
-        variants = [("current", "current", now, None), ("baseline", "baseline", old, None),
-                    ("restored-audio-read", "current", restored_audio, "startup-exact-preference-read-count"),
-                    ("duplicate-main-read", "current", mutated_duplicate, "startup-exact-load-count"),
-                    ("missing-main-read", "current", mutated_missing, "startup-exact-load-count")]
+        # Every control is compiled and compared with its own positive process.
+        variants = [("current", "current", now, None), ("baseline", "baseline", old, None)]
+        for name, source, case, assertion in controls(now):
+            variants.append((name, "current", source, (case, assertion)))
         logos = L.find_logos(args.logos, review, report)
         compiler = sdk = None
         if not args.validate_only:
@@ -267,23 +301,22 @@ def main():
                 continue
             executable = L.compile_native(wrapper, name, compiler, sdk, review, report)
             if mutation:
-                selected = ("app", "T", (1, 1, 1), "true", 0)
-                key = ("app", "T", (1, 1, 1), "true", 0)
-                run_native(executable, name, version, selected, mutation, review, report, positive_checks[key])
+                selected, assertion = mutation
+                run_native(executable, name, version, selected, assertion, review, report, positive_checks[selected])
                 report["mutations"].append({"name": name, "compiled": True, "executed": True,
-                    "expected_assertion": mutation, "scenario": list(selected)})
+                    "expected_assertion": assertion, "scenario": list(selected)})
                 continue
             for selected in scenarios(version):
                 row = run_native(executable, name, version, selected, None, review, report)
-                if name == "current" and selected == ("app", "T", (1, 1, 1), "true", 0):
+                if name == "current":
                     positive_checks[selected] = row["checks"]
         if not args.validate_only:
-            require(len(report["mutations"]) == 3, "not all exact startup mutants ran")
+            require(len(report["mutations"]) == len(variants) - 2, "not all exact startup mutants ran")
             report.update(passed=True, native=True, validation_passed=True)
-            print("PASS native startup comparison: actual .20/.22, app/SpringBoard/non-app, reads, notifications, network, visual, timer")
+            print("PASS native startup comparison: actual .20/.26, app/SpringBoard/non-app, reads, notifications, network, visual, timer")
         else:
             report.update(portable_passed=True, validation_passed=True)
-            print("PASS portable Logos generation ONLY: pinned .20 versus current .22 plus compile-success mutant sources; Objective-C/native NOT run")
+            print("PASS portable Logos generation ONLY: pinned .20 versus current .26 plus compile-success mutant sources; Objective-C/native NOT run")
         return 0
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, L.subprocess.SubprocessError) as error:
         report["error"] = str(error)

@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory(prefix="rt-animation-namespace-") as directory:
     def preprocess(path, isolated=True):
         command = [
             compiler, "-E", "-P", "-x", "c", "-Wno-deprecated", "-I" + str(sdk),
-            "-I" + str(ROOT / "tests/stubs"), "-I" + str(ROOT / "src"),
+            "-I" + str(ROOT / "tests/stubs"), "-I" + str(ROOT / "tests/fixtures/retired_animation"), "-I" + str(ROOT / "src"),
         ]
         if isolated:
             command += ["-include", str(HEADER)]

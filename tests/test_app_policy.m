@@ -2,19 +2,22 @@
 #import "Settings.h"
 #include <assert.h>
 #include <stdio.h>
-#include <math.h>
+#include "Animation.h"
 
-static void testAccelerationPreferences(void) {
+static void testScopedPreferences(void) {
     CFStringRef domain = CFSTR("com.12233sjjs.relaxtune");
-    NSArray<NSString *> *keys = @[@"AnimationFactor", @"AnimationAcceleration", @"WakeAcceleration",
-        @"UnlockAcceleration", @"WakeAnimations", @"UnlockAnimations", @"BalancedPower", @"ZombieReap", @"HighRefresh"];
+    NSArray<NSString *> *retired = @[@"Animations", @"AnimationFactor", @"AnimationAcceleration",
+        @"WakeAcceleration", @"UnlockAcceleration", @"WakeAnimations", @"UnlockAnimations"];
+    NSArray<NSString *> *keys = [retired arrayByAddingObjectsFromArray:@[@"Enabled", @"Network",
+        @"TCPNoDelay", @"ReduceHomeScreenFade", @"AnimationExcludedApps", @"BalancedPower",
+        @"ZombieReap", @"HighRefresh"]];
     NSMutableDictionary *original = [NSMutableDictionary dictionary];
     for (NSString *key in keys) {
         original[key] = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, domain)) ?: NSNull.null;
         CFPreferencesSetAppValue((__bridge CFStringRef)key, NULL, domain);
     }
     @try {
-        RTLoadSettings();
+        RTLoadSettings(YES);
         assert(!atomic_load(&RTBalancedPower)); // Missing key means normal, not .16 saving.
         assert(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain) == NULL);
         CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanTrue, domain);
@@ -22,7 +25,7 @@ static void testAccelerationPreferences(void) {
             CFPreferencesSetAppValue(CFSTR("HighRefresh"), (__bridge CFPropertyListRef)legacy, domain);
             for (id value in @[@NO, @YES, @0, @1, @2, @(-1), @"invalid", @[], @{}]) {
                 CFPreferencesSetAppValue(CFSTR("BalancedPower"), (__bridge CFPropertyListRef)value, domain);
-                RTLoadSettings();
+                RTLoadSettings(YES);
                 BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
                 assert(atomic_load(&RTBalancedPower) == saving);
                 assert(atomic_load(&RTZombieReap));
@@ -32,28 +35,51 @@ static void testAccelerationPreferences(void) {
                 assert([storedLegacy isEqual:legacy]); // Legacy values remain opaque and untouched.
             }
         }
-        // Old duration ratios must not be reinterpreted as acceleration levels.
-        CFPreferencesSetAppValue(CFSTR("AnimationFactor"), (__bridge CFPropertyListRef)@10, domain);
-        RTLoadSettings();
-        assert(atomic_load(&RTAnimationFactor) == 3.0);
-        assert(atomic_load(&RTWakeAcceleration) == 0.0 && !atomic_load(&RTWakeAnimations));
-        assert(atomic_load(&RTUnlockAcceleration) == 0.0 && !atomic_load(&RTUnlockAnimations));
-        CFPreferencesSetAppValue(CFSTR("AnimationAcceleration"), (__bridge CFPropertyListRef)@0, domain);
-        RTLoadSettings();
-        assert(atomic_load(&RTAnimationFactor) == 0.0);
-        CFPreferencesSetAppValue(CFSTR("AnimationAcceleration"), (__bridge CFPropertyListRef)@0.96, domain);
-        CFPreferencesSetAppValue(CFSTR("WakeAcceleration"), (__bridge CFPropertyListRef)@2.34, domain);
-        CFPreferencesSetAppValue(CFSTR("UnlockAcceleration"), (__bridge CFPropertyListRef)@20, domain);
-        CFPreferencesSetAppValue(CFSTR("WakeAnimations"), kCFBooleanTrue, domain);
-        CFPreferencesSetAppValue(CFSTR("UnlockAnimations"), kCFBooleanFalse, domain);
-        RTLoadSettings();
-        assert(atomic_load(&RTAnimationFactor) == 1.0);
-        assert(fabs(atomic_load(&RTWakeAcceleration) - 2.3) < 1e-12);
-        assert(atomic_load(&RTUnlockAcceleration) == 10.0);
-        assert(atomic_load(&RTWakeAnimations) && !atomic_load(&RTUnlockAnimations));
-        CFPreferencesSetAppValue(CFSTR("AnimationAcceleration"), (__bridge CFPropertyListRef)@"invalid", domain);
-        RTLoadSettings();
-        assert(atomic_load(&RTAnimationFactor) == 3.0);
+        // Retired values (including duration ratios) are opaque to BOTH loaders.
+        // Use opposite app and desktop choices to catch cross-process publication.
+        CFPreferencesSetAppValue(CFSTR("Enabled"), kCFBooleanFalse, domain);
+        CFPreferencesSetAppValue(CFSTR("Network"), kCFBooleanFalse, domain);
+        CFPreferencesSetAppValue(CFSTR("TCPNoDelay"), kCFBooleanTrue, domain);
+        CFPreferencesSetAppValue(CFSTR("ReduceHomeScreenFade"), kCFBooleanTrue, domain);
+        CFPreferencesSetAppValue(CFSTR("BalancedPower"), kCFBooleanTrue, domain);
+        CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanFalse, domain);
+        RTLoadSettings(NO);
+        assert(!atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay));
+        assert(!atomic_load(&RTReduceHomeScreenFade) && !atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap));
+        CFPreferencesSetAppValue(CFSTR("Enabled"), kCFBooleanTrue, domain);
+        CFPreferencesSetAppValue(CFSTR("Network"), kCFBooleanTrue, domain);
+        CFPreferencesSetAppValue(CFSTR("TCPNoDelay"), kCFBooleanFalse, domain);
+        RTLoadSettings(YES);
+        assert(atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay));
+        assert(atomic_load(&RTReduceHomeScreenFade) && atomic_load(&RTBalancedPower) && !atomic_load(&RTZombieReap));
+
+        for (NSDictionary *snapshot in @[
+            @{@"AnimationFactor": @10},
+            @{@"AnimationFactor": @10, @"AnimationAcceleration": @0},
+            @{@"Animations": @NO, @"AnimationFactor": @10, @"AnimationAcceleration": @0.96,
+              @"WakeAcceleration": @2.34, @"UnlockAcceleration": @20,
+              @"WakeAnimations": @YES, @"UnlockAnimations": @NO},
+            @{@"Animations": @YES, @"AnimationAcceleration": @"invalid"}
+        ]) {
+            for (NSString *key in retired) {
+                CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)snapshot[key], domain);
+            }
+            for (NSNumber *board in @[@NO, @YES]) {
+                RTLoadSettings(board.boolValue);
+                assert(atomic_load(&RTEnabled) && atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay));
+                assert(atomic_load(&RTReduceHomeScreenFade) && !atomic_load(&RTAnimationExcluded));
+                assert(atomic_load(&RTBalancedPower) && !atomic_load(&RTZombieReap));
+                for (NSString *key in retired) {
+                    id stored = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, domain));
+                    assert(snapshot[key] ? [stored isEqual:snapshot[key]] : stored == nil);
+                }
+            }
+        }
+        // Keep the independent, inert math checks without reviving any runtime settings.
+        assert(RTClampFactor(3.0) == 3.0 && RTClampFactor(0.0) == 0.0);
+        assert(RTClampFactor(0.96) == 1.0);
+        assert(fabs(RTClampFactor(2.34) - 2.3) < 1e-12);
+        assert(RTClampFactor(20) == 10.0);
     } @finally {
         for (NSString *key in keys) {
             id value = original[key];
@@ -80,8 +106,8 @@ int main(void) {
         assert(RTIsAnimationExcluded(@"com.example.blocked", @[@"COM.EXAMPLE.BLOCKED"]));
         assert(!RTIsAnimationExcluded(@"com.example.allowed", @[@"com.example.blocked"]));
         assert(!RTIsAnimationExcluded(nil, @[@"com.example.blocked"]));
-        testAccelerationPreferences();
-        puts("PASS: blacklist-independent app eligibility, exclusions and .17 manual-mode saved/default preferences");
+        testScopedPreferences();
+        puts("PASS: blacklist-independent app eligibility, exclusions, manual mode and .26 scoped preferences");
     }
     return 0;
 }

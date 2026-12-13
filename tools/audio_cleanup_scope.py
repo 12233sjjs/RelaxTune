@@ -6,7 +6,11 @@ def baseline(root):
  root=Path(root); return json.loads((root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').read_text())
 def audit(root):
  root=Path(root); rec=baseline(root); paths={x['path']:x for x in rec['files']}
- assert (root/'control').read_text().count('Version: 0.5.25\n')==1
+ version = '0.5.26' if 'Version: 0.5.26\n' in (root/'control').read_text() else '0.5.25'
+ assert (root/'control').read_text().count('Version: '+version+'\n')==1
+ if version=='0.5.26':
+  import lightweight_scope
+  lightweight_scope.audit(root)
  assert not any((root/p).exists() for p in ('src/Audio.x','src/DSP.c','src/DSP.h','RelaxTuneAudio.plist'))
  h=(root/'src/Settings.h').read_text();m=(root/'src/Settings.m').read_text()
  assert 'RTAudio' not in h+m and 'RTRead(@"Audio"' not in m
@@ -17,11 +21,14 @@ def audit(root):
   assert x['files']['tests/fixtures/retired_audio/DSP.c']==sha(root/'tests/fixtures/retired_audio/DSP.c')
   assert x['files']['tests/fixtures/retired_audio/DSP.h']==sha(root/'tests/fixtures/retired_audio/DSP.h')
  for p in ('third_party/fakeclockup/compatibility-source.json','layout/Library/ccSystem/FakeClockUp/compatibility-source.json'):
-  d=json.loads((root/p).read_text()); assert d['version']=='0.5.25'; assert d['audio_cleanup']['production_sources_removed'] and not d['audio_cleanup']['memory_measured']
+  d=json.loads((root/p).read_text()); assert d['version']==version; assert d['audio_cleanup']['production_sources_removed'] and not d['audio_cleanup']['memory_measured']
  return True
 def project_024(root,dest):
  root=Path(root);dest=Path(dest);shutil.copytree(root,dest,ignore=shutil.ignore_patterns('.git','work','validation','__pycache__','.theos','packages'),dirs_exist_ok=True)
  rec=baseline(root)
+ if 'Version: 0.5.26\n' in (root/'control').read_text():
+  import lightweight_scope
+  lightweight_scope.restore_history(root, dest, rec)
  for p in rec['restored_paths']:
   src=root/'tests/audio_cleanup_baseline'/p; out=dest/p; out.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,out)
  for p in ('tests/fixtures/retired_audio/DSP.c','tests/fixtures/retired_audio/DSP.h'):

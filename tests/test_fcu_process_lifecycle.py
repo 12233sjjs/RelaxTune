@@ -190,8 +190,14 @@ def main():
             b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n',
             b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n'
             b'    durationMulti = RTFCUTransitionMultiplier(durationMulti);\n', 1)
-        require(source.encode() == projected,
-                "production source must be exact fixed .23 plus the two .24 multiplier edits")
+        # The transition suite independently replays the exact .26 cache edits.
+        # Pin both sides here too: lifecycle runs against the actual derivative.
+        require(hashlib.sha256(projected).hexdigest() ==
+                "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
+                "fixed .23 plus the two .24 multiplier edits drifted")
+        require(hashlib.sha256(source.encode()).hexdigest() ==
+                "31df66885303e060b0b7aed352625c402ced19bcc2684d45bed17ceffc6d00b7",
+                "unexpected change beyond .26 bounded duration reuse")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):
             require(forbidden not in fixture, "handwritten hook logic forbidden: " + forbidden)

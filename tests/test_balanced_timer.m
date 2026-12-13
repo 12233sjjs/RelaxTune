@@ -1,4 +1,6 @@
 // Included AFTER actual Tweak.x internal-Logos output. No timer-policy copy.
+#include <math.h>
+
 static unsigned RTTimerVisualCalls, RTTimerChecks, RTTimerFailures;
 void RTInstallVisualDimmingHooks(BOOL springboard) { (void)springboard; RTTimerVisualCalls++; }
 // This fixture isolates the unchanged timer policy; network lifecycle is tested
@@ -11,14 +13,14 @@ static void timerCheck(BOOL okay, const char *name) {
 int main(void) {
     @autoreleasepool {
         timerCheck(!atomic_load(&RTBalancedPower), "actual-settings-static-normal-default");
-        RTTimerPreferences = @{}; RTLoadSettings();
+        RTTimerPreferences = @{}; RTLoadSettings(YES);
         timerCheck(!atomic_load(&RTBalancedPower), "actual-settings-defaults-normal");
         timerCheck(!atomic_load(&RTZombieReap), "actual-settings-zombie-default-off");
         timerCheck(RTTimerPreferences.count == 0, "missing-mode-not-materialized");
         for (id value in @[NSNull.null, @NO, @YES, @0, @1, @2, @(-1), @(NAN), @"invalid", @[], @{}]) {
             NSMutableDictionary *saved = [@{@"ZombieReap": @YES, @"HighRefresh": value, @"unrelated": @17} mutableCopy];
             if (value != NSNull.null) saved[@"BalancedPower"] = value;
-            RTTimerPreferences = [saved copy]; RTLoadSettings();
+            RTTimerPreferences = [saved copy]; RTLoadSettings(YES);
             BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
             timerCheck(atomic_load(&RTBalancedPower) == saving && atomic_load(&RTZombieReap), "actual-settings-saved-values-and-fallback");
             timerCheck([RTTimerPreferences isEqualToDictionary:saved], "saved-highrefresh-and-unrelated-values-unchanged");

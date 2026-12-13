@@ -1,3 +1,9 @@
+0.5.26 TEST additional modification notice (2026-12-13):
+The active source derivative reuses four immutable original-duration records
+for exact 0.25, 0.30, 0.35 and 0.5 second inputs on admitted desktop paths.
+Other values use the original boxing path. No change to speed, scroll policy,
+thermal gates, repeat restoration, preferences or admission. No device claim.
+
 0.5.24 TEST current integration notice (2026-12-08):
 The active SpringBoard FakeClockUp path validates and preserves the stored user
 multiplier, then softens values below 0.65 at runtime (maximum about 1.54x).

@@ -14,7 +14,7 @@
         <key>validTitles</key><array><string>正常模式</string><string>省电模式</string></array>
         <key>validValues</key><array><integer>0</integer><integer>1</integer></array></dict>
     <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>FakeClockUp 动画</string>
-        <key>footerText</key><string>0.5.17测试：两档均保留滚动时序保护，不关闭惯性、到边回弹或下拉刷新。正常模式仅桌面/小组件渲染进程按FakeClockUp原开关与倍率加速，严重/临界温度时暂停；省电模式暂停所有新的动画调速。两档应用内均保持原速，App名单与其他动画偏好只保留、不删除。系统低电量开关不决定档位。上方功能开关仍不控制动画；系数越小越快，默认0.4约2.5倍。旧0–10等级及单独唤醒/解锁设置仍不生效。安装升级后重载SpringBoard并重开App。</string></dict>
+        <key>footerText</key><string>正常模式下，桌面和小组件渲染进程按 FakeClockUp 的独立开关与时长系数调速。系数越小越快，实际最低为 0.65，最快约 1.54 倍；低于下限的保存值不会被改写。省电模式或严重发热时暂停调速。两档应用内都保持原速，保留滚动惯性、回弹和下拉刷新。上方功能总开关不控制动画加速。安装升级后请重载 SpringBoard 并重新打开 App。</string></dict>
     <dict><key>cell</key><string>PSButtonCell</string>
         <key>label</key><string>FakeClockUp 动画设置</string>
         <key>id</key><string>RTFakeClockUpSettings</string>

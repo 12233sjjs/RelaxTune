@@ -172,7 +172,7 @@ static void baseline(void) {
     atomic_store(&RTEnabled, true);
     atomic_store(&RTReduceHomeScreenFade, true);
     atomic_store(&RTAnimationExcluded, false);
-    atomic_store(&RTAnimations, true);
+    atomic_store(&RTBalancedPower, false);
     locked = lockVisible = unlocking = reducedMotion = missingManager = throwsManager = NO;
     faultSelector = throwGetter = NULL;
     signatureFault = 0;
@@ -301,9 +301,10 @@ static void testCase(const char *name, SBScaleIconZoomAnimator *animator) {
         animator.nativeFade = NO;
         probe(animator, NO, "native-false-preserved", "original;");
     } else if (strcmp(name, "animation-independent") == 0) {
-        atomic_store(&RTAnimations, false);
+        // Saving mode suppresses desktop acceleration; it must not disable fade reduction.
+        atomic_store(&RTBalancedPower, true);
         probe(animator, NO, "speed-disabled-still-reduced", expectedTrace(animator, NULL));
-        atomic_store(&RTAnimations, true);
+        atomic_store(&RTBalancedPower, false);
         probe(animator, NO, "speed-enabled-still-reduced", expectedTrace(animator, NULL));
     } else if (strcmp(name, "dynamic-classes") == 0) {
         RTVisualFixtureMode = 5;

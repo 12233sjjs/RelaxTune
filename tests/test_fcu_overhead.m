@@ -29,6 +29,34 @@ static void RTOverheadInstallCounters(void) {
     if (!RTOverheadGetterIMP || !RTOverheadSetterIMP)
         [NSException raise:@"RTOverheadMissingIMP" format:@"actual IMP absent"];
 }
+// Only intercept the factory in duration cases, after the real constructor.
+// Scope each window to a single setter on this thread. Neither setup, getters,
+// nor worker activity on other threads can contribute to this count.
+typedef struct { NSUInteger calls, boxes; } RTOverheadBoxCounts;
+static __thread RTOverheadBoxCounts *RTOverheadBoxWindow;
+static IMP RTOverheadNumberIMP;
+static id RTOverheadNumberWithDouble(id cls, SEL selector, double value) {
+    if (RTOverheadBoxWindow) RTOverheadBoxWindow->boxes++;
+    return ((id (*)(id, SEL, double))RTOverheadNumberIMP)(cls, selector, value);
+}
+static void RTOverheadInstallBoxCounter(void) {
+    Method factory = class_getClassMethod([NSNumber class], @selector(numberWithDouble:));
+    if (!factory) [NSException raise:@"RTOverheadMissingFactory" format:@"numberWithDouble: absent"];
+    RTOverheadNumberIMP = method_setImplementation(factory, (IMP)RTOverheadNumberWithDouble);
+    if (!RTOverheadNumberIMP) [NSException raise:@"RTOverheadMissingIMP" format:@"factory IMP absent"];
+}
+static void RTOverheadBoxSet(RTOverheadBoxCounts *counts, CAAnimation *animation, double value) {
+    counts->calls++;
+    RTOverheadBoxWindow = counts;
+    @try { animation.duration = value; }
+    @finally { RTOverheadBoxWindow = NULL; }
+}
+static void RTOverheadBoxFinish(NSString *segment, RTOverheadBoxCounts counts, NSUInteger expected) {
+    printf("RT_FCU_BOXES variant=%s case=%s segment=%s calls=%lu boxes=%lu\n",
+           RT_OVERHEAD_BASELINE ? "baseline" : "current", caseName.UTF8String, segment.UTF8String,
+           (unsigned long)counts.calls, (unsigned long)counts.boxes);
+    check(counts.boxes == expected, "exact-box-request-count");
+}
 static void RTOverheadBegin(void) {
     RTOverheadGets = RTOverheadSets = RTOverheadNilSets = 0;
     RTOverheadCounting = YES;
@@ -181,30 +209,155 @@ static void RTOverheadStale(NSString *mode) {
         check(!isRestoring, "stale-tls-unchanged");
     }
 }
-static void RTOverheadDeferredRepeat(void) {
+static void RTOverheadDeferredRepeat(BOOL cached) {
     RTOverheadMode(NO, YES, NO);
+    const double original = cached ? 0.30 : 3.25;
     for (Class cls in @[[CABasicAnimation class], [CASpringAnimation class]]) {
         CAPropertyAnimation *animation = property(cls, @"opacity");
         CALayer *layer = [CALayer new];
+        RTOverheadBoxCounts counts = {0};
         RTOverheadBegin();
-        animation.duration = 3.25;
+        if (cached) RTOverheadBoxSet(&counts, animation, original);
+        else animation.duration = original;
         [layer addAnimation:animation forKey:@"once"];
         RTOverheadEnd(RTOverheadClassName(cls), 1, RT_OVERHEAD_BASELINE ? 1 : 0, 1, 0);
-        closeTo(animation.duration, 3.25 * durationMulti, "deferred-first-add-scaled");
-        check(animation.fcuOriginalDuration != nil && animation.fcuOriginalDuration.doubleValue == 3.25,
+        if (cached) RTOverheadBoxFinish(RTOverheadClassName(cls), counts, RT_OVERHEAD_BASELINE);
+        check(animation.duration == original * durationMulti, "deferred-first-add-scaled");
+        check(animation.fcuOriginalDuration != nil && animation.fcuOriginalDuration.doubleValue == original,
               "deferred-first-add-keeps-record");
         check(animation.durationWrites == 1 && layer.addCalls == 1, "deferred-first-forward-once");
         animation.repeatCount = 2;
         RTOverheadBegin();
         [layer addAnimation:animation forKey:@"later-repeat"];
         RTOverheadEnd([RTOverheadClassName(cls) stringByAppendingString:@"-later"], 1, 1, 0, 1);
-        closeTo(animation.duration, 3.25, "deferred-repeat-restores-pending-original");
+        check(animation.duration == original, "deferred-repeat-restores-pending-original");
         check(animation.fcuOriginalDuration == nil && animation.durationWrites == 2,
               "deferred-repeat-consumes-record");
         check(layer.addCalls == 2 && layer.lastAnimation == animation &&
               [layer.lastKey isEqualToString:@"later-repeat"], "deferred-repeat-forward-once");
         check(!isRestoring, "deferred-repeat-tls-unchanged");
     }
+}
+// No tolerance: even one ULP of rounding onto a common value is a failure.
+static const double RTOverheadCommon[] = {0.25, 0.30, 0.35, 0.5};
+static BOOL RTOverheadExact(double actual, double expected) {
+    if (isnan(expected)) return isnan(actual);
+    return actual == expected && signbit(actual) == signbit(expected);
+}
+static void RTOverheadDurationSample(RTOverheadBoxCounts *counts, BOOL spring, double value, BOOL edge) {
+    Class cls = spring ? [CASpringAnimation class] : [CABasicAnimation class];
+    CAPropertyAnimation *animation = property(cls, @"opacity");
+    CALayer *layer = [CALayer new];
+    animation.repeatCount = 2;
+    NSUInteger before = counts->boxes;
+    RTOverheadBoxSet(counts, animation, value);
+    NSNumber *record = animation.fcuOriginalDuration;
+    check(record && RTOverheadExact(record.doubleValue, value), "duration-exact-original-record");
+    check(animation.durationWrites == 1 && RTOverheadExact(animation.duration, value * durationMulti),
+          "duration-exact-scaled-once");
+    if (edge) check(counts->boxes == before + 1, "edge-needs-ordinary-boxing");
+    [layer addAnimation:animation forKey:@"repeat"];
+    BOOL restored = RTOverheadExact(animation.duration, value) && !animation.fcuOriginalDuration &&
+                    animation.durationWrites == 2 && layer.addCalls == 1 && layer.lastAnimation == animation &&
+                    !isRestoring;
+    [layer addAnimation:animation forKey:@"again"];
+    check(restored && animation.durationWrites == 2 && layer.addCalls == 2 && !animation.fcuOriginalDuration &&
+          RTOverheadExact(animation.duration, value) && !isRestoring, "duration-exact-repeat-restored-once");
+    if (edge) check(layer.lastAnimation == animation && [layer.lastKey isEqualToString:@"again"],
+                    "edge-repeat-forwarded-again");
+    if (spring) check(((CASpringAnimation *)animation).springDurationWrites == 2,
+                      "duration-spring-forward-and-restore-once");
+}
+static void RTOverheadDurations(BOOL spring, BOOL cached) {
+    RTOverheadMode(NO, YES, NO);
+    const double fallback[] = {3.25, 0.0, -1.25, (double)0.30f};
+    RTOverheadBoxCounts counts = {0};
+    for (NSUInteger i = 0; i < 4; i++)
+        RTOverheadDurationSample(&counts, spring, cached ? RTOverheadCommon[i] : fallback[i], NO);
+    check(counts.calls == 4, "duration-four-setters");
+    RTOverheadBoxFinish(spring ? @"spring" : @"basic", counts, RT_OVERHEAD_BASELINE || !cached ? 4 : 0);
+}
+static void RTOverheadExactness(void) {
+    RTOverheadMode(NO, YES, NO);
+    RTOverheadBoxCounts counts = {0};
+    for (NSUInteger i = 0; i < 4; i++) {
+        RTOverheadDurationSample(&counts, NO, nextafter(RTOverheadCommon[i], -INFINITY), YES);
+        RTOverheadDurationSample(&counts, YES, nextafter(RTOverheadCommon[i], INFINITY), YES);
+    }
+    RTOverheadDurationSample(&counts, NO, -0.0, YES);
+    RTOverheadDurationSample(&counts, YES, NAN, YES);
+    check(counts.calls == 10, "edge-setter-count");
+    RTOverheadBoxFinish(@"edges", counts, 10);
+}
+// Both threads alternate the four ctor records and their two neighbors. Keep
+// checks and property counters off the worker; publish results via pthread_join.
+typedef struct {
+    BOOL spring;
+    RTOverheadBoxCounts counts;
+    NSUInteger scaled[4], recorded[4], restored[4], forwarded[4], requests[4];
+} RTOverheadWorker;
+static void *RTOverheadMixed(void *context) {
+    RTOverheadWorker *worker = context;
+    @autoreleasepool {
+        Class cls = worker->spring ? [CASpringAnimation class] : [CABasicAnimation class];
+        CAPropertyAnimation *animation = property(cls, @"opacity");
+        CALayer *layer = [CALayer new];
+        animation.repeatCount = 2;
+        for (NSUInteger round = 0; round < 16; round++) {
+            BOOL neighbor = round % 2 != 0;
+            for (NSUInteger i = 0; i < 4; i++) {
+                double value = RTOverheadCommon[i];
+                if (neighbor) value = nextafter(value, round % 4 == 1 ? -INFINITY : INFINITY);
+                NSUInteger before = worker->counts.boxes;
+                RTOverheadBoxSet(&worker->counts, animation, value);
+                if (worker->counts.boxes - before == (RT_OVERHEAD_BASELINE || neighbor ? 1u : 0u))
+                    worker->requests[i]++;
+                if (animation.duration == value * durationMulti) worker->scaled[i]++;
+                NSNumber *record = animation.fcuOriginalDuration;
+                BOOL valid = record && record.doubleValue == value;
+#if !RT_OVERHEAD_BASELINE
+                if (!neighbor) valid = valid && record == RTFCUCommonOriginalDurations[i];
+#endif
+                if (valid) worker->recorded[i]++;
+                [layer addAnimation:animation forKey:@"mixed"];
+                if (animation.duration == value && !animation.fcuOriginalDuration && !isRestoring)
+                    worker->restored[i]++;
+                NSUInteger writes = 2 * worker->counts.calls;
+                if (animation.durationWrites == writes && layer.addCalls == worker->counts.calls &&
+                    (!worker->spring || ((CASpringAnimation *)animation).springDurationWrites == writes))
+                    worker->forwarded[i]++;
+            }
+        }
+    }
+    return NULL;
+}
+static void RTOverheadConcurrent(void) {
+    RTOverheadMode(NO, YES, NO);
+    RTOverheadWorker workers[2] = {{.spring = NO}, {.spring = YES}};
+    pthread_t thread;
+    int created = pthread_create(&thread, NULL, RTOverheadMixed, &workers[1]);
+    check(created == 0, "duration-worker-created");
+    if (created != 0) return;
+    RTOverheadMixed(&workers[0]);
+    int joined = pthread_join(thread, NULL);
+    check(joined == 0, "duration-worker-joined");
+    if (joined != 0) return;
+    RTOverheadBoxCounts total = {0};
+    for (NSUInteger n = 0; n < 2; n++) {
+        RTOverheadWorker *worker = &workers[n];
+        check(worker->counts.calls == 64, "duration-worker-setters");
+        total.calls += worker->counts.calls;
+        total.boxes += worker->counts.boxes;
+        for (NSUInteger i = 0; i < 4; i++) {
+            check(worker->requests[i] == 16, "duration-mixed-box-per-input");
+            check(worker->scaled[i] == 16, "duration-mixed-scaled-once");
+            check(worker->recorded[i] == 16, "duration-mixed-exact-record");
+            check(worker->restored[i] == 16, "duration-mixed-exact-restore");
+            check(worker->forwarded[i] == 16, "duration-mixed-forward-count");
+        }
+    }
+    check(!isRestoring && !RTOverheadBoxWindow, "duration-mixed-parent-tls");
+    RTOverheadBoxFinish(@"mixed", total, RT_OVERHEAD_BASELINE ? 128 : 64);
 }
 static void RTOverheadNilAnimation(void) {
     RTOverheadMode(NO, YES, NO);
@@ -237,7 +390,14 @@ static void RTOverheadRun(NSString *name) {
     else if ([name isEqualToString:@"stale-disabled"]) RTOverheadStale(@"disabled");
     else if ([name isEqualToString:@"stale-unlisted"]) RTOverheadStale(@"unlisted");
     else if ([name isEqualToString:@"stale-thermal"]) RTOverheadStale(@"thermal");
-    else if ([name isEqualToString:@"nonrepeat-to-repeat"]) RTOverheadDeferredRepeat();
+    else if ([name isEqualToString:@"nonrepeat-to-repeat"]) RTOverheadDeferredRepeat(NO);
+    else if ([name isEqualToString:@"duration-cache-basic"]) RTOverheadDurations(NO, YES);
+    else if ([name isEqualToString:@"duration-cache-spring"]) RTOverheadDurations(YES, YES);
+    else if ([name isEqualToString:@"duration-fallback-basic"]) RTOverheadDurations(NO, NO);
+    else if ([name isEqualToString:@"duration-fallback-spring"]) RTOverheadDurations(YES, NO);
+    else if ([name isEqualToString:@"duration-exactness"]) RTOverheadExactness();
+    else if ([name isEqualToString:@"duration-cache-deferred-repeat"]) RTOverheadDeferredRepeat(YES);
+    else if ([name isEqualToString:@"duration-cache-concurrent"]) RTOverheadConcurrent();
     else if ([name isEqualToString:@"nil-animation"]) RTOverheadNilAnimation();
     // Retain the existing semantic/TLS assertions with counters OFF. The worker
     // thread never races global counter increments or counter-window toggles.
@@ -262,6 +422,7 @@ int main(int argc, const char **argv) {
             if (!appCase || RT_OVERHEAD_BASELINE ||
                 class_getInstanceMethod([CAAnimation class], @selector(fcuOriginalDuration)))
                 RTOverheadInstallCounters();
+            if ([selected hasPrefix:@"duration-"]) RTOverheadInstallBoxCounter();
             RTOverheadRun(selected);
             printf("RT_FCU_OVERHEAD_RESULT variant=%s cases=%lu checks=%lu failures=%lu\n",
                    RT_OVERHEAD_BASELINE ? "baseline" : "current", (unsigned long)cases,

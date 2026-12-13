@@ -1,0 +1,701 @@
+{
+  "commit": "386e803b915806da8085e232fdd06ac5e43ef5f6",
+  "runtime": {
+    "FakeClockUp.plist": {
+      "sha256": "023eb9e22181a840bc7ead9806b70b33e6ebb5822adb1ffe5afda3873459c35b",
+      "mode": 420
+    },
+    "Makefile": {
+      "sha256": "e83c07f673cbe8366d2caa8e5e0a2ad9ef570bc322cb11a3d52b907f04ae2c36",
+      "mode": 420
+    },
+    "RelaxTune.plist": {
+      "sha256": "bc95028ca3d1895ba75d82005412e954d6ae24fec966ac87e23b9cbea2c424e1",
+      "mode": 420
+    },
+    "control": {
+      "sha256": "5b0682a335d1de9823aa9c10d9fb56943e8af483c3c2861a1da3c54bb35bba8f",
+      "mode": 420
+    },
+    "layout/Library/MobileSubstrate/DynamicLibraries/FakeClockUp.dylib": {
+      "sha256": "d98db5e9d9f25160b9dea9cb555804d2d0bc89660072eac203139aac3130029f",
+      "mode": 493
+    },
+    "layout/Library/MobileSubstrate/DynamicLibraries/FakeClockUp.plist": {
+      "sha256": "023eb9e22181a840bc7ead9806b70b33e6ebb5822adb1ffe5afda3873459c35b",
+      "mode": 420
+    },
+    "layout/Library/PreferenceBundles/FakeClockUp.bundle/FakeClockUp": {
+      "sha256": "635b5568d068f08b905ff1ed3399df746acbabbc7a3d446ee8d7d6f5c53d3a37",
+      "mode": 493
+    },
+    "layout/Library/PreferenceBundles/FakeClockUp.bundle/Info.plist": {
+      "sha256": "e55cc446b0194db89db9791fa568f82ea23b22f533142d214134ae8bb45bb629",
+      "mode": 420
+    },
+    "layout/Library/PreferenceBundles/FakeClockUp.bundle/LICENSE": {
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "mode": 420
+    },
+    "layout/Library/PreferenceBundles/FakeClockUp.bundle/RelaxTune-Chinese-NOTICE.txt": {
+      "sha256": "40675aaef215ba6aed637b36bdd8390b63745eb594ae798c0b242afe56695107",
+      "mode": 420
+    },
+    "layout/Library/PreferenceBundles/FakeClockUp.bundle/icon.png": {
+      "sha256": "ec442bda5d851aa1f9aad9529bb9aba7db682f776dfadb38baac7724c834aa16",
+      "mode": 420
+    },
+    "layout/Library/PreferenceBundles/FakeClockUp.bundle/icon@2x.png": {
+      "sha256": "7f60841847d8ca01dc4432e550c8e6288583ea829adba234a82c6ebd86e2373f",
+      "mode": 420
+    },
+    "layout/Library/PreferenceBundles/FakeClockUp.bundle/icon@3x.png": {
+      "sha256": "a5071e82772480933ca84be29c5784418069a1aecd884771e40c482bc45803d2",
+      "mode": 420
+    },
+    "layout/Library/PreferenceLoader/Preferences/RelaxTune.plist": {
+      "sha256": "91dc06a838a97f960e9fead71f2e1656a97a002c4b19af4fede5ce41574317f4",
+      "mode": 420
+    },
+    "layout/Library/ccSystem/FakeClockUp/LICENSE": {
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "mode": 420
+    },
+    "layout/Library/ccSystem/FakeClockUp/NOTICE": {
+      "sha256": "56f8d239ccced241c7ef8f7b0096a88708cf5a2b447215730348a43c597099b9",
+      "mode": 420
+    },
+    "layout/Library/ccSystem/FakeClockUp/compatibility-source.json": {
+      "sha256": "667b04cd40aa988ad2b214d6318db4d15881f84dc5eae518633df6dcc48e4cef",
+      "mode": 420
+    },
+    "layout/Library/ccSystem/FakeClockUp/manifest.json": {
+      "sha256": "8f3a976019758b702e9d5e5c983d07bce6a8204a7990f97add2ec385b6983cb1",
+      "mode": 420
+    },
+    "layout/Library/ccSystem/system_tweaks.sh": {
+      "sha256": "855a2a956ffc68d434f50f25c9299e840eeda478a37dc1960fef49b6438c60b7",
+      "mode": 420
+    },
+    "prefs/Resources/Info.plist": {
+      "sha256": "1acfb8e64c601440cbfa95c83a6734ca6a278b9daccb9bac1281c41386b60756",
+      "mode": 420
+    },
+    "prefs/Resources/Root.plist": {
+      "sha256": "32afb6d6d2cbef955ed8dbadf7181a6df52360d83f16ca6617366697fa2a9bbc",
+      "mode": 420
+    },
+    "prefs/Resources/icon.png": {
+      "sha256": "7cd0d67098887d63f29749371e691bb4055d2ebd550fd260c8f68104f50804d2",
+      "mode": 420
+    },
+    "prefs/Resources/icon@2x.png": {
+      "sha256": "70b3aa60a1279c1ec60fb4a3744370dac31640011805ce4e0bc8ee8831c20255",
+      "mode": 420
+    },
+    "prefs/Resources/icon@3x.png": {
+      "sha256": "fdc5e5a4809bcbc8dee1d07624e1f7da2ee8eb67312230b9828338c3ca0dae51",
+      "mode": 420
+    },
+    "prefs/RootController.m": {
+      "sha256": "8ebe7d16df9617fb74b3585da341b8c63c856cc2701817590496843fefdfe1a0",
+      "mode": 420
+    },
+    "src/Animation.h": {
+      "sha256": "75b0a7dc976f1d8f7d75acd6d35fe0a456df8b211d5fd15ecd78d9dfc17d98b4",
+      "mode": 420
+    },
+    "src/Animation.x": {
+      "sha256": "c882c5c2ed0b15d6004646d281f2ba48871e44db8c65f099263faf2fef9e9b06",
+      "mode": 420
+    },
+    "src/AnimationSettings.h": {
+      "sha256": "b7655eda1d2a593c359c29709eb163626e7713156623a6c8c1111b4a68632d8e",
+      "mode": 420
+    },
+    "src/BalancedPowerPolicy.h": {
+      "sha256": "752bc55490c776231f64f9861ef6fd312ca0b13c00b2f4159ca42a691a6b9932",
+      "mode": 420
+    },
+    "src/FCUTransitionPolicy.h": {
+      "sha256": "8934c3e05f4672fe1493b87ec75225bce83fb2e9af375ac9f83be81bfb40d281",
+      "mode": 420
+    },
+    "src/FakeClockUpCompatibility.x": {
+      "sha256": "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
+      "mode": 420
+    },
+    "src/FakeClockUpScrollPolicy.h": {
+      "sha256": "63e2fe107ecd874d16ae10ef5234cd34051ede7d7ce4c6ab658e9be4d4dc85c7",
+      "mode": 420
+    },
+    "src/Network.x": {
+      "sha256": "44e3da7981632939f515b7667d253d5c5d3d1e9cd3561ff24d5398d57db28b95",
+      "mode": 420
+    },
+    "src/NetworkPolicy.h": {
+      "sha256": "3d5bbe34ebce8cc503de0178fe52f0270eacbe8718fea78d9d4a851125079715",
+      "mode": 420
+    },
+    "src/Settings.h": {
+      "sha256": "b229938221e06e22d011b718b7fb329f71441c29858b305648757f4b9c32ad49",
+      "mode": 420
+    },
+    "src/Settings.m": {
+      "sha256": "4bcd4319a5cca162d78784933dd23b6d628f5a685f9d1d45be2326472316ce4e",
+      "mode": 420
+    },
+    "src/Tweak.x": {
+      "sha256": "a334ce3dcf5998d08f3e499965c058d417c4ab0952c443acea5df4dd430d19d3",
+      "mode": 420
+    },
+    "src/VisualDimming.x": {
+      "sha256": "ad0a8836b2b526c26a655b8dafc87371c73339b29f412d1cf9a3aa8bc5ceecbe",
+      "mode": 420
+    },
+    "third_party/fakeclockup/LICENSE": {
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "mode": 420
+    },
+    "third_party/fakeclockup/NOTICE": {
+      "sha256": "c083547c89213cfcebc32d256cf68b494d771e8427c5b610686ba419a3a72ae3",
+      "mode": 420
+    },
+    "third_party/fakeclockup/README.md": {
+      "sha256": "817b9fcc323ce86766893d47d14dfdf4e7c06b9e0d74900239bdbd2f7879172c",
+      "mode": 420
+    },
+    "third_party/fakeclockup/compatibility-source.json": {
+      "sha256": "667b04cd40aa988ad2b214d6318db4d15881f84dc5eae518633df6dcc48e4cef",
+      "mode": 420
+    },
+    "third_party/fakeclockup/manifest.json": {
+      "sha256": "8f3a976019758b702e9d5e5c983d07bce6a8204a7990f97add2ec385b6983cb1",
+      "mode": 420
+    },
+    "third_party/fakeclockup/original-preferences.bin": {
+      "sha256": "1b5851edd3c934ef92da8def3470b513f7ee055c59e2811b4f132305d8ae18eb",
+      "mode": 420
+    },
+    "third_party/fakeclockup/upstream/Common.h": {
+      "sha256": "701411e743a3b59119af8472411923991b743c2b0c45b93c0f3dfde471bcbf33",
+      "mode": 420
+    },
+    "third_party/fakeclockup/upstream/Tweak.x": {
+      "sha256": "ad2dcf0ee624b28769fb9f9b18f2ffd8dec5cbc23902139ca3899c238c79ff75",
+      "mode": 420
+    }
+  },
+  "reverse": {
+    "layout/Library/ccSystem/FakeClockUp/NOTICE": [
+      [
+        0,
+        6,
+        ""
+      ]
+    ],
+    "prefs/Resources/Root.plist": [
+      [
+        16,
+        17,
+        "        <key>footerText</key><string>0.5.17测试：两档均保留滚动时序保护，不关闭惯性、到边回弹或下拉刷新。正常模式仅桌面/小组件渲染进程按FakeClockUp原开关与倍率加速，严重/临界温度时暂停；省电模式暂停所有新的动画调速。两档应用内均保持原速，App名单与其他动画偏好只保留、不删除。系统低电量开关不决定档位。上方功能开关仍不控制动画；系数越小越快，默认0.4约2.5倍。旧0–10等级及单独唤醒/解锁设置仍不生效。安装升级后重载SpringBoard并重开App。</string></dict>\n"
+      ]
+    ],
+    "src/FakeClockUpCompatibility.x": [
+      [
+        32,
+        35,
+        ""
+      ],
+      [
+        101,
+        117,
+        ""
+      ],
+      [
+        147,
+        148,
+        "    self.fcuOriginalDuration = @(duration);\n"
+      ],
+      [
+        161,
+        162,
+        "    self.fcuOriginalDuration = @(duration);\n"
+      ],
+      [
+        201,
+        202,
+        ""
+      ]
+    ],
+    "src/Tweak.x": [
+      [
+        9,
+        10,
+        ""
+      ],
+      [
+        17,
+        20,
+        ""
+      ],
+      [
+        21,
+        23,
+        "        RTLoadSettings();\n"
+      ],
+      [
+        90,
+        91,
+        "        RTLoadSettings();\n"
+      ],
+      [
+        95,
+        96,
+        "        // packaged, unmodified FakeClockUp module and its own preferences.\n"
+      ]
+    ],
+    "tests/lazy_network_stubs/namespace.h": [
+      [
+        30,
+        32,
+        ""
+      ],
+      [
+        62,
+        69,
+        "    return CFBridgingRetain(RTLazyPreferences[name]);\n"
+      ]
+    ],
+    "tests/lazy_visual_stubs/namespace.h": [
+      [
+        56,
+        57,
+        "static unsigned RTLazyVisualPreferenceReads;\n"
+      ],
+      [
+        66,
+        67,
+        ""
+      ]
+    ],
+    "tests/run_completion_handoff_native.sh": [
+      [
+        18,
+        21,
+        "perl \"$THEOS/bin/logos.pl\" -c generator=internal src/Animation.x > \"$work/Animation-current.m\"\n"
+      ],
+      [
+        26,
+        28,
+        "        -framework Foundation -framework QuartzCore -Itests/stubs -Isrc \\\n        \"$work/Animation-$source.m\" tests/test_animation_hooks.m src/Settings.m \\\n"
+      ]
+    ],
+    "tests/test_animation_fixture_namespace.py": [
+      [
+        45,
+        46,
+        "            \"-I\" + str(ROOT / \"tests/stubs\"), \"-I\" + str(ROOT / \"src\"),\n"
+      ]
+    ],
+    "tests/test_app_policy.m": [
+      [
+        4,
+        5,
+        "#include <math.h>\n"
+      ],
+      [
+        6,
+        7,
+        "static void testAccelerationPreferences(void) {\n"
+      ],
+      [
+        8,
+        13,
+        "    NSArray<NSString *> *keys = @[@\"AnimationFactor\", @\"AnimationAcceleration\", @\"WakeAcceleration\",\n        @\"UnlockAcceleration\", @\"WakeAnimations\", @\"UnlockAnimations\", @\"BalancedPower\", @\"ZombieReap\", @\"HighRefresh\"];\n"
+      ],
+      [
+        19,
+        20,
+        "        RTLoadSettings();\n"
+      ],
+      [
+        27,
+        28,
+        "                RTLoadSettings();\n"
+      ],
+      [
+        37,
+        82,
+        "        // Old duration ratios must not be reinterpreted as acceleration levels.\n        CFPreferencesSetAppValue(CFSTR(\"AnimationFactor\"), (__bridge CFPropertyListRef)@10, domain);\n        RTLoadSettings();\n        assert(atomic_load(&RTAnimationFactor) == 3.0);\n        assert(atomic_load(&RTWakeAcceleration) == 0.0 && !atomic_load(&RTWakeAnimations));\n        assert(atomic_load(&RTUnlockAcceleration) == 0.0 && !atomic_load(&RTUnlockAnimations));\n        CFPreferencesSetAppValue(CFSTR(\"AnimationAcceleration\"), (__bridge CFPropertyListRef)@0, domain);\n        RTLoadSettings();\n        assert(atomic_load(&RTAnimationFactor) == 0.0);\n        CFPreferencesSetAppValue(CFSTR(\"AnimationAcceleration\"), (__bridge CFPropertyListRef)@0.96, domain);\n        CFPreferencesSetAppValue(CFSTR(\"WakeAcceleration\"), (__bridge CFPropertyListRef)@2.34, domain);\n        CFPreferencesSetAppValue(CFSTR(\"UnlockAcceleration\"), (__bridge CFPropertyListRef)@20, domain);\n        CFPreferencesSetAppValue(CFSTR(\"WakeAnimations\"), kCFBooleanTrue, domain);\n        CFPreferencesSetAppValue(CFSTR(\"UnlockAnimations\"), kCFBooleanFalse, domain);\n        RTLoadSettings();\n        assert(atomic_load(&RTAnimationFactor) == 1.0);\n        assert(fabs(atomic_load(&RTWakeAcceleration) - 2.3) < 1e-12);\n        assert(atomic_load(&RTUnlockAcceleration) == 10.0);\n        assert(atomic_load(&RTWakeAnimations) && !atomic_load(&RTUnlockAnimations));\n        CFPreferencesSetAppValue(CFSTR(\"AnimationAcceleration\"), (__bridge CFPropertyListRef)@\"invalid\", domain);\n        RTLoadSettings();\n        assert(atomic_load(&RTAnimationFactor) == 3.0);\n"
+      ],
+      [
+        108,
+        110,
+        "        testAccelerationPreferences();\n        puts(\"PASS: blacklist-independent app eligibility, exclusions and .17 manual-mode saved/default preferences\");\n"
+      ]
+    ],
+    "tests/test_balanced_timer.m": [
+      [
+        1,
+        3,
+        ""
+      ],
+      [
+        15,
+        16,
+        "        RTTimerPreferences = @{}; RTLoadSettings();\n"
+      ],
+      [
+        22,
+        23,
+        "            RTTimerPreferences = [saved copy]; RTLoadSettings();\n"
+      ]
+    ],
+    "tests/test_fcu_overhead.m": [
+      [
+        30,
+        58,
+        ""
+      ],
+      [
+        211,
+        212,
+        "static void RTOverheadDeferredRepeat(void) {\n"
+      ],
+      [
+        213,
+        214,
+        ""
+      ],
+      [
+        217,
+        218,
+        ""
+      ],
+      [
+        219,
+        221,
+        "        animation.duration = 3.25;\n"
+      ],
+      [
+        223,
+        226,
+        "        closeTo(animation.duration, 3.25 * durationMulti, \"deferred-first-add-scaled\");\n        check(animation.fcuOriginalDuration != nil && animation.fcuOriginalDuration.doubleValue == 3.25,\n"
+      ],
+      [
+        232,
+        233,
+        "        closeTo(animation.duration, 3.25, \"deferred-repeat-restores-pending-original\");\n"
+      ],
+      [
+        239,
+        360,
+        ""
+      ],
+      [
+        392,
+        400,
+        "    else if ([name isEqualToString:@\"nonrepeat-to-repeat\"]) RTOverheadDeferredRepeat();\n"
+      ],
+      [
+        424,
+        425,
+        ""
+      ]
+    ],
+    "tests/test_fcu_overhead.py": [
+      [
+        35,
+        39,
+        "         \"legacy-restore-exception\", \"legacy-nested-restore\", \"legacy-tls-isolation\")\n"
+      ],
+      [
+        43,
+        51,
+        "                        \"legacy-tls-isolation\": 5})\n"
+      ],
+      [
+        65,
+        68,
+        "    \"Compared paths use explicit version-specific eligibility setup; .17 is NOT policy-equivalent to .15 and this is NOT an identical-policy-input benchmark.\",\n    \"stale-desktop-saving uses old .15 desktop LPM suppression versus .17 manual saving with LPM OFF; independent manual-mode tests establish .17 LPM independence.\",\n"
+      ],
+      [
+        90,
+        93,
+        "    require(flag.count(\"self.fcuOriginalDuration = @(duration);\") == 2, \"duration record sites drift\")\n    flag = flag.replace(\"self.fcuOriginalDuration = @(duration);\",\n                        \"RTFCUEverRecorded = YES; self.fcuOriginalDuration = @(duration);\")\n"
+      ],
+      [
+        96,
+        100,
+        ""
+      ],
+      [
+        118,
+        122,
+        ""
+      ],
+      [
+        127,
+        132,
+        "            \"method_setImplementation(setter, (IMP)RTOverheadSetter)\" in fixture,\n            \"count actual saved property IMPs, not handwritten stand-ins\")\n"
+      ],
+      [
+        140,
+        141,
+        "    require(len({item[0] for item in variants}) == 6, \"negative manifest drift\")\n"
+      ],
+      [
+        188,
+        189,
+        "    if case == \"nonrepeat-to-repeat\":\n"
+      ],
+      [
+        193,
+        195,
+        ""
+      ],
+      [
+        200,
+        216,
+        ""
+      ],
+      [
+        242,
+        251,
+        ""
+      ],
+      [
+        255,
+        258,
+        "                            \"sets\": int(row[5]), \"nilsets\": int(row[6])} for row in rows]}\n"
+      ],
+      [
+        271,
+        289,
+        "    require(len(out) == 53, \"baseline/current comparison must cover all 53 measured segments\")\n"
+      ],
+      [
+        294,
+        295,
+        "    lines = [\"# FCU 0.5.15 / 0.5.17 path-matched operation-counter review\", \"\",\n"
+      ],
+      [
+        296,
+        297,
+        "             (\"PASS native property-operation comparison and compile-success negatives.\"\n"
+      ],
+      [
+        313,
+        315,
+        "             \"32 fresh animations x 4 setDuration + nonrepeat add calls produce 128 iterations per hot case. The spring stub calls the real superclass setter hook. Saving ordinary apps, protected scroll on eligible desktop, normal eligible desktop animation, zero NSNumber, repeatCount 0/negative/NaN/+infinity/-infinity/positive, external records, nonrepeat-to-repeat, nil animation, and stale records after disable/desktop-disable/manual-mode/thermal/scroll suppression are covered. The original nested/exception/TLS assertions also run on both sources with counters OFF.\", \"\",\n             \"The source variants do NOT have equal power-policy semantics. Both use normal desktop for ordinary eligible/repeat/scroll paths. stale-balanced uses .15 App mode-off->balanced-on versus .17 desktop normal->saving. stale-desktop-saving uses .15 balanced desktop cool->LPM versus .17 desktop normal->saving with LPM OFF. stale-thermal holds .15 balanced-on / .17 normal while changing only thermal state. stale-unlisted uses desktop disableSB (otherwise eligible), not the always-native .17 App path. These are explicit path-matched property-operation comparisons, not identical-policy-input performance results. The independent manual-mode suite verifies App/LPM semantics.\", \"\",\n"
+      ],
+      [
+        341,
+        342,
+        "        lines += [\"\", \"## Measured native operation rows\", \"\", \"| Case / segment | N | Baseline G/S/N | Current G/S/N |\", \"|---|---:|---:|---:|\"]\n"
+      ],
+      [
+        345,
+        352,
+        ""
+      ],
+      [
+        354,
+        355,
+        "              \"# macOS CI: native compilation, baseline/current processes and all six kills are mandatory\",\n"
+      ],
+      [
+        371,
+        373,
+        "              \"expected_case_checks\": EXPECTED_CHECKS, \"expected_comparison_rows\": 53,\n"
+      ],
+      [
+        411,
+        412,
+        ""
+      ],
+      [
+        415,
+        416,
+        "                  \"53 comparison rows, 6 compile-success runtime assertion kills; operations ONLY\")\n"
+      ]
+    ],
+    "tests/test_fcu_process_lifecycle.py": [
+      [
+        192,
+        200,
+        "        require(source.encode() == projected,\n                \"production source must be exact fixed .23 plus the two .24 multiplier edits\")\n"
+      ]
+    ],
+    "tests/test_fcu_transition_policy.py": [
+      [
+        1,
+        2,
+        "\"\"\"Focused .24 FCU transition multiplier contract and mutation regression.\"\"\"\n"
+      ],
+      [
+        39,
+        76,
+        "      b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\\n    durationMulti = RTFCUTransitionMultiplier(durationMulti);\\n',1)\n    require(source.encode()==projected,\"current FCU source must be exact fixed .23 + header include + one policy call\")\n"
+      ],
+      [
+        79,
+        80,
+        "    print(\"PASS .24 FCU policy: helper boundary 0.4/.65/1/20; exact .23 projection; 2 compile-success targeted kills\")\n"
+      ]
+    ],
+    "tests/test_lazy_network.m": [
+      [
+        47,
+        71,
+        ""
+      ],
+      [
+        73,
+        76,
+        ""
+      ],
+      [
+        77,
+        79,
+        ""
+      ],
+      [
+        90,
+        95,
+        ""
+      ],
+      [
+        96,
+        109,
+        "    // No actual main run loop needed; preserve the queued reload->install order.\n    while (RTLazyPending.count) {\n        dispatch_block_t block = RTLazyPending.firstObject;\n        [RTLazyPending removeObjectAtIndex:0]; RTLazyAsyncDrained++; block();\n    }\n"
+      ],
+      [
+        111,
+        117,
+        "    unsigned syncs = RTLazySyncs, reads = RTLazyPreferenceReads;\n    setPreferences(enabled, network, tcp); post();\n    check(RTLazySyncs == syncs, \"notification-defers-reload-to-main\");\n    drain();\n    check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads > reads, \"notification-reloads-real-settings\");\n"
+      ],
+      [
+        214,
+        257,
+        ""
+      ],
+      [
+        273,
+        282,
+        "    RTLoadSettings(); // Exposed APIs must reject even when all flags are true.\n"
+      ],
+      [
+        330,
+        332,
+        ""
+      ],
+      [
+        349,
+        351,
+        ""
+      ]
+    ],
+    "tests/test_lazy_network.py": [
+      [
+        27,
+        29,
+        "CASES = (\"cold-default\", \"notify-network\", \"notify-tcp\", \"master-disabled\", \"springboard\", \"nonapp\", \"symbol-retry\")\n"
+      ],
+      [
+        116,
+        117,
+        "        replace(ctor, \"RTLoadSettings();\", \"(void)0;\")), network,\n"
+      ],
+      [
+        118,
+        131,
+        ""
+      ],
+      [
+        132,
+        133,
+        "        replace(callback, \"RTLoadSettings();\", \"(void)0;\")), network,\n"
+      ],
+      [
+        341,
+        342,
+        "            print(f\"PASS native lazy network: {len(expected)} positive processes, {len(negatives)} compile-success targeted mutations in both ctor orders; operation counts ONLY\")\n"
+      ]
+    ],
+    "tests/test_lazy_visual.m": [
+      [
+        60,
+        70,
+        ""
+      ],
+      [
+        72,
+        73,
+        "    RTLoadSettings();\n"
+      ],
+      [
+        113,
+        114,
+        "    RTLazyVisualPreferences = @{}; RTLoadSettings(); request(YES);\n"
+      ],
+      [
+        217,
+        227,
+        "    preferences(YES, YES);\n    if (strcmp(detail, \"locked\") == 0) RTLazyVisualLocked = YES;\n    else if (strcmp(detail, \"motion\") == 0) RTLazyVisualReduceMotion = YES;\n    else if (strcmp(detail, \"excluded\") == 0) atomic_store(&RTAnimationExcluded, true);\n    else { check(NO, \"known-eligibility-detail\"); return; }\n"
+      ],
+      [
+        233,
+        242,
+        "    atomic_store(&RTAnimationExcluded, false);\n"
+      ]
+    ],
+    "tests/test_preferences.py": [
+      [
+        90,
+        92,
+        ""
+      ],
+      [
+        93,
+        94,
+        "    \"Packaged Root.plist must exactly match the audited .22 source settings\"\n"
+      ],
+      [
+        145,
+        146,
+        "    assert main_guard < main_ctor.index(\"RTLoadSettings();\")\n"
+      ],
+      [
+        154,
+        156,
+        "    assert \"%ctor\" not in network_source and \"RTLoadSettings();\" not in network_source\n    assert main_ctor.index(\"RTLoadSettings();\") < main_ctor.index(\"RTInstallSocketHookIfNeeded();\")\n"
+      ]
+    ],
+    "tests/test_visual_dimming.m": [
+      [
+        174,
+        175,
+        "    atomic_store(&RTAnimations, true);\n"
+      ],
+      [
+        303,
+        305,
+        "        atomic_store(&RTAnimations, false);\n"
+      ],
+      [
+        306,
+        307,
+        "        atomic_store(&RTAnimations, true);\n"
+      ]
+    ],
+    "third_party/fakeclockup/NOTICE": [
+      [
+        0,
+        6,
+        ""
+      ]
+    ]
+  }
+}

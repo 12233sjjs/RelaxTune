@@ -30,6 +30,9 @@ static BOOL isEnabled;
 static BOOL disableSB;
 static BOOL listedApps;
 static float durationMulti;
+// Bounded immutable records for common desktop animation durations. These are
+// populated once before hooks are installed; the setter hot path only reads them.
+static NSNumber *RTFCUCommonOriginalDurations[4];
 static __thread BOOL isRestoring;
 static atomic_bool RTFCUBalancedPower = false;
 // Historical internal names retained; this cache now contains thermal state only.
@@ -96,6 +99,22 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
 @property (nonatomic, strong) NSNumber *fcuOriginalDuration;
 @end
 
+// Exact equality recognizes only these finite double values. Signed zero,
+// NaNs, and every adjacent representable value fall through to ordinary boxing.
+static void RTFCUInitializeCommonOriginalDurations(void) {
+    RTFCUCommonOriginalDurations[0] = @0.25;
+    RTFCUCommonOriginalDurations[1] = @0.30;
+    RTFCUCommonOriginalDurations[2] = @0.35;
+    RTFCUCommonOriginalDurations[3] = @0.5;
+}
+static NSNumber *RTFCUOriginalDurationNumber(CFTimeInterval duration) {
+    if (duration == 0.25) return RTFCUCommonOriginalDurations[0];
+    if (duration == 0.30) return RTFCUCommonOriginalDurations[1];
+    if (duration == 0.35) return RTFCUCommonOriginalDurations[2];
+    if (duration == 0.5) return RTFCUCommonOriginalDurations[3];
+    return @(duration);
+}
+
 // A new native duration invalidates a previous accelerated-duration record.
 // Keep records during restoration and an eligible spring's superclass forward.
 static void RTFCUClearStaleDuration(CAAnimation *animation) {
@@ -126,7 +145,7 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
         %orig;
         return;
     }
-    self.fcuOriginalDuration = @(duration);
+    self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);
     %orig(duration * durationMulti);
 }
 %end
@@ -140,7 +159,7 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
         %orig;
         return;
     }
-    self.fcuOriginalDuration = @(duration);
+    self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);
     %orig(duration * durationMulti);
 }
 %end
@@ -180,6 +199,7 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
                                         settingsChanged, CFSTR(Notify_Preferences), NULL,
                                         CFNotificationSuspensionBehaviorCoalesce);
         settingsChanged(NULL, NULL, NULL, NULL, NULL);
+        RTFCUInitializeCommonOriginalDurations();
         %init;
     }
 }

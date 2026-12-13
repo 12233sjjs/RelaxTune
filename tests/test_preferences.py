@@ -88,8 +88,10 @@ assert len(mode_groups) == 1
 mode_footer = mode_groups[0].get("footerText", "")
 assert "本版本不内置120Hz模块" in mode_footer and "刷新率由iOS和设备硬件自行控制" in mode_footer
 assert "保留滚动保护" in mode_footer and "两档保留高刷控制" not in mode_footer
+footer, = [i['footerText'] for i in settings if i.get('label') == 'FakeClockUp 动画']
+assert '0.65' in footer and '1.54' in footer and '2.5' not in footer and '0.5.17' not in footer
 assert settings == read(repo_root / "prefs/Resources/Root.plist")["items"], \
-    "Packaged Root.plist must exactly match the audited .22 source settings"
+    "Packaged Root.plist must exactly match the audited .26 source settings"
 for path in (repo_root / "src/Settings.h", repo_root / "src/Settings.m", repo_root / "src/Tweak.x"):
     text = path.read_text(encoding="utf-8")
     assert "RTHighRefresh" not in text and "RTRefreshRateDidChange" not in text
@@ -141,7 +143,7 @@ if len(sys.argv) == 1:
         assert removed not in settings_source, f"External blacklist exclusion restored: {removed}"
     main_ctor = lifecycle_source.split("%ctor", 1)[1]
     main_guard = main_ctor.index("if (!RTSpringBoard && !RTShouldLoadAppHooks()) return;")
-    assert main_guard < main_ctor.index("RTLoadSettings();")
+    assert main_guard < main_ctor.index("RTLoadSettings(RTSpringBoard);")
     assert main_guard < main_ctor.index("CFNotificationCenterAddObserver")
     assert main_guard < main_ctor.index("RTInstallVisualDimmingHooks")
     assert main_guard < main_ctor.index("RTInstallAppNetworkHooksIfNeeded();")
@@ -150,8 +152,8 @@ if len(sys.argv) == 1:
     assert app_installer.index("!atomic_load(&RTNetwork)") < app_installer.index("%init(RTApps)")
     assert "atomic_compare_exchange_strong(&RTAppNetworkHooksInstalled" in app_installer
     network_source = (root / "src/Network.x").read_text(encoding="utf-8")
-    assert "%ctor" not in network_source and "RTLoadSettings();" not in network_source
-    assert main_ctor.index("RTLoadSettings();") < main_ctor.index("RTInstallSocketHookIfNeeded();")
+    assert "%ctor" not in network_source and "RTLoadSettings(" not in network_source
+    assert main_ctor.index("RTLoadSettings(RTSpringBoard);") < main_ctor.index("RTInstallSocketHookIfNeeded();")
     socket_installer = network_source.split("void RTInstallSocketHookIfNeeded(void) {", 1)[1].split("\n}", 1)[0]
     assert socket_installer.index("!atomic_load(&RTTCPNoDelay)") < socket_installer.index("MSHookFunction")
     assert "atomic_compare_exchange_strong(&RTSocketHookInstalled" in socket_installer

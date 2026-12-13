@@ -28,6 +28,8 @@
 
 static NSDictionary *RTLazyPreferences;
 static NSMutableDictionary *RTLazyPreferenceReadKeys;
+// One-shot seam for a real observer callback arriving during a preference read.
+static dispatch_block_t RTLazyDuringRead;
 static NSString *RTLazyBundleID = @"com.example.lazyfixture";
 static NSString *RTLazyBundlePath = @"/fixture/Example.app";
 static unsigned RTLazySyncs, RTLazyPreferenceWrites, RTLazyPreferenceReads;
@@ -58,7 +60,13 @@ static CFPropertyListRef RTLazyCopyPreference(CFStringRef key, CFStringRef domai
     NSString *name = (__bridge NSString *)key;
     if (!RTLazyPreferenceReadKeys) RTLazyPreferenceReadKeys = [NSMutableDictionary new];
     RTLazyPreferenceReadKeys[name] = @([RTLazyPreferenceReadKeys[name] unsignedIntValue] + 1);
-    return CFBridgingRetain(RTLazyPreferences[name]);
+    id value = RTLazyPreferences[name];
+    if (RTLazyDuringRead) {
+        dispatch_block_t callback = RTLazyDuringRead;
+        RTLazyDuringRead = nil;
+        callback();
+    }
+    return CFBridgingRetain(value);
 }
 static Boolean RTLazySynchronize(CFStringRef domain) { (void)domain; RTLazySyncs++; return true; }
 static void RTLazySetPreference(CFStringRef key, CFPropertyListRef value, CFStringRef domain) {

@@ -45,9 +45,38 @@ static void setPreferences(BOOL enabled, BOOL network, BOOL tcp) {
     saved[@"Enabled"] = @(enabled); saved[@"Network"] = @(network); saved[@"TCPNoDelay"] = @(tcp);
     RTLazyPreferences = [saved copy];
 }
+// The .20 startup comparison includes this same fixture, but uses the frozen
+// unscoped loader. Expected keys come from the scenario, never the output flags.
+static NSArray *expectedReadKeys(BOOL springboard, BOOL enabled, BOOL reduceFade) {
+#ifdef RT_STARTUP_HAS_REFRESH
+    return @[@"Enabled", @"Network", @"TCPNoDelay", @"HighRefresh", @"Audio",
+             @"ReduceHomeScreenFade", @"BalancedPower", @"ZombieReap", @"AnimationExcludedApps",
+             @"Animations", @"WakeAnimations", @"UnlockAnimations", @"AnimationAcceleration",
+             @"WakeAcceleration", @"UnlockAcceleration"];
+#else
+    if (!springboard) return @[@"Enabled", @"Network", @"TCPNoDelay"];
+    NSArray *keys = @[@"Enabled", @"ReduceHomeScreenFade", @"BalancedPower", @"ZombieReap"];
+    return enabled && reduceFade ? [keys arrayByAddingObject:@"AnimationExcludedApps"] : keys;
+#endif
+}
+static void checkReadKeys(NSDictionary *before, NSArray *keys, unsigned loads, const char *label) {
+    NSMutableDictionary *expected = [before mutableCopy] ?: [NSMutableDictionary new];
+    for (NSString *key in keys) {
+        if (loads) expected[key] = @([expected[key] unsignedIntValue] + loads);
+    }
+    check([expected isEqualToDictionary:RTLazyPreferenceReadKeys ?: @{}], label);
+}
+static BOOL fixtureSpringBoard(void) {
+    return [RTLazyBundleID isEqualToString:@"com.apple.springboard"];
+}
 static void constructors(void) {
     // .20 removed the duplicate Network ctor; exercise the actual sole owner.
+    BOOL springboard = fixtureSpringBoard();
+    unsigned loads = springboard || [RTLazyBundlePath.pathExtension isEqualToString:@"app"];
+    NSArray *keys = expectedReadKeys(springboard, YES, NO); // Lazy scenarios never opt into fade.
     RT_LAZY_TWEAK_CTOR();
+    check(RTLazySyncs == loads && RTLazyPreferenceReads == loads * keys.count, "cold-exact-settings-load");
+    checkReadKeys(nil, keys, loads, "cold-exact-preference-keys");
 }
 static void post(void) {
     unsigned matched = 0;
@@ -59,19 +88,33 @@ static void post(void) {
     }
     check(matched == 1, "one-main-settings-observer");
 }
+static void drainOne(void) {
+    if (!RTLazyPending.count) return;
+    dispatch_block_t block = RTLazyPending.firstObject;
+    [RTLazyPending removeObjectAtIndex:0]; RTLazyAsyncDrained++; block();
+}
 static void drain(void) {
-    // No actual main run loop needed; preserve the queued reload->install order.
-    while (RTLazyPending.count) {
-        dispatch_block_t block = RTLazyPending.firstObject;
-        [RTLazyPending removeObjectAtIndex:0]; RTLazyAsyncDrained++; block();
-    }
+    while (RTLazyPending.count) drainOne();
+}
+static void reloadOnce(BOOL enabled, BOOL reduceFade) {
+    unsigned syncs = RTLazySyncs, reads = RTLazyPreferenceReads, queued = RTLazyAsyncEnqueued;
+    NSDictionary *before = [RTLazyPreferenceReadKeys copy];
+    NSArray *keys = expectedReadKeys(fixtureSpringBoard(), enabled, reduceFade);
+    post();
+    check(RTLazySyncs == syncs && RTLazyPreferenceReads == reads, "notification-defers-reload-to-main");
+    check(RTLazyPending.count == 1 && RTLazyAsyncEnqueued == queued + 1, "notification-queues-once");
+    drain();
+    check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + keys.count,
+          "notification-reloads-real-settings");
+    checkReadKeys(before, keys, 1, "notification-exact-preference-keys");
 }
 static void notify(BOOL enabled, BOOL network, BOOL tcp) {
-    unsigned syncs = RTLazySyncs, reads = RTLazyPreferenceReads;
-    setPreferences(enabled, network, tcp); post();
-    check(RTLazySyncs == syncs, "notification-defers-reload-to-main");
-    drain();
-    check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads > reads, "notification-reloads-real-settings");
+    BOOL previousNetwork = atomic_load(&RTNetwork), previousTCP = atomic_load(&RTTCPNoDelay);
+    setPreferences(enabled, network, tcp);
+    reloadOnce(enabled, [RTLazyPreferences[@"ReduceHomeScreenFade"] boolValue]);
+#ifndef RT_STARTUP_HAS_REFRESH
+    if (fixtureSpringBoard()) { network = previousNetwork; tcp = previousTCP; }
+#endif
     check(atomic_load(&RTEnabled) == enabled && atomic_load(&RTNetwork) == network &&
           atomic_load(&RTTCPNoDelay) == tcp, "notification-publishes-new-flags");
 }
@@ -169,6 +212,49 @@ static void lifecycle(BOOL networkFirst) {
     installs(1, 1, "master-reenabled-no-reinitialization");
     check(RTLazyLookups == 1, "installed-socket-never-resolved-again");
 }
+static void burst(void) {
+    setPreferences(NO, NO, NO); constructors();
+    NSDictionary *before = [RTLazyPreferenceReadKeys copy];
+    setPreferences(YES, YES, YES); post();
+    setPreferences(NO, YES, NO); post();
+    setPreferences(YES, NO, YES); post();
+    check(RTLazyAsyncEnqueued == 1 && RTLazyPending.count == 1 && !RTLazyAsyncDrained,
+          "burst-queues-one-main-block");
+    check(RTLazySyncs == 1 && RTLazyPreferenceReads == 3 && !atomic_load(&RTEnabled),
+          "burst-no-early-reload");
+    installs(0, 0, "burst-no-early-installs");
+    drain();
+    check(RTLazyAsyncDrained == 1 && RTLazySyncs == 2 && RTLazyPreferenceReads == 6,
+          "burst-one-reload");
+    checkReadKeys(before, expectedReadKeys(NO, YES, NO), 1, "burst-exact-app-keys");
+    check(atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay),
+          "burst-publishes-latest-preferences");
+    installs(0, 1, "burst-only-latest-feature-installs");
+    configurations(NO); sockets(YES);
+    notify(YES, YES, NO);
+    installs(1, 1, "burst-next-event-not-lost");
+    configurations(YES); sockets(NO);
+}
+static void duringRead(void) {
+    setPreferences(NO, NO, NO); constructors();
+    setPreferences(YES, YES, NO); post();
+    RTLazyDuringRead = ^{ post(); };
+    drainOne();
+    check(!RTLazyDuringRead && RTLazyAsyncDrained == 1 && RTLazyAsyncEnqueued == 2 &&
+          RTLazyPending.count == 1, "mid-read-notification-queues-followup");
+    check(RTLazySyncs == 2 && RTLazyPreferenceReads == 6, "mid-read-first-reload-only");
+    installs(1, 0, "mid-read-first-install");
+    // No further post. Only the callback during the first read can queue this.
+    setPreferences(YES, NO, YES);
+    drain();
+    check(RTLazyAsyncDrained == 2 && RTLazySyncs == 3 && RTLazyPreferenceReads == 9,
+          "mid-read-followup-runs-once");
+    checkReadKeys(nil, expectedReadKeys(NO, YES, NO), 3, "mid-read-exact-app-keys");
+    check(atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay),
+          "mid-read-followup-latest-settings");
+    installs(1, 1, "mid-read-followup-install");
+    configurations(NO); sockets(YES);
+}
 static void masterDisabled(void) {
     setPreferences(NO, YES, YES); constructors();
     installs(0, 0, "master-disabled-startup-no-installs");
@@ -185,7 +271,15 @@ static void rejectedProcess(BOOL springboard) {
     RTLazyBundlePath = springboard ? @"/fixture/SpringBoard.app" : @"/fixture/Daemon";
     setPreferences(YES, YES, YES); constructors();
     installs(0, 0, "process-guard-no-installs");
-    RTLoadSettings(); // Exposed APIs must reject even when all flags are true.
+    // Deliberately seed app flags even on rejected processes, so the process
+    // guards, not a default-false TCP flag, have to stop direct installation.
+#ifdef RT_STARTUP_HAS_REFRESH
+    RTLoadSettings();
+#else
+    RTLoadSettings(NO);
+#endif
+    check(atomic_load(&RTEnabled) && atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay),
+          "direct-installer-all-flags-enabled");
     for (unsigned i = 0; i < 3; i++) {
         RTInstallAppNetworkHooksIfNeeded(); RTInstallSocketHookIfNeeded();
     }
@@ -234,6 +328,8 @@ int main(int argc, const char **argv) {
                 cold(NO, atoi(argv[3]) != 0, atoi(argv[4]) != 0, atoi(argv[5]) != 0);
             else if (strcmp(RTLazyCase, "notify-network") == 0) lifecycle(YES);
             else if (strcmp(RTLazyCase, "notify-tcp") == 0) lifecycle(NO);
+            else if (strcmp(RTLazyCase, "burst") == 0) burst();
+            else if (strcmp(RTLazyCase, "during-read") == 0) duringRead();
             else if (strcmp(RTLazyCase, "master-disabled") == 0) masterDisabled();
             else if (strcmp(RTLazyCase, "springboard") == 0) rejectedProcess(YES);
             else if (strcmp(RTLazyCase, "nonapp") == 0) rejectedProcess(NO);
@@ -251,6 +347,8 @@ int main(int argc, const char **argv) {
                 @"url_default_originals": @(RTLazyURLOriginals[0]), @"url_ephemeral_originals": @(RTLazyURLOriginals[1]),
                 @"wait_writes": @(RTLazyWaitWrites), @"socket_options": @(RTLazyOptions),
                 @"preference_syncs": @(RTLazySyncs), @"preference_writes": @(RTLazyPreferenceWrites),
+                @"preference_reads": @(RTLazyPreferenceReads), @"keys": RTLazyPreferenceReadKeys ?: @{},
+                @"queued": @(RTLazyAsyncEnqueued), @"drained": @(RTLazyAsyncDrained),
                 @"notification_observers": @(RTLazyObserverCount) };
             NSData *data = [NSJSONSerialization dataWithJSONObject:sample options:0 error:NULL];
             printf("RT_LAZY_SAMPLE %s\n", [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding].UTF8String);

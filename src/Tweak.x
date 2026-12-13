@@ -7,6 +7,7 @@
 #include <stdlib.h>
 
 static BOOL RTSpringBoard;
+static atomic_bool RTSettingsReloadQueued = false;
 static dispatch_source_t RTZombieTimer;
 static int RTRespringToken = -1;
 static atomic_bool RTAppNetworkHooksInstalled = false;
@@ -14,8 +15,12 @@ static void RTUpdateZombieReaping(void);
 
 static void RTSettingsChanged(CFNotificationCenterRef center, void *observer,
                                CFStringRef name, const void *object, CFDictionaryRef info) {
+    // Only one pending read per queue turn. Release the claim *before* the
+    // snapshot so a write racing with the read can schedule a follow-up.
+    if (atomic_exchange(&RTSettingsReloadQueued, true)) return;
     dispatch_async(dispatch_get_main_queue(), ^{
-        RTLoadSettings();
+        atomic_store(&RTSettingsReloadQueued, false);
+        RTLoadSettings(RTSpringBoard);
         if (!RTSpringBoard && RTShouldLoadAppHooks()) {
             RTInstallAppNetworkHooksIfNeeded();
             RTInstallSocketHookIfNeeded();
@@ -83,12 +88,12 @@ void RTInstallAppNetworkHooksIfNeeded(void) {
         RTSpringBoard = [bundleIdentifier isEqualToString:@"com.apple.springboard"];
         // Restrict hooks to app processes without consulting external blacklists.
         if (!RTSpringBoard && !RTShouldLoadAppHooks()) return;
-        RTLoadSettings();
+        RTLoadSettings(RTSpringBoard);
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
             RTSettingsChanged, CFSTR("com.12233sjjs.relaxtune.changed"), NULL,
             CFNotificationSuspensionBehaviorDeliverImmediately);
         // Animation acceleration is provided exclusively by the separately
-        // packaged, unmodified FakeClockUp module and its own preferences.
+        // packaged FakeClockUp module and its own preferences.
         RTInstallVisualDimmingHooks(RTSpringBoard);
         if (RTSpringBoard) {
             notify_register_dispatch("com.12233sjjs.relaxtune.respring", &RTRespringToken,

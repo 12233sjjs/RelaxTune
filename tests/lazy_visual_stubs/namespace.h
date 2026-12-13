@@ -54,7 +54,7 @@ static NSMethodSignature *RTLazyVisualInstallSignature(unsigned index, SEL selec
 static BOOL RTLazyVisualReduceMotion;
 static BOOL RTLazyVisualLocked, RTLazyVisualLockVisible, RTLazyVisualUnlocking;
 static NSDictionary *RTLazyVisualPreferences;
-static unsigned RTLazyVisualPreferenceReads;
+static unsigned RTLazyVisualPreferenceReads, RTLazyVisualExclusionReads;
 static unsigned RTLazyVisualClassLookups;
 static unsigned RTLazyVisualScaleInstalls, RTLazyVisualCrossfadeInstalls;
 static unsigned RTLazyVisualUnhooks;
@@ -64,6 +64,7 @@ static IMP RTLazyVisualOriginalIMPs[2];
 static CFPropertyListRef RTLazyVisualCopyPreference(CFStringRef key, CFStringRef domain) {
     if (!CFEqual(domain, CFSTR("com.12233sjjs.relaxtune"))) abort();
     RTLazyVisualPreferenceReads++;
+    if (CFEqual(key, CFSTR("AnimationExcludedApps"))) RTLazyVisualExclusionReads++;
     return CFBridgingRetain(RTLazyVisualPreferences[(__bridge NSString *)key]);
 }
 static Boolean RTLazyVisualSynchronize(CFStringRef domain) {

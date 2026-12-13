@@ -25,7 +25,8 @@ TESTS = ROOT / "tests"
 STUBS = TESTS / "lazy_network_stubs"
 PIN = "365a4e7028234e90bc2cbc724e5c87607130d3b3"
 ORDERS = ("single-main-startup",)
-CASES = ("cold-default", "notify-network", "notify-tcp", "master-disabled", "springboard", "nonapp", "symbol-retry")
+CASES = ("cold-default", "notify-network", "notify-tcp", "master-disabled", "springboard", "nonapp",
+         "symbol-retry", "burst", "during-read")
 LIMITS = [
     "Native means Apple macOS Foundation + real internal-Logos hooks on namespaced fixtures, NOT iOS/dyld/PAC/Substrate/device proof.",
     "MSHookFunction changes only the mock socket dispatch entry and forwards to the controlled original; it never patches host libc.",
@@ -113,10 +114,23 @@ def controls(tweak, network):
         replace(ctor, "RTInstallSocketHookIfNeeded();", "(void)0;")), network,
         "matrix", "cold-admission-matrix", (1, 0, 1))
     add("missing-startup-settings-load", replace(tweak, ctor,
-        replace(ctor, "RTLoadSettings();", "(void)0;")), network,
+        replace(ctor, "RTLoadSettings(RTSpringBoard);", "(void)0;")), network,
         "master-disabled", "master-disabled-startup-no-installs")
+    load = "RTLoadSettings(RTSpringBoard);"
+    claim = "if (atomic_exchange(&RTSettingsReloadQueued, true)) return;"
+    clear = "atomic_store(&RTSettingsReloadQueued, false);"
+    add("notification-no-coalescing", replace(tweak, callback,
+        replace(callback, claim, "(void)0;")), network, "burst", "burst-queues-one-main-block")
+    add("notification-sticky-queued", replace(tweak, callback,
+        replace(callback, clear, "(void)0;")), network, "burst", "notification-queues-once")
+    late = replace(replace(callback, clear, ""), load, load + " " + clear)
+    add("notification-clear-after-read", replace(tweak, callback, late), network,
+        "during-read", "mid-read-notification-queues-followup")
+    add("notification-wrong-process", replace(tweak, callback,
+        replace(callback, load, "RTLoadSettings(NO);")), network,
+        "springboard", "notification-exact-preference-keys")
     add("notification-missing-reload", replace(tweak, callback,
-        replace(callback, "RTLoadSettings();", "(void)0;")), network,
+        replace(callback, load, "(void)0;")), network,
         "notify-tcp", "notification-reloads-real-settings")
     add("notification-missing-visual-request", replace(tweak, callback,
         replace(callback, "if (RTSpringBoard) RTInstallVisualDimmingHooks(YES);", "(void)0;")), network,
@@ -325,7 +339,7 @@ def main():
         else:
             require(len(report["killed_mutations"]) == len(negatives), "missing compiled runtime kills")
             report.update(passed=True, native=True)
-            print(f"PASS native lazy network: {len(expected)} positive processes, {len(negatives)} compile-success targeted mutations in both ctor orders; operation counts ONLY")
+            print(f"PASS native lazy network: {len(expected)} positive processes, {len(negatives)} compile-success targeted mutations; operation counts ONLY")
         return 0
     except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
         report["error"] = str(error)

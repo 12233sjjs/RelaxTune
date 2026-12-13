@@ -58,9 +58,19 @@ static void check(BOOL condition, const char *name) {
         fprintf(stderr, "ASSERTION_FAILED case=%s check=%s\n", RTLazyVisualCase, name);
     }
 }
+static void loadVisualSettings(BOOL enabled, BOOL fade, BOOL excluded) {
+    unsigned reads = RTLazyVisualPreferenceReads, lists = RTLazyVisualExclusionReads;
+    RTLoadSettings(YES);
+    check(atomic_load(&RTEnabled) == enabled && atomic_load(&RTReduceHomeScreenFade) == fade,
+          "springboard-publishes-switches");
+    check(RTLazyVisualPreferenceReads == reads + (enabled && fade ? 5u : 4u) &&
+          RTLazyVisualExclusionReads == lists + (enabled && fade ? 1u : 0u),
+          "exclusion-read-only-for-active-fade");
+    check(atomic_load(&RTAnimationExcluded) == excluded, "reload-publishes-current-exclusion");
+}
 static void preferences(BOOL enabled, BOOL fade) {
     RTLazyVisualPreferences = @{ @"Enabled": @(enabled), @"ReduceHomeScreenFade": @(fade) };
-    RTLoadSettings();
+    loadVisualSettings(enabled, fade, NO);
 }
 static void request(BOOL springboard) {
     RTInstallVisualDimmingHooks(springboard);
@@ -101,7 +111,7 @@ static void notify(BOOL enabled, BOOL fade) { preferences(enabled, fade); reques
 
 static void initialDisabled(void) {
     IMP scale = scaleOriginal(), cross = crossOriginal();
-    RTLazyVisualPreferences = @{}; RTLoadSettings(); request(YES);
+    RTLazyVisualPreferences = @{}; loadVisualSettings(YES, NO, NO); request(YES);
     check(atomic_load(&RTEnabled) && !atomic_load(&RTReduceHomeScreenFade), "real-default-settings");
     expectNoHooks(scale, cross, "initial-disabled-no-hooks");
     check(RTLazyVisualClassLookups == 0, "initial-disabled-no-class-query");
@@ -205,18 +215,31 @@ static void offOn(void) {
           "off-on-hook-retained");
 }
 static void eligibility(const char *detail) {
-    preferences(YES, YES);
-    if (strcmp(detail, "locked") == 0) RTLazyVisualLocked = YES;
-    else if (strcmp(detail, "motion") == 0) RTLazyVisualReduceMotion = YES;
-    else if (strcmp(detail, "excluded") == 0) atomic_store(&RTAnimationExcluded, true);
-    else { check(NO, "known-eligibility-detail"); return; }
+    if (strcmp(detail, "excluded") == 0) {
+        RTLazyVisualPreferences = @{@"Enabled": @YES, @"ReduceHomeScreenFade": @YES,
+            @"AnimationExcludedApps": @[@17, @"COM.APPLE.SPRINGBOARD"]};
+        loadVisualSettings(YES, YES, YES);
+    } else {
+        preferences(YES, YES);
+        if (strcmp(detail, "locked") == 0) RTLazyVisualLocked = YES;
+        else if (strcmp(detail, "motion") == 0) RTLazyVisualReduceMotion = YES;
+        else { check(NO, "known-eligibility-detail"); return; }
+    }
     request(YES);
     expectBothHooks("ineligible-runtime-still-installs");
     RTLazyVisualScale *s = [RTLazyVisualScale new];
     RTLazyVisualCrossfade *c = [RTLazyVisualCrossfade new];
     probePair(s, c, YES, "runtime-ineligible-native");
     RTLazyVisualLocked = NO; RTLazyVisualReduceMotion = NO;
-    atomic_store(&RTAnimationExcluded, false);
+    if (strcmp(detail, "excluded") == 0) {
+        // A live exclusion must not stick across either gate closing.
+        preferences(YES, NO);
+        RTLazyVisualPreferences = @{@"ReduceHomeScreenFade": @YES,
+            @"AnimationExcludedApps": @[@"com.apple.springboard"]};
+        loadVisualSettings(YES, YES, YES);
+        preferences(NO, YES);
+        preferences(YES, YES);
+    }
     // No extra install request: eligibility must remain live inside replacement.
     probePair(s, c, NO, "eligibility-reenabled-without-install");
     RTLazyVisualLockVisible = YES; probePair(s, c, YES, "visible-lock-native");

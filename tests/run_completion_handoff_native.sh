@@ -16,14 +16,16 @@ if ! git cat-file -e "$baseline^{commit}" 2>/dev/null; then
     git fetch --no-tags --depth=1 origin "$baseline"
 fi
 git show "$baseline:src/Animation.x" > "$work/Animation-baseline.x"
-perl "$THEOS/bin/logos.pl" -c generator=internal src/Animation.x > "$work/Animation-current.m"
+# Both sides are historical tests only: the removed settings live in the fixture.
+fixture=tests/fixtures/retired_animation
+perl "$THEOS/bin/logos.pl" -c generator=internal "$fixture/Animation.x" > "$work/Animation-current.m"
 perl "$THEOS/bin/logos.pl" -c generator=internal "$work/Animation-baseline.x" > "$work/Animation-baseline.m"
 python3 tests/test_animation_fixture_namespace.py "$work/Animation-current.m" "$work/Animation-baseline.m"
 for source in current baseline; do
     clang -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-function -fobjc-arc \
         -include tests/animation_fixture_namespace.h \
-        -framework Foundation -framework QuartzCore -Itests/stubs -Isrc \
-        "$work/Animation-$source.m" tests/test_animation_hooks.m src/Settings.m \
+        -framework Foundation -framework QuartzCore -Itests/stubs -I"$fixture" -Isrc \
+        "$work/Animation-$source.m" tests/test_animation_hooks.m "$fixture/Settings.m" \
         -o "$work/test_animation_$source"
 done
 python3 - "$work" "$baseline" <<'PY'

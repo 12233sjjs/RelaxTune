@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Focused .24 FCU transition multiplier contract and mutation regression."""
+"""FCU transition multiplier, exact .26 duration cache projection and mutations."""
 from pathlib import Path
 import re, shutil, subprocess, tempfile
 
@@ -37,12 +37,47 @@ def main():
             "actual helper must implement the .65 lower bound")
     projected=base.replace(b'#import "BalancedPowerPolicy.h"\n',b'#import "BalancedPowerPolicy.h"\n#import "FCUTransitionPolicy.h"\n',1).replace(
       b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n',
-      b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n    durationMulti = RTFCUTransitionMultiplier(durationMulti);\n',1)
-    require(source.encode()==projected,"current FCU source must be exact fixed .23 + header include + one policy call")
+      b'    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n    durationMulti = RTFCUTransitionMultiplier(durationMulti);\n',1).decode()
+    duration_write='    self.fcuOriginalDuration = @(duration);\n'
+    require(projected.count(duration_write)==2,"fixed .23 setter-record anchors drift")
+    projected=projected.replace(duration_write,
+      '    self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);\n')
+    cache_block='''// Bounded immutable records for common desktop animation durations. These are
+// populated once before hooks are installed; the setter hot path only reads them.
+static NSNumber *RTFCUCommonOriginalDurations[4];
+'''
+    anchor='static __thread BOOL isRestoring;\n'
+    require(projected.count(anchor)==1,"fixed .23 cache insertion anchor drift")
+    projected=projected.replace(anchor,cache_block+anchor,1)
+    helper='''// Exact equality recognizes only these finite double values. Signed zero,
+// NaNs, and every adjacent representable value fall through to ordinary boxing.
+static void RTFCUInitializeCommonOriginalDurations(void) {
+    RTFCUCommonOriginalDurations[0] = @0.25;
+    RTFCUCommonOriginalDurations[1] = @0.30;
+    RTFCUCommonOriginalDurations[2] = @0.35;
+    RTFCUCommonOriginalDurations[3] = @0.5;
+}
+static NSNumber *RTFCUOriginalDurationNumber(CFTimeInterval duration) {
+    if (duration == 0.25) return RTFCUCommonOriginalDurations[0];
+    if (duration == 0.30) return RTFCUCommonOriginalDurations[1];
+    if (duration == 0.35) return RTFCUCommonOriginalDurations[2];
+    if (duration == 0.5) return RTFCUCommonOriginalDurations[3];
+    return @(duration);
+}
+
+'''
+    anchor='// A new native duration invalidates a previous accelerated-duration record.\n'
+    require(projected.count(anchor)==1,"fixed .23 helper insertion anchor drift")
+    projected=projected.replace(anchor,helper+anchor,1)
+    ctor_call='        settingsChanged(NULL, NULL, NULL, NULL, NULL);\n        %init;'
+    require(projected.count(ctor_call)==1,"fixed .23 constructor anchor drift")
+    projected=projected.replace(ctor_call,
+      '        settingsChanged(NULL, NULL, NULL, NULL, NULL);\n        RTFCUInitializeCommonOriginalDurations();\n        %init;',1)
+    require(SOURCE.read_bytes()==projected.encode(),"current FCU source must be exact fixed .23 + policy + bounded duration fast-path projection")
     rows=[compile_run(header,True,"current-native-helper"),
           compile_run(header.replace("validatedMultiplier < 0.65f ? 0.65f : validatedMultiplier", "validatedMultiplier"),False,"identity-helper-mutation"),
           compile_run(header.replace("0.65f ? 0.65f", "0.60f ? 0.60f"),False,"lower-floor-mutation")]
-    print("PASS .24 FCU policy: helper boundary 0.4/.65/1/20; exact .23 projection; 2 compile-success targeted kills")
+    print("PASS .26 FCU policy: helper boundary 0.4/.65/1/20; exact .23 + policy + cache projection; 2 compile-success targeted kills")
     return rows
 
 def hashlib_sha(path):
