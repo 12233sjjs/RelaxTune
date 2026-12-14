@@ -74,7 +74,7 @@ static void constructors(void) {
     // .20 removed the duplicate Network ctor; exercise the actual sole owner.
     BOOL springboard = fixtureSpringBoard();
     unsigned loads = springboard || [RTLazyBundlePath.pathExtension isEqualToString:@"app"];
-    NSArray *keys = expectedReadKeys(springboard, [RTLazyPreferences[@"Enabled"] boolValue], NO); // Lazy scenarios never opt into fade.
+    NSArray *keys = expectedReadKeys(springboard, defaults ? YES : [RTLazyPreferences[@"Enabled"] boolValue], NO); // Lazy scenarios never opt into fade.
     RT_LAZY_TWEAK_CTOR();
     check(RTLazySyncs == loads && RTLazyPreferenceReads == loads * keys.count, "cold-exact-settings-load");
     checkReadKeys(nil, keys, loads, "cold-exact-preference-keys");
