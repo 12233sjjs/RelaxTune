@@ -324,11 +324,11 @@ static void burst(void) {
     setPreferences(YES, NO, YES); post();
     check(RTLazyAsyncEnqueued == 1 && RTLazyPending.count == 1 && !RTLazyAsyncDrained,
           "burst-queues-one-main-block");
-    check(RTLazySyncs == 1 && RTLazyPreferenceReads == 3 && !atomic_load(&RTEnabled),
+    check(RTLazySyncs == 1 && RTLazyPreferenceReads == 1 && !atomic_load(&RTEnabled),
           "burst-no-early-reload");
     installs(0, 0, "burst-no-early-installs");
     drain();
-    check(RTLazyAsyncDrained == 1 && RTLazySyncs == 2 && RTLazyPreferenceReads == 6,
+    check(RTLazyAsyncDrained == 1 && RTLazySyncs == 2 && RTLazyPreferenceReads == 4,
           "burst-one-reload");
     checkReadKeys(before, expectedReadKeys(NO, YES, NO), 1, "burst-exact-app-keys");
     check(atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay),
