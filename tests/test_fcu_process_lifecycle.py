@@ -125,8 +125,10 @@ def controls(source):
     add("read-lpm", "BOOL constrained = thermal == NSProcessInfoThermalStateSerious ||",
         "BOOL constrained = process.isLowPowerModeEnabled || thermal == NSProcessInfoThermalStateSerious ||",
         "springboard-normal-w1m1", "no-lpm-reads-or-observers")
-    add("ignore-saving", "        config.saving, isSpringBoard,", "        false, isSpringBoard,",
-        "springboard-saving-w1m1", "basic-duration-native")
+    # A saving-policy mutant must ignore both early admission and the final check.
+    mutant = replace_once(source, " && !config.saving;", ";")
+    mutant = replace_once(mutant, "config.saving, isSpringBoard,", "false, isSpringBoard,")
+    out.append(("ignore-saving", mutant, "springboard-saving-w1m1", "basic-duration-native"))
     add("read-file-on-mode", "if (!modeOnly) RTFCULoadEngine", "if (modeOnly || !modeOnly) RTFCULoadEngine",
         "springboard-normal-w1m1", "exact-fcu-plist-read-count")
     add("read-mode-on-file", "if (!engineOnly) {", "if (engineOnly || !engineOnly) {",

@@ -43,7 +43,10 @@ def controls(source, header):
                     replace_once(header, old, new) if in_header else header, case, assertion))
     add("spring-tls-not-cleared", "\n    @finally { RTFCUSpringForward = previous; }", "\n    @finally { (void)previous; }", "snapshot", "exception-clears-spring-forward")
     add("spring-tls-any-object", "RTFCUSpringForward == (__bridge const void *)self", "RTFCUSpringForward != NULL", "snapshot", "reentrant-unrelated-animation")
-    add("ignore-saving", "        config.saving, isSpringBoard,", "        false, isSpringBoard,", "startup-saved-true", "basic-duration-native")
+    # A saving-policy mutant must ignore both early admission and the final check.
+    mutant = replace_once(source, " && !config.saving;", ";")
+    mutant = replace_once(mutant, "config.saving, isSpringBoard,", "false, isSpringBoard,")
+    out.append(("ignore-saving", mutant, header, "startup-saved-true", "basic-duration-native"))
     add("ignore-thermal", "atomic_load(&RTFCUPowerConstrained)", "false", "startup-serious", "basic-duration-native")
     predicate = "return !balancedPower && desktopProcess && !constrained;"
     add("restore-16-policy", predicate, "return !balancedPower || (desktopProcess && !constrained);",
