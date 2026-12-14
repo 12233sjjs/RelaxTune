@@ -8,7 +8,7 @@
 - (id<NSObject>)addObserverForName:(NSNotificationName)name object:(id)object
     queue:(NSOperationQueue *)queue usingBlock:(void (^)(NSNotification *))block {
     if ([name isEqualToString:NSProcessInfoPowerStateDidChangeNotification]) RTModePowerSubscriptions++;
-    if ([name isEqualToString:NSProcessInfoThermalStateDidChangeNotification]) RTModeThermalSubscriptions++;
+    return [super addObserverForName:name object:object queue:queue usingBlock:block];
 }
 - (void)removeObserver:(id)observer {
     if (RTModeThermalSubscriptions > 0) RTModeThermalSubscriptions--;
@@ -27,7 +27,6 @@ static void balanced(BOOL value) {
 static void setup(BOOL mode, BOOL desktop, BOOL enabled, BOOL whitelist, BOOL member, BOOL disabled) {
     configure(0.4f, enabled, whitelist, member, desktop, disabled);
     balanced(mode);
-}
 }
 static void probe(BOOL allow) {
     exercise(@"opacity", !allow, [CABasicAnimation class], [CASpringAnimation class]);
