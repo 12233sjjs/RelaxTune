@@ -181,7 +181,10 @@ static void RTOverheadStale(NSString *mode) {
         check(animation.fcuOriginalDuration.doubleValue == 3.25, "stale-old-record-created");
         closeTo(animation.duration, 3.25 * durationMulti, "stale-old-duration-scaled");
         if (scroll) animation.keyPath = @"bounds.origin.x";
-        else if ([mode isEqualToString:@"disabled"]) configure(0.4f, NO, YES, YES, YES, NO);
+        else if ([mode isEqualToString:@"disabled"]) {
+            if (RT_OVERHEAD_BASELINE) configure(0.4f, NO, YES, YES, YES, NO);
+            else configure(1.0f, YES, YES, YES, YES, NO); // old record must clear at native-speed transition
+        }
         else if ([mode isEqualToString:@"unlisted"]) configure(0.4f, YES, YES, YES, YES, YES);
         else if (thermal) {
             RTScrollFixtureThermal = NSProcessInfoThermalStateSerious;

@@ -18,7 +18,7 @@ static unsigned startupReadsPerLoad(BOOL springboard, BOOL enabled, BOOL reduceF
 #ifdef RT_STARTUP_HAS_REFRESH
     return 15;
 #else
-    if (!springboard) return 3;
+    if (!springboard) return enabled ? 3 : 1;
     return enabled && reduceFade ? 5 : 4;
 #endif
 }
@@ -195,7 +195,7 @@ int main(int argc, const char **argv) {
             if (app) {
                 unsigned readsBefore = RTLazyPreferenceReads, highReadsBefore = highRefreshReads();
                 notify(YES, YES, YES);
-                check(RTLazyPreferenceReads == readsBefore + startupReadsPerLoad(NO, YES, reduceFade), "app-notification-one-complete-settings-reload");
+                check(RTLazyPreferenceReads == readsBefore + 3, "app-notification-one-complete-settings-reload");
 #ifndef RT_STARTUP_HAS_REFRESH
                 check(!atomic_load(&RTReduceHomeScreenFade) && !atomic_load(&RTBalancedPower) &&
                       !atomic_load(&RTZombieReap) && !RTIsTargetExcluded(@"com.example.blocked"), "app-reload-no-springboard-publication");

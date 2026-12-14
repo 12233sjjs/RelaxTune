@@ -48,6 +48,10 @@ static id RTFCUThermalObserver;
 static atomic_bool RTFCUHooksInstalled = false;
 static void RTFCUEnsureHooksForCurrentConfig(void);
 
+static BOOL RTFCUConfigWantsTiming(RTFCUConfig config) {
+    return config.enabled && config.listed && config.multiplier != 1.0f && !config.saving;
+}
+
 static BOOL RTFCUEffectiveListedApps(RTFCUConfig config) {
     return config.listed && RTBalancedAllowsAnimation(
         config.saving, isSpringBoard,
@@ -151,22 +155,33 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
 %hook CASpringAnimation
 - (void)setDamping:(CGFloat)damping {
     RTFCUConfig config = RTFCUReadConfig();
-    %orig(RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)
+    if (!RTFCUConfigWantsTiming(config)) { %orig; return; }
+    %orig(RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)
               ? damping / config.multiplier : damping);
 }
 - (void)setStiffness:(CGFloat)stiffness {
     RTFCUConfig config = RTFCUReadConfig();
-    %orig(RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)
+    if (!RTFCUConfigWantsTiming(config)) { %orig; return; }
+    %orig(RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)
               ? stiffness / (config.multiplier * config.multiplier) : stiffness);
 }
 - (void)setVelocity:(CGFloat)velocity {
     RTFCUConfig config = RTFCUReadConfig();
-    %orig(RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)
+    if (!RTFCUConfigWantsTiming(config)) { %orig; return; }
+    %orig(RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)
               ? velocity / config.multiplier : velocity);
 }
 - (void)setDuration:(CFTimeInterval)duration {
     RTFCUConfig config = RTFCUReadConfig();
-    if (RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)) {
+    if (!RTFCUConfigWantsTiming(config)) {
+        RTFCUClearStaleDuration(self);
+        const void *previous = RTFCUSpringForward;
+        RTFCUSpringForward = (__bridge const void *)self;
+        @try { %orig; }
+        @finally { RTFCUSpringForward = previous; }
+        return;
+    }
+    if (RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
         self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);
         duration *= config.multiplier;
     } else RTFCUClearStaleDuration(self);
@@ -186,7 +201,12 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
         return;
     }
     RTFCUConfig config = RTFCUReadConfig();
-    if (!RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)) {
+    if (!RTFCUConfigWantsTiming(config)) {
+        RTFCUClearStaleDuration(self);
+        %orig;
+        return;
+    }
+    if (!RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
         RTFCUClearStaleDuration(self);
         %orig;
         return;
@@ -223,7 +243,7 @@ static void RTFCUEnsureHooksForCurrentConfig(void) {
     }
     if (atomic_load(&RTFCUHooksInstalled)) return;
     RTFCUConfig config = RTFCUReadConfig();
-    if (!config.enabled || !RTFCUEffectiveListedApps(config)) return;
+    if (!RTFCUConfigWantsTiming(config) || !RTFCUEffectiveListedApps(config)) return;
     bool expected = false;
     if (!atomic_compare_exchange_strong(&RTFCUHooksInstalled, &expected, true)) return;
     RTFCUInitializeCommonOriginalDurations();

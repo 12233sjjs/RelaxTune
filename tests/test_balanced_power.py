@@ -41,9 +41,9 @@ def controls(source, header):
     def add(name, old, new, case, assertion, in_header=False):
         out.append((name, source if in_header else replace_once(source, old, new),
                     replace_once(header, old, new) if in_header else header, case, assertion))
-    add("spring-tls-not-cleared", "@finally { RTFCUSpringForward = previous; }", "@finally { (void)previous; }", "snapshot", "exception-clears-spring-forward")
+    add("spring-tls-not-cleared", "        @finally { RTFCUSpringForward = previous; }", "        @finally { (void)previous; }", "snapshot", "exception-clears-spring-forward")
     add("spring-tls-any-object", "RTFCUSpringForward == (__bridge const void *)self", "RTFCUSpringForward != NULL", "snapshot", "reentrant-unrelated-animation")
-    add("ignore-saving", "config.saving", "false", "startup-saved-true", "basic-duration-native")
+    add("ignore-saving", "        config.saving, isSpringBoard,", "        false, isSpringBoard,", "startup-saved-true", "basic-duration-native")
     add("ignore-thermal", "atomic_load(&RTFCUPowerConstrained)", "false", "startup-serious", "basic-duration-native")
     predicate = "return !balancedPower && desktopProcess && !constrained;"
     add("restore-16-policy", predicate, "return !balancedPower || (desktopProcess && !constrained);",

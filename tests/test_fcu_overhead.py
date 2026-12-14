@@ -111,15 +111,18 @@ def validate():
     require(source.count(CLEAR_WRITE) == 1 and source.count(LAZY_READ) == 1,
             "candidate missing exact conditional clear/lazy layer read")
     predicate = "if (!isRestoring && (!isEnabled || !RTFCUEffectiveListedApps() ||\n        RTFCUShouldPreserveScrollTiming(animation)))"
-    require(predicate in baseline and source.count("RTFCUClearStaleDuration(self);")==2 and
-            source.count("if (!isRestoring) {")==1 and source.count('anim.repeatCount')==1,
-            "native-only stale clearing or single repeat lookup changed")
+    require("RTFCUConfigWantsTiming" in source and
+            "return config.enabled && config.listed && config.multiplier != 1.0f && !config.saving;" in source and
+            source.count("RTFCUClearStaleDuration(self);") == 4 and
+            source.count("if (!isRestoring) {") == 1 and source.count('anim.repeatCount') == 1,
+            "original-speed fast path, stale clearing or single repeat lookup changed")
     require(GUARD in source and "@finally { isRestoring = previous; }" in source,
             "repeat guard/finally changed")
     require("%property (nonatomic, strong) NSNumber *fcuOriginalDuration;" in source,
             "actual Logos property required")
     ensure = source.split("static void RTFCUEnsureHooksForCurrentConfig(void) {", 1)[1].split("\n}", 1)[0]
-    require(source.count("self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);") == 2 and
+    require("RTFCUConfigWantsTiming(config)" in ensure and
+            source.count("self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);") == 2 and
             source.count("return @(duration);") == 1 and
             "RTFCUInitializeCommonOriginalDurations();" in ensure and
             ensure.index("RTFCUInitializeCommonOriginalDurations();") < ensure.index("%init;"),
@@ -296,7 +299,7 @@ def compare_box_requests(results):
 
 def write_report(review, report):
     portable = report.get("validation_only", True)
-    lines = ["# FCU 0.5.15 / 0.5.28 path-matched operation-counter review", "",
+    lines = ["# FCU 0.5.15 / 0.5.29 path-matched operation-counter review", "",
              "## Verdict", "",
              ("PASS native property-operation and numberWithDouble-request comparisons with compile-success negatives."
               if report.get("passed") else

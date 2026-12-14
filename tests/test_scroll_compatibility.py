@@ -33,7 +33,7 @@ CASES = ("protected-bounds", "protected-origin", "protected-x", "protected-y",
          "springboard-disabled", "blacklist-allowed", "repeating", "restore-exception",
          "nested-restore", "tls-isolation", "late-keypath")
 EXPECTED_CHECKS = 486  # strict successful path including pthread_create/join
-CALL = "RTFCUShouldTimeScale(self, config.enabled, RTFCUEffectiveListedApps(config), isRestoring)"
+CALL = "RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)"
 
 
 def replace_once(text, old, new):

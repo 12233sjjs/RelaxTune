@@ -89,7 +89,7 @@ def controls(source):
     def add(name, old, new, case, assertion):
         out.append((name, replace_once(source, old, new), case, assertion))
     add("omit-admission", "        if (!isSpringBoard) return;\n", "", app, "exact-darwin-observer-count")
-    add("disabled-startup-unconditional-hooks", "if (!config.enabled || !RTFCUEffectiveListedApps(config)) return;", "if (false) return;",
+    add("disabled-startup-unconditional-hooks", "if (!RTFCUConfigWantsTiming(config) || !RTFCUEffectiveListedApps(config)) return;", "if (false) return;",
         "springboard-disabled-startup", "exact-installed-hook-count")
     add("skip-all-desktop", "        if (!isSpringBoard) return;", "        return;",
         "springboard-normal-w1m1", "exact-installed-hook-count")
@@ -125,7 +125,7 @@ def controls(source):
     add("read-lpm", "BOOL constrained = thermal == NSProcessInfoThermalStateSerious ||",
         "BOOL constrained = process.isLowPowerModeEnabled || thermal == NSProcessInfoThermalStateSerious ||",
         "springboard-normal-w1m1", "no-lpm-reads-or-observers")
-    add("ignore-saving", "config.saving", "false",
+    add("ignore-saving", "        config.saving, isSpringBoard,", "        false, isSpringBoard,",
         "springboard-saving-w1m1", "basic-duration-native")
     add("read-file-on-mode", "if (!modeOnly) RTFCULoadEngine", "if (modeOnly || !modeOnly) RTFCULoadEngine",
         "springboard-normal-w1m1", "exact-fcu-plist-read-count")
@@ -203,7 +203,7 @@ def main():
         require(hashlib.sha256(projected).hexdigest() ==
                 "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
                 "unexpected pinned .26 bounded-duration projection")
-        require(hashlib.sha256(source.encode()).hexdigest()=="b756fe049b3ca6e975acad9f8b3b2050160452cfc49bceb4b5b01657a1718126", "unexpected .28 FCU source drift")
+        require(hashlib.sha256(source.encode()).hexdigest()=="b9e30aac0ec5f467183798cf8a191d310ba90bd7f552b67d8ddf2c97b1903ca2", "unexpected .29 FCU source drift")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):
             require(forbidden not in fixture, "handwritten hook logic forbidden: " + forbidden)

@@ -61,6 +61,10 @@ static void RTLoadPowerSettingsAfterSync(void) {
 // Typed notifications intentionally read only their feature's preferences.
 void RTLoadNetworkSettings(void) {
     CFPreferencesAppSynchronize(RTDomain);
+    // A targeted network notification while the master switch is off must not
+    // touch feature preferences. The enabled/legacy broadcast reloads a full
+    // snapshot when re-enabling, so it always observes the latest values.
+    if (!atomic_load(&RTEnabled)) return;
     RTLoadNetworkSettingsAfterSync();
 }
 
@@ -84,7 +88,7 @@ void RTLoadSettings(BOOL springboard) {
     if (springboard) {
         RTLoadDesktopSettingsAfterSync(enabled);
         RTLoadPowerSettingsAfterSync();
-    } else RTLoadNetworkSettingsAfterSync();
+    } else if (enabled) RTLoadNetworkSettingsAfterSync();
     if (enabled) atomic_store(&RTEnabled, true);
 }
 

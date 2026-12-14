@@ -55,7 +55,7 @@ static NSArray *expectedReadKeys(BOOL springboard, BOOL enabled, BOOL reduceFade
              @"Animations", @"WakeAnimations", @"UnlockAnimations", @"AnimationAcceleration",
              @"WakeAcceleration", @"UnlockAcceleration"];
 #else
-    if (!springboard) return @[@"Enabled", @"Network", @"TCPNoDelay"];
+    if (!springboard) return enabled ? @[@"Enabled", @"Network", @"TCPNoDelay"] : @[@"Enabled"];
     NSArray *keys = @[@"Enabled", @"ReduceHomeScreenFade", @"BalancedPower", @"ZombieReap"];
     return enabled && reduceFade ? [keys arrayByAddingObject:@"AnimationExcludedApps"] : keys;
 #endif
@@ -74,7 +74,7 @@ static void constructors(void) {
     // .20 removed the duplicate Network ctor; exercise the actual sole owner.
     BOOL springboard = fixtureSpringBoard();
     unsigned loads = springboard || [RTLazyBundlePath.pathExtension isEqualToString:@"app"];
-    NSArray *keys = expectedReadKeys(springboard, YES, NO); // Lazy scenarios never opt into fade.
+    NSArray *keys = expectedReadKeys(springboard, [RTLazyPreferences[@"Enabled"] boolValue], NO); // Lazy scenarios never opt into fade.
     RT_LAZY_TWEAK_CTOR();
     check(RTLazySyncs == loads && RTLazyPreferenceReads == loads * keys.count, "cold-exact-settings-load");
     checkReadKeys(nil, keys, loads, "cold-exact-preference-keys");
@@ -247,6 +247,24 @@ static void routeMatrix(BOOL desktop) {
                       "cross-channel-burst-unions-flags");
         check(!atomic_load(&RTEnabled) && atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay),
               "cross-channel-burst-publishes-latest-snapshot");
+        // While disabled, targeted network notifications sync but read no keys.
+        saved = [RTLazyPreferences mutableCopy]; saved[@"Network"] = @NO; saved[@"TCPNoDelay"] = @YES;
+        RTLazyPreferences = [saved copy]; before = [RTLazyPreferenceReadKeys copy];
+        reads = RTLazyPreferenceReads; syncs = RTLazySyncs; queued = RTLazyAsyncEnqueued;
+        check(sendChannel(CFSTR("com.12233sjjs.relaxtune.network")) == 1, "disabled-network-routed");
+        drain();
+        check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads, "disabled-network-no-setting-reads");
+        checkReadKeys(before, @[], 1, "disabled-network-exact-no-keys");
+        check(!atomic_load(&RTEnabled) && atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay),
+              "disabled-network-retains-published-flags");
+        // Re-enable via the full broadcast: latest network flags must publish.
+        saved[@"Enabled"] = @YES; RTLazyPreferences = [saved copy];
+        before = [RTLazyPreferenceReadKeys copy]; reads = RTLazyPreferenceReads; syncs = RTLazySyncs;
+        sendChannel(CFSTR("com.12233sjjs.relaxtune.enabled")); drain();
+        check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 3, "reenable-full-latest-snapshot");
+        checkReadKeys(before, @[@"Enabled", @"Network", @"TCPNoDelay"], 1, "reenable-full-snapshot-keys");
+        check(atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay),
+              "reenable-publishes-latest-network-flags");
     }
 }
 static void cold(BOOL defaults, BOOL enabled, BOOL network, BOOL tcp) {
