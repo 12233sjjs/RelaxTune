@@ -269,8 +269,7 @@ static void routeMatrix(BOOL desktop) {
 }
 static void cold(BOOL defaults, BOOL enabled, BOOL network, BOOL tcp) {
     if (defaults) RTLazyPreferences = @{}; else setPreferences(enabled, network, tcp);
-    constructors(NO);
-    check(atomic_load(&RTEnabled) == enabled && atomic_load(&RTNetwork) == network &&
+    constructors(defaults); && atomic_load(&RTNetwork) == network &&
           atomic_load(&RTTCPNoDelay) == tcp, "cold-settings-values");
     installs(enabled && network, enabled && tcp, "cold-admission-matrix");
     check(RTLazyLookups == (unsigned)(enabled && tcp), "no-disabled-socket-lookup");
