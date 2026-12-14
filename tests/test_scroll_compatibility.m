@@ -176,7 +176,7 @@ static void unrelated(void) {
     for (unsigned i = 0; i < 4; i++) {
         active(factors[i]);
         for (NSString *path in @[@"opacity", @"transform", @"position"])
-            exercise(path, NO, [CABasicAnimation class], [CASpringAnimation class]);
+            exercise(path, factors[i] == 1.0f, [CABasicAnimation class], [CASpringAnimation class]);
     }
 }
 static void conservative(void) {
