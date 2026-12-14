@@ -70,7 +70,7 @@ static void checkReadKeys(NSDictionary *before, NSArray *keys, unsigned loads, c
 static BOOL fixtureSpringBoard(void) {
     return [RTLazyBundleID isEqualToString:@"com.apple.springboard"];
 }
-static void constructors(void) {
+static void constructors(BOOL defaults) {
     // .20 removed the duplicate Network ctor; exercise the actual sole owner.
     BOOL springboard = fixtureSpringBoard();
     unsigned loads = springboard || [RTLazyBundlePath.pathExtension isEqualToString:@"app"];
@@ -269,7 +269,7 @@ static void routeMatrix(BOOL desktop) {
 }
 static void cold(BOOL defaults, BOOL enabled, BOOL network, BOOL tcp) {
     if (defaults) RTLazyPreferences = @{}; else setPreferences(enabled, network, tcp);
-    constructors();
+    constructors(NO);
     check(atomic_load(&RTEnabled) == enabled && atomic_load(&RTNetwork) == network &&
           atomic_load(&RTTCPNoDelay) == tcp, "cold-settings-values");
     installs(enabled && network, enabled && tcp, "cold-admission-matrix");
@@ -289,7 +289,7 @@ static void cold(BOOL defaults, BOOL enabled, BOOL network, BOOL tcp) {
     routeMatrix(NO);
 }
 static void lifecycle(BOOL networkFirst) {
-    setPreferences(YES, NO, NO); constructors(); installs(0, 0, "initially-off-no-installs");
+    setPreferences(YES, NO, NO); constructors(NO); installs(0, 0, "initially-off-no-installs");
     check(RTLazyLookups == 0, "initially-off-no-lookup");
     // The actual registered handler must reload, not use the previous atomics.
     notify(YES, networkFirst, !networkFirst);
@@ -319,7 +319,7 @@ static void lifecycle(BOOL networkFirst) {
     check(RTLazyLookups == 1, "installed-socket-never-resolved-again");
 }
 static void burst(void) {
-    setPreferences(NO, NO, NO); constructors();
+    setPreferences(NO, NO, NO); constructors(NO);
     NSDictionary *before = [RTLazyPreferenceReadKeys copy];
     setPreferences(YES, YES, YES); post();
     setPreferences(NO, YES, NO); post();
@@ -342,7 +342,7 @@ static void burst(void) {
     configurations(YES); sockets(NO);
 }
 static void duringRead(void) {
-    setPreferences(NO, NO, NO); constructors();
+    setPreferences(NO, NO, NO); constructors(NO);
     setPreferences(YES, YES, NO); post();
     RTLazyDuringRead = ^{ post(); };
     drainOne();
@@ -362,7 +362,7 @@ static void duringRead(void) {
     configurations(NO); sockets(YES);
 }
 static void masterDisabled(void) {
-    setPreferences(NO, YES, YES); constructors();
+    setPreferences(NO, YES, YES); constructors(NO);
     installs(0, 0, "master-disabled-startup-no-installs");
     configurations(NO); sockets(NO);
     for (unsigned i = 0; i < 3; i++) notify(NO, YES, YES);
@@ -375,7 +375,7 @@ static void masterDisabled(void) {
 static void rejectedProcess(BOOL springboard) {
     RTLazyBundleID = springboard ? @"com.apple.springboard" : @"com.example.daemon";
     RTLazyBundlePath = springboard ? @"/fixture/SpringBoard.app" : @"/fixture/Daemon";
-    setPreferences(YES, YES, YES); constructors();
+    setPreferences(YES, YES, YES); constructors(NO);
     installs(0, 0, "process-guard-no-installs");
     // Deliberately seed app flags even on rejected processes, so the process
     // guards, not a default-false TCP flag, have to stop direct installation.
@@ -405,7 +405,7 @@ static void rejectedProcess(BOOL springboard) {
 }
 static void symbolRetry(void) {
     setPreferences(YES, YES, YES); RTLazySymbolAvailable = NO;
-    constructors();
+    constructors(NO);
     installs(1, 0, "missing-symbol-does-not-install");
     check(RTLazyLookups == 1, "single-owner-attempts-missing-symbol");
     check(RTLazySocketEntry == &RTLazyOriginalSocket, "missing-symbol-keeps-original-entry");
