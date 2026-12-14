@@ -113,8 +113,8 @@ def controls(source):
         "non-ui-desktop-id-normal-w1m1", "exact-installed-hook-count")
     add("drop-appex-path", '[path containsString:@".app/"] || [path containsString:@".appex/"]',
         '[path containsString:@".app/"]', "standalone-widget-appex-normal-w1m1", "exact-installed-hook-count")
-    add("thermal-before-admission", "if (!isSpringBoard) return;",
-        'if (!isSpringBoard) { (void)[NSProcessInfo processInfo].thermalState; return; }', app, "exact-thermal-read-count")
+    add("thermal-before-admission", "        if (!isSpringBoard) return;",
+        "        if (!isSpringBoard) { RTFCUStartPowerObservation(); return; }", app, "exact-thermal-read-count")
     add("preferences-before-admission", "        if (!isSpringBoard) return;",
         "        if (!isSpringBoard) { settingsChanged(NULL, NULL, NULL, NULL, NULL); return; }", app,
         "exact-preferences-value-read-count")
@@ -205,7 +205,7 @@ def main():
         require(hashlib.sha256(projected).hexdigest() ==
                 "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
                 "unexpected pinned .26 bounded-duration projection")
-        require(hashlib.sha256(source.encode()).hexdigest()=="6972f5832f9d5cb3b311c22196091126e09a02215f1fe6c8808f28fa24bee922", "unexpected .30 FCU source drift")
+        require(hashlib.sha256(source.encode()).hexdigest()=="b9e30aac0ec5f467183798cf8a191d310ba90bd7f552b67d8ddf2c97b1903ca2", "unexpected .29 FCU source drift")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):
             require(forbidden not in fixture, "handwritten hook logic forbidden: " + forbidden)

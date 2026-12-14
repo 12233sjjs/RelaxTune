@@ -11,10 +11,6 @@
     if ([name isEqualToString:NSProcessInfoThermalStateDidChangeNotification]) RTModeThermalSubscriptions++;
     return [super addObserverForName:name object:object queue:queue usingBlock:block];
 }
-- (void)removeObserver:(id)observer {
-    if (RTModeThermalSubscriptions > 0) RTModeThermalSubscriptions--;
-    [super removeObserver:observer];
-}
 @end
 static void powerEvent(BOOL low, NSProcessInfoThermalState thermal, NSString *name) {
     RTScrollFixtureLowPower = low; RTScrollFixtureThermal = thermal;
@@ -208,7 +204,7 @@ int main(int argc, const char **argv) {
             check(atomic_load(&RTFCUPowerConstrained), "conservative-thermal-static-default");
             RTScrollFixtureEnterApp = YES;
             RT_SCROLL_INSTALL();
-            BOOL observingDesktop = ![RTScrollFixtureBundleID isEqualToString:@"org.fixture"] && RTFCUConfigWantsTiming(RTFCUReadConfig());
+            BOOL observingDesktop = ![RTScrollFixtureBundleID isEqualToString:@"org.fixture"];
             RTScrollExpectHooks = observingDesktop && ![caseName isEqualToString:@"startup-saved-true"] &&
                 RTScrollFixtureThermal < NSProcessInfoThermalStateSerious;
             check(RTScrollFixturePowerReads == 0, "no-startup-lpm-read");
@@ -222,7 +218,7 @@ int main(int argc, const char **argv) {
             BOOL saving = [caseName isEqualToString:@"startup-saved-true"];
             check(RTFCUReadConfig().saving == saving, "missing-invalid-default-normal-and-saved-bool-preserved");
             if ([caseName hasPrefix:@"startup-"]) {
-                check(isSpringBoard == ![RTScrollFixtureBundleID isEqualToString:@"org.fixture"], "actual-constructor-process-classification");
+                check(isSpringBoard == observingDesktop, "actual-constructor-process-classification");
                 probe(!saving && observingDesktop && RTScrollFixtureThermal < NSProcessInfoThermalStateSerious);
             } else if ([caseName isEqualToString:@"matrix"]) matrix();
             else if ([caseName isEqualToString:@"notifications"]) notifications();

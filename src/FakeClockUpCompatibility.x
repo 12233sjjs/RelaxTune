@@ -1,4 +1,4 @@
-// FakeClockUp derivative for RelaxTune 0.5.30 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.28 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
 // manual normal/saving modes with thermal protection; saved FCU values preserved.
@@ -46,9 +46,7 @@ static atomic_bool RTFCUPowerConstrained = true;
 static NSLock *RTFCUPowerStateLock;
 static id RTFCUThermalObserver;
 static atomic_bool RTFCUHooksInstalled = false;
-static BOOL RTFCUHasAppliedSettings = NO;
 static void RTFCUEnsureHooksForCurrentConfig(void);
-static BOOL RTFCUUpdatePowerObservation(BOOL needed);
 
 static BOOL RTFCUConfigWantsTiming(RTFCUConfig config) {
     return config.enabled && config.listed && config.multiplier != 1.0f && !config.saving;
@@ -73,25 +71,17 @@ static void RTFCURefreshPowerState(void) {
     RTFCUEnsureHooksForCurrentConfig();
 }
 
-static BOOL RTFCUUpdatePowerObservation(BOOL needed) {
-    if (needed) {
-        if (RTFCUThermalObserver) return NO;
-        if (!RTFCUPowerStateLock) RTFCUPowerStateLock = [NSLock new];
-        // Read before subscription, then refresh after registration to close the startup gap.
-        (void)[NSProcessInfo processInfo].thermalState;
-        NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
-        RTFCUThermalObserver = [center addObserverForName:NSProcessInfoThermalStateDidChangeNotification
-            object:nil queue:nil usingBlock:^(NSNotification *notification) {
-                RTFCURefreshPowerState();
-            }];
-        return YES;
-    }
-    if (RTFCUThermalObserver) {
-        [[NSNotificationCenter defaultCenter] removeObserver:RTFCUThermalObserver];
-        RTFCUThermalObserver = nil;
-    }
-    atomic_store(&RTFCUPowerConstrained, true);
-    return NO;
+static void RTFCUStartPowerObservation(void) {
+    RTFCUPowerStateLock = [NSLock new];
+    // Foundation requires thermalState access before thermal notification
+    // registration. Snapshot again after subscribing to close the startup gap.
+    (void)[NSProcessInfo processInfo].thermalState;
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    RTFCUThermalObserver = [center addObserverForName:NSProcessInfoThermalStateDidChangeNotification
+        object:nil queue:nil usingBlock:^(NSNotification *notification) {
+            RTFCURefreshPowerState();
+        }];
+    RTFCURefreshPowerState();
 }
 
 static void RTFCULoadEngine(RTFCUConfig *config) {
@@ -120,7 +110,6 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
     // reload only their own domain, preserving the other part of the snapshot.
     BOOL engineOnly = name && CFEqual(name, CFSTR(Notify_Preferences));
     BOOL modeOnly = name && CFEqual(name, CFSTR("com.12233sjjs.relaxtune.power"));
-    BOOL observePower = NO;
     [RTFCUWriterLock lock];
     @try {
         RTFCUConfig next = RTFCUReadConfig();
@@ -131,15 +120,9 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
             next.saving = [balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : NO;
         }
         if (!modeOnly) RTFCULoadEngine(&next);
-        BOOL preserveThermalSnapshot = RTFCUHasAppliedSettings && modeOnly && RTFCUThermalObserver != nil;
         atomic_store(&RTFCUSettings, next);
-        RTFCUHasAppliedSettings = YES;
-        BOOL needsPowerObservation = isSpringBoard && next.listed && next.enabled &&
-            next.multiplier != 1.0f && (!next.saving || preserveThermalSnapshot);
-        observePower = RTFCUUpdatePowerObservation(needsPowerObservation);
     } @finally { [RTFCUWriterLock unlock]; }
-    if (observePower) RTFCURefreshPowerState();
-    else RTFCUEnsureHooksForCurrentConfig();
+    RTFCUEnsureHooksForCurrentConfig();
 }
 
 @interface CAAnimation (FakeClockUp)
@@ -279,6 +262,7 @@ static void RTFCUEnsureHooksForCurrentConfig(void) {
         // App timing is native in both manual modes. Only desktop/WidgetRenderer
         // needs thermal observation; system Low Power Mode is never queried here.
         RTFCUWriterLock = [NSLock new];
+        if (isSpringBoard) RTFCUStartPowerObservation();
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
                                         settingsChanged, CFSTR("com.12233sjjs.relaxtune.changed"), NULL,
                                         CFNotificationSuspensionBehaviorCoalesce);

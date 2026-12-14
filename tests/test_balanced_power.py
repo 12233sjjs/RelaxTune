@@ -46,9 +46,6 @@ def controls(source, header):
     # A saving-policy mutant must ignore both early admission and the final check.
     mutant = replace_once(source, " && !config.saving;", ";")
     mutant = replace_once(mutant, "config.saving, isSpringBoard,", "false, isSpringBoard,")
-    mutant = replace_once(mutant,
-        "(!next.saving || preserveThermalSnapshot)",
-        "(!next.saving || RTFCUThermalObserver != nil)")
     out.append(("ignore-saving", mutant, header, "startup-saved-true", "basic-duration-native"))
     add("ignore-thermal", "atomic_load(&RTFCUPowerConstrained)", "false", "startup-serious", "basic-duration-native")
     predicate = "return !balancedPower && desktopProcess && !constrained;"
@@ -65,7 +62,7 @@ def controls(source, header):
     add("restore-lpm-read", "BOOL constrained = thermal == NSProcessInfoThermalStateSerious ||",
         "BOOL constrained = process.isLowPowerModeEnabled || thermal == NSProcessInfoThermalStateSerious ||",
         "startup-lpm", "no-startup-lpm-read")
-    add("missing-initial-state", "if (observePower) RTFCURefreshPowerState();", "if (NO) RTFCURefreshPowerState();",
+    add("missing-initial-state", "    RTFCURefreshPowerState();\n}", "    (void)0;\n}",
         "startup-desktop", "thermal-read-before-registration-and-snapshot-after")
     add("missing-thermal-preread", "    (void)[NSProcessInfo processInfo].thermalState;\n", "",
         "startup-desktop", "thermal-read-before-registration-and-snapshot-after")
