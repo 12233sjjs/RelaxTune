@@ -222,7 +222,7 @@ int main(int argc, const char **argv) {
             BOOL saving = [caseName isEqualToString:@"startup-saved-true"];
             check(RTFCUReadConfig().saving == saving, "missing-invalid-default-normal-and-saved-bool-preserved");
             if ([caseName hasPrefix:@"startup-"]) {
-                check(isSpringBoard == observingDesktop, "actual-constructor-process-classification");
+                check(isSpringBoard == ![RTScrollFixtureBundleID isEqualToString:@"org.fixture"], "actual-constructor-process-classification");
                 probe(!saving && observingDesktop && RTScrollFixtureThermal < NSProcessInfoThermalStateSerious);
             } else if ([caseName isEqualToString:@"matrix"]) matrix();
             else if ([caseName isEqualToString:@"notifications"]) notifications();
