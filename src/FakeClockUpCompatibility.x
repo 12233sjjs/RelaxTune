@@ -132,7 +132,7 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
         if (!modeOnly) RTFCULoadEngine(&next);
         atomic_store(&RTFCUSettings, next);
         BOOL needsPowerObservation = isSpringBoard && next.listed && next.enabled &&
-            next.multiplier != 1.0f && (!next.saving || RTFCUThermalObserver != nil);
+            next.multiplier != 1.0f && (!next.saving || (modeOnly && RTFCUThermalObserver != nil));
         observePower = RTFCUUpdatePowerObservation(needsPowerObservation);
     } @finally { [RTFCUWriterLock unlock]; }
     if (observePower) RTFCURefreshPowerState();
