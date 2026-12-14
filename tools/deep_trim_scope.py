@@ -13,7 +13,7 @@ ALLOWED = {
     "tests/test_fcu_overhead.m", "tests/test_fcu_overhead.py",
     "tests/test_fcu_process_lifecycle.py", "tests/test_lazy_network.m",
     "tests/test_lightweight.py", "tests/test_promotion_adapter.py",
-    "tests/test_scroll_compatibility.py", "tests/test_startup_reads.m",
+    "tests/test_scroll_compatibility.m", "tests/test_scroll_compatibility.py", "tests/test_startup_reads.m",
     "tools/audio_cleanup_scope.py", "tools/deep_trim_scope.py", "tools/remove_high_refresh_scope.py",
 }
 R = Path(__file__).resolve().parents[1]
