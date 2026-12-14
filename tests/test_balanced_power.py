@@ -46,6 +46,9 @@ def controls(source, header):
     # A saving-policy mutant must ignore both early admission and the final check.
     mutant = replace_once(source, " && !config.saving;", ";")
     mutant = replace_once(mutant, "config.saving, isSpringBoard,", "false, isSpringBoard,")
+    mutant = replace_once(mutant,
+        "(!next.saving || preserveThermalSnapshot)",
+        "(!next.saving || RTFCUThermalObserver != nil)")
     out.append(("ignore-saving", mutant, header, "startup-saved-true", "basic-duration-native"))
     add("ignore-thermal", "atomic_load(&RTFCUPowerConstrained)", "false", "startup-serious", "basic-duration-native")
     predicate = "return !balancedPower && desktopProcess && !constrained;"

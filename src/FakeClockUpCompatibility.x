@@ -46,6 +46,7 @@ static atomic_bool RTFCUPowerConstrained = true;
 static NSLock *RTFCUPowerStateLock;
 static id RTFCUThermalObserver;
 static atomic_bool RTFCUHooksInstalled = false;
+static BOOL RTFCUHasAppliedSettings = NO;
 static void RTFCUEnsureHooksForCurrentConfig(void);
 static BOOL RTFCUUpdatePowerObservation(BOOL needed);
 
@@ -130,9 +131,11 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
             next.saving = [balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : NO;
         }
         if (!modeOnly) RTFCULoadEngine(&next);
+        BOOL preserveThermalSnapshot = RTFCUHasAppliedSettings && modeOnly && RTFCUThermalObserver != nil;
         atomic_store(&RTFCUSettings, next);
+        RTFCUHasAppliedSettings = YES;
         BOOL needsPowerObservation = isSpringBoard && next.listed && next.enabled &&
-            next.multiplier != 1.0f && (!next.saving || (modeOnly && RTFCUThermalObserver != nil));
+            next.multiplier != 1.0f && (!next.saving || preserveThermalSnapshot);
         observePower = RTFCUUpdatePowerObservation(needsPowerObservation);
     } @finally { [RTFCUWriterLock unlock]; }
     if (observePower) RTFCURefreshPowerState();

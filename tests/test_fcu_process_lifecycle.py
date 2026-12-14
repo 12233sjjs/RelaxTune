@@ -205,7 +205,7 @@ def main():
         require(hashlib.sha256(projected).hexdigest() ==
                 "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
                 "unexpected pinned .26 bounded-duration projection")
-        require(hashlib.sha256(source.encode()).hexdigest()=="b7f223b1e6ac8e04628d19d268b118088adfdcd15471c9b851ddcd52e5d8613f", "unexpected .30 FCU source drift")
+        require(hashlib.sha256(source.encode()).hexdigest()=="6972f5832f9d5cb3b311c22196091126e09a02215f1fe6c8808f28fa24bee922", "unexpected .30 FCU source drift")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):
             require(forbidden not in fixture, "handwritten hook logic forbidden: " + forbidden)
