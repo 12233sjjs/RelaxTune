@@ -178,7 +178,7 @@ int main(int argc, const char **argv) {
             } else if (mutateBetween && ((app || springboard) || (RT_STARTUP_BASELINE && !app && !springboard && order[0] == 'T'))) {
                 expectedEnabled = !enabled; expectedNetwork = !network; expectedTCP = !tcp;
             }
-            if (!RT_STARTUP_BASELINE && springboard) { expectedNetwork = YES; expectedTCP = NO; }
+            if (!RT_STARTUP_BASELINE && (springboard || (app && !expectedEnabled))) { expectedNetwork = YES; expectedTCP = NO; }
             check(atomic_load(&RTEnabled) == expectedEnabled && atomic_load(&RTNetwork) == expectedNetwork &&
                   atomic_load(&RTTCPNoDelay) == expectedTCP, "latest-actual-constructor-settings-not-cached");
             BOOL highRefresh = [RTStartupLegacy isKindOfClass:NSNumber.class] ? [RTStartupLegacy boolValue] : YES;

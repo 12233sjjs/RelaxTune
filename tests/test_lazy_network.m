@@ -268,8 +268,8 @@ static void routeMatrix(BOOL desktop) {
 static void cold(BOOL defaults, BOOL enabled, BOOL network, BOOL tcp) {
     if (defaults) RTLazyPreferences = @{}; else setPreferences(enabled, network, tcp);
     constructors(defaults);
-    check(atomic_load(&RTEnabled) == enabled && atomic_load(&RTNetwork) == network &&
-          atomic_load(&RTTCPNoDelay) == tcp, "cold-settings-values");
+    check(atomic_load(&RTEnabled) == enabled && atomic_load(&RTNetwork) == (enabled ? network : YES) &&
+          atomic_load(&RTTCPNoDelay) == (enabled && tcp), "cold-settings-values");
     installs(enabled && network, enabled && tcp, "cold-admission-matrix");
     check(RTLazyLookups == (unsigned)(enabled && tcp), "no-disabled-socket-lookup");
     check(enabled && tcp ? (void *)RTLazySocketEntry == RTLazyReplacement && RTLazyReplacement != NULL :
@@ -284,6 +284,8 @@ static void cold(BOOL defaults, BOOL enabled, BOOL network, BOOL tcp) {
     installs(enabled && network, enabled && tcp, "repeated-notifications-no-install");
     check(RTLazyLookups == (unsigned)(enabled && tcp), "repeated-notifications-no-lookup");
     // The next scenario deliberately changes flags and may install TCP.
+    // The first routed network-only event needs an enabled app.
+    if (!enabled) notify(YES, NO, NO);
     routeMatrix(NO);
 }
 static void lifecycle(BOOL networkFirst) {
@@ -341,25 +343,28 @@ static void burst(void) {
 }
 static void duringRead(void) {
     setPreferences(NO, NO, NO); constructors(NO);
+    NSDictionary *before = [RTLazyPreferenceReadKeys copy];
     setPreferences(YES, YES, NO); post();
     RTLazyDuringRead = ^{ post(); };
     drainOne();
     check(!RTLazyDuringRead && RTLazyAsyncDrained == 1 && RTLazyAsyncEnqueued == 2 &&
           RTLazyPending.count == 1, "mid-read-notification-queues-followup");
-    check(RTLazySyncs == 2 && RTLazyPreferenceReads == 6, "mid-read-first-reload-only");
+    check(RTLazySyncs == 2 && RTLazyPreferenceReads == 4, "mid-read-first-reload-only");
     installs(1, 0, "mid-read-first-install");
     // No further post. Only the callback during the first read can queue this.
     setPreferences(YES, NO, YES);
     drain();
-    check(RTLazyAsyncDrained == 2 && RTLazySyncs == 3 && RTLazyPreferenceReads == 9,
+    check(RTLazyAsyncDrained == 2 && RTLazySyncs == 3 && RTLazyPreferenceReads == 7,
           "mid-read-followup-runs-once");
-    checkReadKeys(nil, expectedReadKeys(NO, YES, NO), 3, "mid-read-exact-app-keys");
+    checkReadKeys(before, expectedReadKeys(NO, YES, NO), 2, "mid-read-exact-app-keys");
     check(atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay),
           "mid-read-followup-latest-settings");
     installs(1, 1, "mid-read-followup-install");
     configurations(NO); sockets(YES);
 }
 static void masterDisabled(void) {
+    // Simulate cached options so both installer guards are tested independently.
+    atomic_store(&RTTCPNoDelay, true);
     setPreferences(NO, YES, YES); constructors(NO);
     installs(0, 0, "master-disabled-startup-no-installs");
     configurations(NO); sockets(NO);
