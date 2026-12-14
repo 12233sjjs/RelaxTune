@@ -195,7 +195,7 @@ int main(int argc, const char **argv) {
             if (app) {
                 unsigned readsBefore = RTLazyPreferenceReads, highReadsBefore = highRefreshReads();
                 notify(YES, YES, YES);
-                check(RTLazyPreferenceReads == readsBefore + 3, "app-notification-one-complete-settings-reload");
+                check(RTLazyPreferenceReads == readsBefore + (RT_STARTUP_BASELINE ? startupReadsPerLoad(NO, YES, NO) : 3), "app-notification-one-complete-settings-reload");
 #ifndef RT_STARTUP_HAS_REFRESH
                 check(!atomic_load(&RTReduceHomeScreenFade) && !atomic_load(&RTBalancedPower) &&
                       !atomic_load(&RTZombieReap) && !RTIsTargetExcluded(@"com.example.blocked"), "app-reload-no-springboard-publication");
