@@ -233,8 +233,7 @@ static void routeMatrix(BOOL desktop) {
         checkReadKeys(before, @[@"Network", @"TCPNoDelay"], 1, "network-excludes-master-and-desktop");
         check(atomic_load(&RTNetwork) == networkValue && atomic_load(&RTTCPNoDelay) == tcpValue, "network-publishes-current-flags");
         reads = RTLazyPreferenceReads;
-        // A master notification supersedes the network-only read, even when
-        // the two notifications are coalesced into one main-queue turn.
+        // The disabled master reloads only its own key; the feature snapshot stays intact.
         saved[@"Enabled"] = @NO; saved[@"Network"] = @YES; saved[@"TCPNoDelay"] = @NO;
         saved[@"BalancedPower"] = @(atomic_load(&RTBalancedPower)); RTLazyPreferences = [saved copy];
         before = [RTLazyPreferenceReadKeys copy]; queued = RTLazyAsyncEnqueued; syncs = RTLazySyncs;
@@ -242,11 +241,10 @@ static void routeMatrix(BOOL desktop) {
         sendChannel(CFSTR("com.12233sjjs.relaxtune.enabled"));
         check(RTLazyPending.count == 1 && RTLazyAsyncEnqueued == queued + 1, "cross-channel-burst-one-block");
         drain();
-        check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 3, "cross-channel-burst-complete-snapshot");
-        checkReadKeys(before, @[@"Enabled", @"Network", @"TCPNoDelay"], 1,
-                      "cross-channel-burst-unions-flags");
-        check(!atomic_load(&RTEnabled) && atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay),
-              "cross-channel-burst-publishes-latest-snapshot");
+        check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads + 1, "cross-channel-burst-enabled-only");
+        checkReadKeys(before, @[@"Enabled"], 1, "cross-channel-burst-unions-flags");
+        check(!atomic_load(&RTEnabled) && atomic_load(&RTNetwork) == networkValue &&
+              atomic_load(&RTTCPNoDelay) == tcpValue, "cross-channel-burst-retains-network-snapshot");
         // While disabled, targeted network notifications sync but read no keys.
         saved = [RTLazyPreferences mutableCopy]; saved[@"Network"] = @NO; saved[@"TCPNoDelay"] = @YES;
         RTLazyPreferences = [saved copy]; before = [RTLazyPreferenceReadKeys copy];
@@ -255,7 +253,7 @@ static void routeMatrix(BOOL desktop) {
         drain();
         check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads, "disabled-network-no-setting-reads");
         checkReadKeys(before, @[], 1, "disabled-network-exact-no-keys");
-        check(!atomic_load(&RTEnabled) && atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay),
+        check(!atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay),
               "disabled-network-retains-published-flags");
         // Re-enable via the full broadcast: latest network flags must publish.
         saved[@"Enabled"] = @YES; RTLazyPreferences = [saved copy];
