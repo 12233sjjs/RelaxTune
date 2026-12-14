@@ -89,6 +89,10 @@ def controls(tweak, network):
     add("missing-socket-notification-install", replace(tweak, apply,
         replace(apply, "RTInstallSocketHookIfNeeded();", "(void)0;")), network,
         "notify-tcp", "first-notification-installs-only-own-feature")
+    add("socket-fast-path-no-flags", tweak, replace(network,
+        "    if (!atomic_load(&RTEnabled) || !atomic_load(&RTTCPNoDelay)) return fd;\n    RTConfigureNewSocket(fd, domain, type, protocol, true);\n    return fd;",
+        "    RTConfigureNewSocket(fd, domain, type, protocol,\n        atomic_load(&RTEnabled) && atomic_load(&RTTCPNoDelay));\n    return fd;"),
+        "master-disabled", "master-disabled-startup-no-installs")
     add("socket-wrong-feature", tweak, replace(network, tcp,
         replace(tcp, "atomic_load(&RTTCPNoDelay)", "atomic_load(&RTNetwork)")),
         "cold-default", "cold-admission-matrix")
@@ -109,7 +113,8 @@ def controls(tweak, network):
         '[NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"] ||', "")),
         "springboard", "direct-installer-process-guard")
     add("socket-runtime-ignore-master", tweak, replace(network,
-        "atomic_load(&RTEnabled) && atomic_load(&RTTCPNoDelay)", "atomic_load(&RTTCPNoDelay)"),
+        "if (!atomic_load(&RTEnabled) || !atomic_load(&RTTCPNoDelay)) return fd;",
+        "if (!atomic_load(&RTTCPNoDelay)) return fd;"),
         "notify-tcp", "socket-policy-write-count")
     ctor = tweak[tweak.index("%ctor {"):]
     add("missing-socket-startup-install", replace(tweak, ctor,

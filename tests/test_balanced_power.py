@@ -62,7 +62,7 @@ def controls(source, header):
     add("restore-lpm-read", "BOOL constrained = thermal == NSProcessInfoThermalStateSerious ||",
         "BOOL constrained = process.isLowPowerModeEnabled || thermal == NSProcessInfoThermalStateSerious ||",
         "startup-lpm", "no-startup-lpm-read")
-    add("missing-initial-state", "    RTFCURefreshPowerState();\n}", "    (void)0;\n}",
+    add("missing-initial-state", "if (observePower) RTFCURefreshPowerState();", "if (NO) RTFCURefreshPowerState();",
         "startup-desktop", "thermal-read-before-registration-and-snapshot-after")
     add("missing-thermal-preread", "    (void)[NSProcessInfo processInfo].thermalState;\n", "",
         "startup-desktop", "thermal-read-before-registration-and-snapshot-after")

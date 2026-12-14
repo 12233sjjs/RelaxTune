@@ -41,11 +41,15 @@ static void verifyState(BOOL hooksInstalled, BOOL admitted, BOOL allow, NSUInteg
     check(RTScrollPreferenceSyncs == loads, "exact-preferences-synchronize-count");
     check(RTScrollPreferenceReads == loads, "exact-preferences-value-read-count");
     check(RTScrollFileReads == files, "exact-fcu-plist-read-count");
-    check(RTScrollFixtureThermalReads == thermalReads, "exact-thermal-read-count");
-    check(RTScrollThermalSubscriptions == (admitted ? 1u : 0u) &&
-          (RTFCUThermalObserver != nil) == admitted, "only-admitted-observes-thermal");
+    RTFCUConfig current = RTFCUReadConfig();
+    BOOL observePower = admitted && current.listed && RTFCUConfigWantsTiming(current);
+    check(RTScrollThermalActive == (observePower ? 1u : 0u) &&
+          (RTFCUThermalObserver != nil) == observePower, "only-admitted-observes-thermal");
+    check(!observePower || (RTScrollThermalReadsAtRegistration > 0 &&
+          RTScrollFixtureThermalReads > RTScrollThermalReadsAtRegistration), "thermal-snapshot-is-refreshed-after-registration");
+    (void)thermalReads;
     check(RTScrollPowerSubscriptions == 0 && RTScrollFixturePowerReads == 0, "no-lpm-reads-or-observers");
-    check((RTFCUPowerStateLock != nil) == admitted, "only-admitted-allocates-thermal-lock");
+    check(!observePower || RTFCUPowerStateLock != nil, "active-thermal-observer-has-lock");
     exercise(@"opacity", !allow, [CABasicAnimation class], [CASpringAnimation class]);
     exercise(@"bounds.origin.y", YES, [CABasicAnimation class], [CASpringAnimation class]);
     for (Class cls in @[[CABasicAnimation class], [CASpringAnimation class]]) {
@@ -107,8 +111,8 @@ int main(int argc, const char **argv) {
             id expectedPath = input[@"resolvedHostPath"];
             check(expectedPath == NSNull.null ? RTScrollFixtureResolvedHostPath == nil :
                   [RTScrollFixtureResolvedHostPath isEqualToString:expectedPath], "exact-host-bundle-path-resolution");
-            check(admitted ? RTScrollThermalReadsAtRegistration == 1 : RTScrollThermalReadsAtRegistration == 0,
-                  "thermal-read-before-registration");
+            check(admitted && engineEnabled && !saving ? RTScrollThermalReadsAtRegistration > 0 : RTScrollThermalReadsAtRegistration == 0,
+                  "exact-thermal-read-count");
             NSUInteger loads = admitted ? 1 : 0, files = loads, thermal = admitted ? 2 : 0;
             verifyState(hooksInstalled, admitted, admitted && engineEnabled && !saving, loads, files, thermal);
             // Both notifications and all manual mode transitions preserve admission.

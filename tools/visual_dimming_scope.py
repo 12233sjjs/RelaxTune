@@ -6,9 +6,9 @@ from runtime_trim_scope import audited_original as legacy_original
 
 def runtime_trim_original(root, path):
     version = (root/'control').read_text()
-    if 'Version: 0.5.28\n' in version or 'Version: 0.5.29\n' in version:
+    if 'Version: 0.5.28\n' in version or 'Version: 0.5.29\n' in version or 'Version: 0.5.30\n' in version:
         import deep_scope
-        if 'Version: 0.5.29\n' in version:
+        if 'Version: 0.5.29\n' in version or 'Version: 0.5.30\n' in version:
             import deep_trim_scope
             deep_trim_scope.audit(root)
         else:

@@ -24,6 +24,7 @@ static void balanced(BOOL value) {
 static void setup(BOOL mode, BOOL desktop, BOOL enabled, BOOL whitelist, BOOL member, BOOL disabled) {
     configure(0.4f, enabled, whitelist, member, desktop, disabled);
     balanced(mode);
+    RTModeThermalObserving = enabled && desktop && !disabled && RTFCUConfigWantsTiming(RTFCUReadConfig());
 }
 static void probe(BOOL allow) {
     exercise(@"opacity", !allow, [CABasicAnimation class], [CASpringAnimation class]);
@@ -204,7 +205,7 @@ int main(int argc, const char **argv) {
             check(atomic_load(&RTFCUPowerConstrained), "conservative-thermal-static-default");
             RTScrollFixtureEnterApp = YES;
             RT_SCROLL_INSTALL();
-            BOOL observingDesktop = ![RTScrollFixtureBundleID isEqualToString:@"org.fixture"];
+            BOOL observingDesktop = ![RTScrollFixtureBundleID isEqualToString:@"org.fixture"] && RTFCUConfigWantsTiming(RTFCUReadConfig());
             RTScrollExpectHooks = observingDesktop && ![caseName isEqualToString:@"startup-saved-true"] &&
                 RTScrollFixtureThermal < NSProcessInfoThermalStateSerious;
             check(RTScrollFixturePowerReads == 0, "no-startup-lpm-read");

@@ -32,7 +32,8 @@ BOOL RTScrollFixtureLowPower = NO;
 NSProcessInfoThermalState RTScrollFixtureThermal = NSProcessInfoThermalStateNominal;
 NSUInteger RTScrollFixturePowerReads, RTScrollFixtureThermalReads;
 static NSUInteger RTScrollThermalReadsAtRegistration;
-static NSUInteger RTScrollThermalSubscriptions, RTScrollPowerSubscriptions;
+static NSUInteger RTScrollThermalSubscriptions, RTScrollPowerSubscriptions, RTScrollThermalActive;
+static id RTScrollThermalToken;
 @implementation RTScrollFixture_NotificationCenter
 + (instancetype)defaultCenter { static id value; if (!value) value = [self new]; return value; }
 - (id<NSObject>)addObserverForName:(NSNotificationName)name object:(id)object
@@ -41,8 +42,15 @@ static NSUInteger RTScrollThermalSubscriptions, RTScrollPowerSubscriptions;
     if ([name isEqualToString:NSProcessInfoThermalStateDidChangeNotification]) {
         RTScrollThermalSubscriptions++;
         RTScrollThermalReadsAtRegistration = RTScrollFixtureThermalReads;
+        RTScrollThermalActive++;
     }
-    return [super addObserverForName:name object:object queue:queue usingBlock:block];
+    id token = [super addObserverForName:name object:object queue:queue usingBlock:block];
+    if ([name isEqualToString:NSProcessInfoThermalStateDidChangeNotification]) RTScrollThermalToken = token;
+    return token;
+}
+- (void)removeObserver:(id)observer {
+    if (observer && observer == RTScrollThermalToken) { RTScrollThermalToken = nil; if (RTScrollThermalActive) RTScrollThermalActive--; }
+    [super removeObserver:observer];
 }
 @end
 @implementation RTScrollFixture_ProcessInfo
