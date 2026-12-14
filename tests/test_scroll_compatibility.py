@@ -67,10 +67,13 @@ def mutations(source, policy):
         "return config.enabled && config.listed && config.multiplier != 1.0f && !config.saving;",
         "return config.listed && config.multiplier != 1.0f && !config.saving;")
     result.append(("ignore-enabled", changed, policy, "disabled", "bypass-basic-native"))
+    changed = replace_once(source, "config.enabled && config.listed &&", "config.enabled &&")
+    changed = replace_once(changed, "return config.listed && RTBalancedAllowsAnimation(",
+                           "return RTBalancedAllowsAnimation(")
+    result.append(("ignore-listed", changed, policy, "unlisted", "bypass-basic-native"))
     for name, old, new, case, assertion in (
         ("classifier-bypassed", "!RTFCUShouldPreserveScrollTiming(animation)", "(animation != nil)", "protected-bounds", "basic-duration-native"),
         ("global-scaling-disabled", "return enabled && listed && !restoring &&", "return NO && enabled && listed && !restoring &&", "unrelated", "basic-duration-scaled"),
-        ("ignore-listed", "enabled && listed && !restoring", "enabled && !restoring", "unlisted", "bypass-basic-native"),
         ("nonproperty-exempt", "class]]) return NO;", "class]]) return YES;", "conservative", "nonproperty-duration-scaled"),
     ):
         result.append((name, source, replace_once(policy, old, new), case, assertion))
