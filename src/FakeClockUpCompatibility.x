@@ -46,6 +46,8 @@ static atomic_bool RTFCUPowerConstrained = true;
 static NSLock *RTFCUPowerStateLock;
 static id RTFCUThermalObserver;
 static atomic_bool RTFCUHooksInstalled = false;
+// At most one main-queue admission check is pending while hooks are dormant.
+static atomic_bool RTFCUHookCheckQueued = false;
 static void RTFCUEnsureHooksForCurrentConfig(void);
 
 static BOOL RTFCUConfigWantsTiming(RTFCUConfig config) {
@@ -238,7 +240,18 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
 static void RTFCUEnsureHooksForCurrentConfig(void) {
     if (atomic_load(&RTFCUHooksInstalled)) return;
     if (!NSThread.isMainThread) {
-        dispatch_async(dispatch_get_main_queue(), ^{ RTFCUEnsureHooksForCurrentConfig(); });
+        // Inactive notifications need no queued block. An active request is
+        // only a hint: the main-thread path below still checks the latest state.
+        RTFCUConfig pendingConfig = RTFCUReadConfig();
+        if (!(RTFCUConfigWantsTiming(pendingConfig) &&
+              RTFCUEffectiveListedApps(pendingConfig))) return;
+        if (atomic_exchange(&RTFCUHookCheckQueued, true)) return;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            // Clear before rechecking so a racing publication can request a
+            // follow-up; clearing afterward could strand the final update.
+            atomic_store(&RTFCUHookCheckQueued, false);
+            RTFCUEnsureHooksForCurrentConfig();
+        });
         return;
     }
     if (atomic_load(&RTFCUHooksInstalled)) return;

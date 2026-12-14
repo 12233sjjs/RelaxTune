@@ -205,7 +205,9 @@ def main():
         require(hashlib.sha256(projected).hexdigest() ==
                 "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
                 "unexpected pinned .26 bounded-duration projection")
-        require(hashlib.sha256(source.encode()).hexdigest()=="b9e30aac0ec5f467183798cf8a191d310ba90bd7f552b67d8ddf2c97b1903ca2", "unexpected .29 FCU source drift")
+        sys.path.insert(0, str(ROOT / "tools"))
+        from cpu_memory_scope import audited_original
+        require(hashlib.sha256(audited_original(ROOT, "src/FakeClockUpCompatibility.x")).hexdigest()=="b9e30aac0ec5f467183798cf8a191d310ba90bd7f552b67d8ddf2c97b1903ca2", "unexpected fixed .30 FCU source")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):
             require(forbidden not in fixture, "handwritten hook logic forbidden: " + forbidden)

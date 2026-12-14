@@ -223,6 +223,16 @@ def main():
     try:
         originals = {p: p.read_bytes() for p in watched}
         source, baseline, fixture = (p.read_text() for p in watched[:3])
+        # The old dynamic-classes case intentionally hides already registered
+        # classes, unlike real late loading. Keep ALL old assertions on an exact
+        # .30 projection; the independent cache suite tests current semantics.
+        if "static Class RTVisualCachedClass(" in source:
+            from test_visual_class_cache import legacy_projection, BASE_SHA
+            source = legacy_projection(source)
+            report["class_cache_legacy_projection"] = dict(
+                enabled=True, projected_sha256=hashlib.sha256(source.encode()).hexdigest(),
+                fixed_30_sha256=BASE_SHA,
+                limits="Old complete safety fixture uses exact .30, NOT current cached runtime behavior; see test_visual_class_cache.py")
         controls = mutations(source)
         validate(root, source, baseline, fixture, controls)
         logos = find_logos(args.logos)
