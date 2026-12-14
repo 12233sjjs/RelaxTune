@@ -62,10 +62,14 @@ def mutations(source, policy):
         result.append(("omit-" + case, source,
                        replace_once(policy, '@"' + path + '"', '@"MUTANT.' + path + '"'),
                        case, "basic-duration-native"))
+    # Master-switch admission is checked before any setter chooses passthrough.
+    changed = replace_once(source,
+        "return config.enabled && config.listed && config.multiplier != 1.0f && !config.saving;",
+        "return config.listed && config.multiplier != 1.0f && !config.saving;")
+    result.append(("ignore-enabled", changed, policy, "disabled", "bypass-basic-native"))
     for name, old, new, case, assertion in (
         ("classifier-bypassed", "!RTFCUShouldPreserveScrollTiming(animation)", "(animation != nil)", "protected-bounds", "basic-duration-native"),
         ("global-scaling-disabled", "return enabled && listed && !restoring &&", "return NO && enabled && listed && !restoring &&", "unrelated", "basic-duration-scaled"),
-        ("ignore-enabled", "return enabled && listed", "return listed", "disabled", "bypass-basic-native"),
         ("ignore-listed", "enabled && listed && !restoring", "enabled && !restoring", "unlisted", "bypass-basic-native"),
         ("nonproperty-exempt", "class]]) return NO;", "class]]) return YES;", "conservative", "nonproperty-duration-scaled"),
     ):
