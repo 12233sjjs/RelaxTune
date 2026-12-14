@@ -117,7 +117,7 @@ static void notify(BOOL enabled, BOOL network, BOOL tcp) {
     setPreferences(enabled, network, tcp);
     reloadOnce(enabled, [RTLazyPreferences[@"ReduceHomeScreenFade"] boolValue]);
 #ifndef RT_STARTUP_HAS_REFRESH
-    if (fixtureSpringBoard()) { network = previousNetwork; tcp = previousTCP; }
+    if (!enabled || fixtureSpringBoard()) { network = previousNetwork; tcp = previousTCP; }
 #endif
     check(atomic_load(&RTEnabled) == enabled && atomic_load(&RTNetwork) == network &&
           atomic_load(&RTTCPNoDelay) == tcp, "notification-publishes-new-flags");
