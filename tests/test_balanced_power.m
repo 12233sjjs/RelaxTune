@@ -8,6 +8,7 @@
 - (id<NSObject>)addObserverForName:(NSNotificationName)name object:(id)object
     queue:(NSOperationQueue *)queue usingBlock:(void (^)(NSNotification *))block {
     if ([name isEqualToString:NSProcessInfoPowerStateDidChangeNotification]) RTModePowerSubscriptions++;
+    if ([name isEqualToString:NSProcessInfoThermalStateDidChangeNotification]) RTModeThermalSubscriptions++;
     return [super addObserverForName:name object:object queue:queue usingBlock:block];
 }
 - (void)removeObserver:(id)observer {
