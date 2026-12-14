@@ -43,8 +43,16 @@ static void testScopedPreferences(void) {
         CFPreferencesSetAppValue(CFSTR("ReduceHomeScreenFade"), kCFBooleanTrue, domain);
         CFPreferencesSetAppValue(CFSTR("BalancedPower"), kCFBooleanTrue, domain);
         CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanFalse, domain);
+        // Disabled app keeps its last network snapshot; re-enable must reload it.
+        atomic_store(&RTNetwork, true);
+        atomic_store(&RTTCPNoDelay, false);
         RTLoadSettings(NO);
-        assert(!atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay));
+        assert(!atomic_load(&RTEnabled) && atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay));
+        RTLoadNetworkSettings();
+        assert(atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay));
+        CFPreferencesSetAppValue(CFSTR("Enabled"), kCFBooleanTrue, domain);
+        RTLoadSettings(NO);
+        assert(atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay));
         assert(!atomic_load(&RTReduceHomeScreenFade) && !atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap));
         CFPreferencesSetAppValue(CFSTR("Enabled"), kCFBooleanTrue, domain);
         CFPreferencesSetAppValue(CFSTR("Network"), kCFBooleanTrue, domain);

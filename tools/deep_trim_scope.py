@@ -9,7 +9,7 @@ ALLOWED = {
     "third_party/fakeclockup/NOTICE", "third_party/fakeclockup/compatibility-source.json",
     "layout/Library/ccSystem/FakeClockUp/NOTICE", "layout/Library/ccSystem/FakeClockUp/compatibility-source.json",
     "tests/test_scroll_package.py", "tools/visual_dimming_scope.py",
-    "tests/test_balanced_power.py", "tests/test_fakeclockup_integration.py",
+    "tests/test_app_policy.m", "tests/test_balanced_power.py", "tests/test_fakeclockup_integration.py",
     "tests/test_fcu_overhead.m", "tests/test_fcu_overhead.py",
     "tests/test_fcu_process_lifecycle.py", "tests/test_lazy_network.m",
     "tests/test_lightweight.py", "tests/test_promotion_adapter.py",
