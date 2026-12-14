@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # .29 scope needs the pinned .28 commit
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -78,6 +80,8 @@ jobs:
       THEOS: ${{ github.workspace }}/work/theos
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # .29 scope needs the pinned .28 commit
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

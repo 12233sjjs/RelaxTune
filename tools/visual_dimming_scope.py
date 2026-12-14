@@ -5,9 +5,14 @@ import hashlib
 from runtime_trim_scope import audited_original as legacy_original
 
 def runtime_trim_original(root, path):
-    if 'Version: 0.5.28\n' in (root/'control').read_text():
+    version = (root/'control').read_text()
+    if 'Version: 0.5.28\n' in version or 'Version: 0.5.29\n' in version:
         import deep_scope
-        deep_scope.audit(root)
+        if 'Version: 0.5.29\n' in version:
+            import deep_trim_scope
+            deep_trim_scope.audit(root)
+        else:
+            deep_scope.audit(root)
         actual = deep_scope.old_bytes(root, path)
         import runtime_trim_scope as trim
         baseline = (root/'tests/runtime_trim_baseline/VisualDimming.x').read_bytes()

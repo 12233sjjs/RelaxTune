@@ -14,7 +14,7 @@ ENGINE='MobileSubstrate/DynamicLibraries/FakeClockUp.dylib'
 UPSTREAM='753f09310664a55b018b44459f3ee56beacacd81'
 UPSTREAM_SOURCE='ad2dcf0ee624b28769fb9f9b18f2ffd8dec5cbc23902139ca3899c238c79ff75'
 SOURCES=('src/FakeClockUpCompatibility.x','src/FakeClockUpScrollPolicy.h',
-         'src/BalancedPowerPolicy.h',
+         'src/BalancedPowerPolicy.h','src/Settings.m',
          'third_party/fakeclockup/upstream/Common.h','third_party/fakeclockup/upstream/Tweak.x')
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def source():

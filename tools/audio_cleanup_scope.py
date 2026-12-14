@@ -6,8 +6,11 @@ def baseline(root):
  root=Path(root); return json.loads((root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').read_text())
 def audit(root):
  root=Path(root); rec=baseline(root); paths={x['path']:x for x in rec['files']}
- version = '0.5.28' if 'Version: 0.5.28\n' in (root/'control').read_text() else '0.5.26' if 'Version: 0.5.26\n' in (root/'control').read_text() else '0.5.25'
+ version = '0.5.29' if 'Version: 0.5.29\n' in (root/'control').read_text() else '0.5.28' if 'Version: 0.5.28\n' in (root/'control').read_text() else '0.5.26' if 'Version: 0.5.26\n' in (root/'control').read_text() else '0.5.25'
  assert (root/'control').read_text().count('Version: '+version+'\n')==1
+ if version=='0.5.29':
+  import deep_trim_scope
+  deep_trim_scope.audit(root)
  if version=='0.5.28':
   import deep_scope
   deep_scope.audit(root)
@@ -27,7 +30,16 @@ def audit(root):
   d=json.loads((root/p).read_text()); assert d['version']==version; assert d['audio_cleanup']['production_sources_removed'] and not d['audio_cleanup']['memory_measured']
  return True
 def project_024(root,dest):
- root=Path(root);dest=Path(dest);shutil.copytree(root,dest,ignore=shutil.ignore_patterns('.git','work','validation','__pycache__','.theos','packages'),dirs_exist_ok=True)
+ root=Path(root);dest=Path(dest)
+ ignore=shutil.ignore_patterns('.git','work','validation','__pycache__','.theos','packages')
+ if 'Version: 0.5.29\n' in (root/'control').read_text():
+  import deep_trim_scope
+  with tempfile.TemporaryDirectory(prefix='prior-runtime-') as tmp:
+   previous=Path(tmp)/'repo'
+   shutil.copytree(root,previous,ignore=ignore)
+   deep_trim_scope.project_028(root,previous)
+   return project_024(previous,dest)
+ shutil.copytree(root,dest,ignore=ignore,dirs_exist_ok=True)
  rec=baseline(root)
  if 'Version: 0.5.28\n' in (root/'control').read_text():
   import deep_scope

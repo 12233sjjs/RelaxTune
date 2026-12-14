@@ -1,3 +1,6 @@
+0.5.29 TEST additional modification notice (2026-12-14):
+Native multiplier timing is bypassed when no acceleration is needed; ordinary apps skip network preference reads while the master switch is disabled.
+
 0.5.28 TEST additional modification notice (2026-12-13):
 Install animation hooks and duration cache once on first eligible desktop configuration.
 Thermal and preference notifications remain active.
