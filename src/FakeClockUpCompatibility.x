@@ -1,7 +1,7 @@
-// FakeClockUp derivative for RelaxTune 0.5.32 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.33 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
-// manual normal/saving modes with thermal protection; saved FCU values preserved.
+// performance/saving/smart modes with thermal protection; saved FCU values preserved.
 // Does not disable UIScrollView bouncing, inertia, or pull-to-refresh.
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
@@ -30,10 +30,12 @@ static BOOL isSpringBoard;
 // multiplier. Writers serialize the read-modify-publish, not animation work.
 typedef struct {
     float multiplier;
-    bool enabled, listed, saving, reserved;
+    bool enabled, listed, saving, smart;
 } RTFCUConfig;
 _Static_assert(sizeof(RTFCUConfig) == 8 && __atomic_always_lock_free(8, 0), "lock-free snapshot");
 static _Atomic(RTFCUConfig) RTFCUSettings;
+// A single sample covers both policies even when a mode change races a notification.
+enum { RTFCUNominal = 0, RTFCUConstrained = 1, RTFCUFair = 2 };
 static NSLock *RTFCUWriterLock;
 static RTFCUConfig RTFCUReadConfig(void) { return atomic_load(&RTFCUSettings); }
 // Bounded immutable records for common desktop animation durations. These are
@@ -42,7 +44,7 @@ static NSNumber *RTFCUCommonOriginalDurations[6];
 static __thread BOOL isRestoring;
 static __thread const void *RTFCUSpringForward;
 // Historical internal names retained; this cache now contains thermal state only.
-static atomic_bool RTFCUPowerConstrained = true;
+static atomic_uint RTFCUPowerConstrained = RTFCUConstrained;
 static NSLock *RTFCUPowerStateLock;
 static id RTFCUThermalObserver;
 static atomic_bool RTFCUHooksInstalled = false;
@@ -55,9 +57,10 @@ static BOOL RTFCUConfigWantsTiming(RTFCUConfig config) {
 }
 
 static BOOL RTFCUEffectiveListedApps(RTFCUConfig config) {
+    unsigned thermal = atomic_load(&RTFCUPowerConstrained);
     return config.listed && RTBalancedAllowsAnimation(
         config.saving, isSpringBoard,
-        atomic_load(&RTFCUPowerConstrained));
+        config.smart ? thermal != RTFCUNominal : thermal == RTFCUConstrained);
 }
 
 static void RTFCURefreshPowerState(void) {
@@ -68,7 +71,10 @@ static void RTFCURefreshPowerState(void) {
     NSProcessInfoThermalState thermal = process.thermalState;
     BOOL constrained = thermal == NSProcessInfoThermalStateSerious ||
         thermal == NSProcessInfoThermalStateCritical;
-    atomic_store(&RTFCUPowerConstrained, constrained);
+    // Treat unknown states like Fair: only an explicit Nominal admits smart.
+    unsigned state = constrained ? RTFCUConstrained :
+        (thermal == NSProcessInfoThermalStateNominal ? RTFCUNominal : RTFCUFair);
+    atomic_store(&RTFCUPowerConstrained, state);
     [RTFCUPowerStateLock unlock];
     RTFCUEnsureHooksForCurrentConfig();
 }
@@ -119,7 +125,9 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
             CFStringRef domain = CFSTR("com.12233sjjs.relaxtune");
             CFPreferencesAppSynchronize(domain);
             id balanced = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain));
-            next.saving = [balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : NO;
+            BOOL numeric = [balanced isKindOfClass:NSNumber.class];
+            next.smart = numeric && [balanced isEqualToNumber:@2];
+            next.saving = numeric && !next.smart && [balanced boolValue];
         }
         if (!modeOnly) RTFCULoadEngine(&next);
         atomic_store(&RTFCUSettings, next);
@@ -273,11 +281,10 @@ static void RTFCUEnsureHooksForCurrentConfig(void) {
         bundleID = hostBundleID();
         isSpringBoard = [bundleID isEqualToString:@"com.apple.springboard"] ||
                        [bundleID hasPrefix:@"com.apple.chrono.WidgetRenderer"];
-        // Ordinary apps/extensions are native in both modes: do not install
+        // Ordinary apps/extensions are native in all modes: do not install
         // hooks or subscribe/read settings for a process that cannot use FCU.
         if (!isSpringBoard) return;
-        // App timing is native in both manual modes. Only desktop/WidgetRenderer
-        // needs thermal observation; system Low Power Mode is never queried here.
+        // Only desktop/WidgetRenderer needs thermal observation, never system LPM.
         RTFCUWriterLock = [NSLock new];
         if (isSpringBoard) RTFCUStartPowerObservation();
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,

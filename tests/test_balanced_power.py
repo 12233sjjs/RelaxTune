@@ -23,10 +23,10 @@ POLICY = SRC / "BalancedPowerPolicy.h"
 REFRESH_REMOVAL_SYMBOLS = ("RTHighRefresh", "RTRefreshRateDidChange")
 CASES = ("startup-app", "startup-desktop", "startup-widget", "startup-lpm", "startup-serious",
          "startup-critical", "startup-fair", "startup-saved-true", "startup-saved-false", "startup-invalid",
-         "matrix", "notifications", "preferences", "no-queries", "stale", "snapshot")
-EXPECTED_CHECKS = {**{case: 29 for case in CASES[:10]}, "matrix": 10248,
-                   "notifications": 254, "preferences": 432, "no-queries": 690, "stale": 108, "snapshot": 13}
-TIMER_CHECKS = 127
+         "matrix", "notifications", "preferences", "no-queries", "stale", "snapshot", "smart-fair")
+EXPECTED_CHECKS = {**{case: 29 for case in CASES[:10]}, "matrix": 15368, "smart-fair": 213,
+                   "notifications": 254, "preferences": 504, "no-queries": 690, "stale": 108, "snapshot": 13}
+TIMER_CHECKS = 138
 spec = importlib.util.spec_from_file_location("scroll_fixture", TESTS / "test_scroll_compatibility.py")
 scroll = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(scroll)
@@ -68,11 +68,11 @@ def controls(source, header):
         "startup-desktop", "thermal-read-before-registration-and-snapshot-after")
     add("missing-balanced-preference-observer", 'settingsChanged, CFSTR("com.12233sjjs.relaxtune.power")',
         'settingsChanged, CFSTR("RTMutantMissingMode")', "preferences", "saved-bool-or-segment-number-keeps-meaning")
-    provider = "[balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : NO"
+    provider = "numeric && !next.smart && [balanced boolValue]"
     add("ignore-saved-true", provider, "NO", "startup-saved-true", "missing-invalid-default-normal-and-saved-bool-preserved")
-    add("invert-old-bool", provider, "[balanced isKindOfClass:NSNumber.class] ? ![balanced boolValue] : NO",
+    add("invert-old-bool", provider, "numeric && !next.smart && ![balanced boolValue]",
         "preferences", "saved-bool-or-segment-number-keeps-meaning")
-    add("fcu-default-saving", provider, "[balanced isKindOfClass:NSNumber.class] ? [balanced boolValue] : YES",
+    add("fcu-default-saving", provider, "!numeric || (!next.smart && [balanced boolValue])",
         "startup-desktop", "missing-invalid-default-normal-and-saved-bool-preserved")
     add("fcu-static-saving", "static _Atomic(RTFCUConfig) RTFCUSettings;",
         "static _Atomic(RTFCUConfig) RTFCUSettings = (RTFCUConfig){.saving = true};", "startup-desktop", "normal-static-default")
@@ -84,6 +84,12 @@ def controls(source, header):
     add("fair-wrongly-constrained", "thermal == NSProcessInfoThermalStateSerious ||",
         "thermal == NSProcessInfoThermalStateFair || thermal == NSProcessInfoThermalStateSerious ||",
         "startup-fair", "basic-duration-scaled")
+    add("smart-truncate-fraction", "[balanced isEqualToNumber:@2]", "[balanced integerValue] == 2",
+        "preferences", "saved-bool-or-segment-number-keeps-meaning")
+    add("smart-ignore-fair", "thermal != RTFCUNominal", "thermal == RTFCUConstrained",
+        "smart-fair", "smart-fair-dormant")
+    add("smart-never-recover", "thermal != RTFCUNominal", "true",
+        "smart-fair", "smart-recovery-installs")
     add("ignore-critical", "thermal == NSProcessInfoThermalStateCritical", "NO",
         "startup-critical", "basic-duration-native")
     add("migrate-fcu-preferences", "    NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];",
@@ -225,14 +231,14 @@ def run_preferences_getter(review, report):
         wrapper = tree / "main.m"
         wrapper.write_text("\n".join(blocks[:3]) + "\n@implementation RTRootController\n" + method + "\n" + blocks[4] + "\n@end\n#include " + json.dumps(str(TESTS / "test_manual_modes_preferences.m")) + "\n")
         item = {"name": name, "expected_assertion": assertion, "compiled": False, "executed": False,
-                "wrapper_sha256": digest(wrapper), "expected_checks": 92}
+                "wrapper_sha256": digest(wrapper), "expected_checks": 95}
         report["preference_variants"].append(item)
         if report["validation_only"]: continue
         exe = native_compile(wrapper, name, TESTS / "manual_modes_preferences_namespace.h", review, report["commands"])
         report["objc_compiled_variants"] += 1; item["compiled"] = True
         result = scroll.command([exe], "run-" + name, review, report["commands"])
         match = re.search(r"RT_MODE_PREFERENCES checks=(\d+) failures=(\d+)", result.stdout)
-        require(match and int(match[1]) == 92, name + ": missing complete native preference assertions", result)
+        require(match and int(match[1]) == 95, name + ": missing complete native preference assertions", result)
         if assertion:
             require(result.returncode == 1 and int(match[2]) > 0 and "ASSERTION_FAILED preferences=" + assertion + "\n" in result.stderr,
                     name + ": missing targeted compile-success runtime kill", result)
@@ -251,7 +257,7 @@ def main():
     review = args.review_dir.resolve(); review.mkdir(parents=True, exist_ok=True)
     report = {"suite": "RelaxTune .17 manual normal/saving", "storage": "BalancedPower false=normal (default), true=saving",
               "passed": False, "native": False, "validation_only": args.validate_only,
-              "positive_cases": len(CASES) + 2, "expected_positive_checks": sum(EXPECTED_CHECKS.values()) + TIMER_CHECKS + 92,
+              "positive_cases": len(CASES) + 2, "expected_positive_checks": sum(EXPECTED_CHECKS.values()) + TIMER_CHECKS + 95,
               "expected_fcu_checks": EXPECTED_CHECKS, "expected_timer_checks": TIMER_CHECKS,
               "objc_compiled_variants": 0, "objc_executed_variants": 0, "commands": [],
               "limits": ["No real device, energy/FPS/thermal sensor or UIKit/CoreAnimation physics proof",
@@ -313,7 +319,7 @@ def main():
                 ("timer-settings-default-saving", timer, replace_once(settings, 'RTRead(@"BalancedPower", NO)', 'RTRead(@"BalancedPower", YES)'), "actual-settings-defaults-normal"),
                 ("timer-settings-static-saving", timer, replace_once(settings, 'atomic_bool RTBalancedPower = false;', 'atomic_bool RTBalancedPower = true;'), "actual-settings-static-normal-default"),
                 ("timer-settings-ignore-provider", timer, replace_once(settings, 'RTRead(@"BalancedPower", NO)', 'NO'), "actual-settings-saved-values-and-fallback"),
-                ("timer-settings-migrate-optin", timer, replace_once(settings, 'atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", NO));', 'atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", NO));\n    if (atomic_load(&RTBalancedPower)) CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanFalse, CFSTR("com.12233sjjs.relaxtune"));'), "preferences-never-written"),
+                ("timer-settings-migrate-optin", timer, replace_once(settings, 'atomic_store(&RTBalancedPower, mode == 1);', 'atomic_store(&RTBalancedPower, mode == 1);\n    if (atomic_load(&RTBalancedPower)) CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanFalse, CFSTR("com.12233sjjs.relaxtune"));'), "preferences-never-written"),
                 ("timer-settings-callback-missing-update", replace_once(timer, "if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadDesktop | RTReloadPower)))\n        RTUpdateZombieReaping();", "if (NO) (void)RTZombieTimer;"), settings, "actual-settings-callback-restores-timer"),
                 ("timer-ignore-optin", replace_once(timer, call, "atomic_load(&RTEnabled) && !atomic_load(&RTBalancedPower)"), settings, "actual-source-admission"),
                 ("timer-ignore-enabled", replace_once(timer, call, "atomic_load(&RTZombieReap) && !atomic_load(&RTBalancedPower)"), settings, "actual-source-admission")]

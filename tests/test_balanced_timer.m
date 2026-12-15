@@ -21,8 +21,8 @@ int main(void) {
             NSMutableDictionary *saved = [@{@"ZombieReap": @YES, @"HighRefresh": value, @"unrelated": @17} mutableCopy];
             if (value != NSNull.null) saved[@"BalancedPower"] = value;
             RTTimerPreferences = [saved copy]; RTLoadSettings(YES);
-            BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
-            timerCheck(atomic_load(&RTBalancedPower) == saving && atomic_load(&RTZombieReap), "actual-settings-saved-values-and-fallback");
+            BOOL saving = ![value isEqual:@2] && [value isKindOfClass:NSNumber.class] && [value boolValue];
+            timerCheck(atomic_load(&RTBalancedPower) == saving && RTAdaptiveMode() == [value isEqual:@2] && atomic_load(&RTZombieReap), "actual-settings-saved-values-and-fallback");
             timerCheck([RTTimerPreferences isEqualToDictionary:saved], "saved-highrefresh-and-unrelated-values-unchanged");
         }
         timerCheck(RTTimerPreferenceWrites == 0, "preferences-never-written");
@@ -93,6 +93,35 @@ int main(void) {
         RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
         timerCheck(RTZombieTimer == nil && RTTimerCancels == cancels + 2, "optin-off-cancels-live-timer");
         timerCheck(RTTimerPreferenceWrites == 0, "preferences-never-written");
+        timerCheck(!RTStubLockChanged && !RTHeatObserver, "inactive-no-observers");
+        RTTimerPreferences = @{@"BalancedPower": @2, @"ZombieReap": @YES};
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(RTZombieTimer && RTTimerInterval == 120ull * NSEC_PER_SEC && RTTimerLeeway == 12ull * NSEC_PER_SEC, "smart-cadence");
+        dispatch_block_t stale = RTTimerHandler;
+        unsigned waits = RTTimerWaits;
+        RTStubLock = 1; if (RTStubLockChanged) RTStubLockChanged(7);
+        timerCheck(!RTZombieTimer, "lock-stops");
+        if (stale) stale();
+        timerCheck(stale && RTTimerWaits == waits, "stale-worker-inert");
+        RTStubLock = 0; RTStubError = 1; RTUpdateZombieReaping();
+        timerCheck(!RTZombieTimer, "unknown-lock-stops");
+        RTStubError = 0; if (RTStubLockChanged) RTStubLockChanged(7);
+        timerCheck(RTZombieTimer != nil, "unlock-restores");
+        RTStubThermal = NSProcessInfoThermalStateFair;
+        [NSNotificationCenter.defaultCenter postNotificationName:NSProcessInfoThermalStateDidChangeNotification object:nil];
+        timerCheck(!RTZombieTimer, "smart-fair-stops");
+        RTStubThermal = NSProcessInfoThermalStateNominal;
+        [NSNotificationCenter.defaultCenter postNotificationName:NSProcessInfoThermalStateDidChangeNotification object:nil];
+        timerCheck(RTZombieTimer != nil, "cool-restores");
+        RTTimerPreferences = @{@"BalancedPower": @0, @"ZombieReap": @YES};
+        RTStubThermal = NSProcessInfoThermalStateFair;
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(RTZombieTimer && RTTimerInterval == 30ull * NSEC_PER_SEC, "live-reconfigure");
+        RTStubThermal = NSProcessInfoThermalStateSerious; RTUpdateZombieReaping();
+        timerCheck(!RTZombieTimer, "serious-stops");
+        RTTimerPreferences = @{@"BalancedPower": @1, @"ZombieReap": @YES};
+        RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
+        timerCheck(!RTStubLockChanged && !RTHeatObserver, "saving-releases-observers");
         printf("RT_BALANCED_TIMER checks=%u failures=%u\n", RTTimerChecks, RTTimerFailures);
         return RTTimerFailures ? 1 : 0;
     }

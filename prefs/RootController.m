@@ -103,9 +103,11 @@ static void RTWritePreference(NSString *key, id value) {
 - (id)readPreferenceValue:(PSSpecifier *)specifier {
     NSString *key = [specifier propertyForKey:@"key"];
     id value = RTReadPreference(key);
-    // Match the runtime's bool/fallback semantics without rewriting saved data.
-    if ([key isEqualToString:@"BalancedPower"])
+    // Reserve exactly 2 for balanced; preserve legacy NSNumber semantics otherwise.
+    if ([key isEqualToString:@"BalancedPower"]) {
+        if ([value isKindOfClass:NSNumber.class] && [value isEqualToNumber:@2]) return @2;
         return @([value isKindOfClass:NSNumber.class] ? [value boolValue] : NO);
+    }
     return value ?: [specifier propertyForKey:@"default"];
 }
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {

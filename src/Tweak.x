@@ -79,25 +79,67 @@ static void RTSettingsChanged(CFNotificationCenterRef center, void *observer,
     RTQueueSettingsReload();
 }
 
+// SpringBoard only. Subscribe only while the opt-in task is eligible. All
+// observer changes and timer ownership stay on the main queue, not the worker.
+static int RTLockToken = -1;
+static id RTHeatObserver;
+static bool RTTimerAdaptive;
+static atomic_uint RTTimerGeneration;
+
+static BOOL RTCanReapNow(void) {
+    if (RTLockToken < 0) {
+        int token = -1;
+        if (notify_register_dispatch("com.apple.springboard.lockstate", &token,
+                dispatch_get_main_queue(), ^(int current) {
+                    if (current == RTLockToken) RTUpdateZombieReaping();
+                }) != 0) return NO;
+        RTLockToken = token;
+    }
+    if (!RTHeatObserver) {
+        RTHeatObserver = [NSNotificationCenter.defaultCenter
+            addObserverForName:NSProcessInfoThermalStateDidChangeNotification
+            object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+                (void)note;
+                if (RTHeatObserver) RTUpdateZombieReaping();
+            }];
+    }
+    uint64_t locked = 1;
+    if (!RTHeatObserver || notify_get_state(RTLockToken, &locked) != 0 || locked != 0) return NO;
+    NSProcessInfoThermalState thermal = [NSProcessInfo processInfo].thermalState;
+    return thermal < (RTAdaptiveMode() ? NSProcessInfoThermalStateFair : NSProcessInfoThermalStateSerious);
+}
+
 static void RTUpdateZombieReaping(void) {
     if (!RTSpringBoard) return;
     BOOL enabled = RTBalancedShouldRunZombieTimer(atomic_load(&RTEnabled),
         atomic_load(&RTZombieReap), atomic_load(&RTBalancedPower));
-    if (enabled && !RTZombieTimer) {
-        dispatch_queue_t queue = dispatch_get_global_queue(QOS_CLASS_UTILITY, 0);
-        RTZombieTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
-        dispatch_source_set_timer(RTZombieTimer,
-            dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC),
-            30 * NSEC_PER_SEC, 3 * NSEC_PER_SEC);
-        dispatch_source_set_event_handler(RTZombieTimer, ^{
-            int status;
-            while (waitpid(-1, &status, WNOHANG) > 0) {}
-        });
-        dispatch_resume(RTZombieTimer);
-    } else if (!enabled && RTZombieTimer) {
+    if (!enabled) {
+        if (RTLockToken >= 0) { notify_cancel(RTLockToken); RTLockToken = -1; }
+        if (RTHeatObserver) {
+            [NSNotificationCenter.defaultCenter removeObserver:RTHeatObserver];
+            RTHeatObserver = nil;
+        }
+    }
+    BOOL run = enabled && RTCanReapNow();
+    bool adaptive = RTAdaptiveMode();
+    if (RTZombieTimer && (!run || RTTimerAdaptive != adaptive)) {
+        atomic_fetch_add(&RTTimerGeneration, 1);
         dispatch_source_cancel(RTZombieTimer);
         RTZombieTimer = nil;
     }
+    if (!run || RTZombieTimer) return;
+    dispatch_queue_t queue = dispatch_get_global_queue(adaptive ? QOS_CLASS_BACKGROUND : QOS_CLASS_UTILITY, 0);
+    RTZombieTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
+    if (!RTZombieTimer) return;
+    RTTimerAdaptive = adaptive;
+    unsigned generation = atomic_load(&RTTimerGeneration);
+    uint64_t interval = (adaptive ? 120ull : 30ull) * NSEC_PER_SEC;
+    dispatch_source_set_timer(RTZombieTimer, dispatch_time(DISPATCH_TIME_NOW, interval), interval, interval / 10);
+    dispatch_source_set_event_handler(RTZombieTimer, ^{
+        int status;
+        while (generation == atomic_load(&RTTimerGeneration) && waitpid(-1, &status, WNOHANG) > 0) {}
+    });
+    dispatch_resume(RTZombieTimer);
 }
 
 %group RTApps

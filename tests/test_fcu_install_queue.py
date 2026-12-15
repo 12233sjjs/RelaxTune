@@ -13,6 +13,8 @@ CASES = ('disabled', 'saving', 'unlisted', 'unity', 'thermal', 'not-desktop',
          'burst', 'concurrent-burst', 'recheck-disabled', 'recheck-thermal',
          'reenable', 'installed', 'main-first', 'main-recheck-race', 'after-snapshot')
 
+SMART_CASES = ('smart-fair', 'smart-recheck-recover', 'performance-fair')
+
 def require(ok, message):
     if not ok: raise RuntimeError(message)
 
@@ -23,7 +25,7 @@ def region(text, signature):
 
 def extracted(text):
     config = text[text.index('typedef struct {'):text.index('static NSLock *RTFCUWriterLock;')]
-    declarations = '\n'.join(re.findall(r'^static (?:atomic_bool RTFCU(?:PowerConstrained|HooksInstalled|HookCheckQueued)[^\n]*|BOOL isSpringBoard;)', text, re.M))
+    declarations = '\n'.join(re.findall(r'^static (?:atomic_(?:bool|uint) RTFCU(?:PowerConstrained|HooksInstalled|HookCheckQueued)[^\n]*|BOOL isSpringBoard;)', text, re.M))
     chunks = [config, declarations]
     for sig in ('static RTFCUConfig RTFCUReadConfig(void)',
                 'static BOOL RTFCUConfigWantsTiming(RTFCUConfig config)',
@@ -46,6 +48,8 @@ def variants(source):
         require(source.count(old) == 1, 'mutation anchor drift: ' + old)
         return source.replace(old, new, 1)
     return [
+      ('smart-ignore-fair', change('config.smart ? thermal != RTFCUNominal : thermal == RTFCUConstrained',
+                                   'thermal == RTFCUConstrained'), 'smart-fair', 'inactive-zero-queued'),
       ('no-coalescing', change('if (atomic_exchange(&RTFCUHookCheckQueued, true)) return;',
                               'atomic_store(&RTFCUHookCheckQueued, true);'), 'burst', 'bounded-one-pending'),
       ('sticky-pending', change('atomic_store(&RTFCUHookCheckQueued, false);', '(void)0;'),
@@ -87,7 +91,7 @@ def main():
             (review/(name+'.compile.log')).write_text(result.stdout+result.stderr)
             report['commands'].append(dict(argv=cmd, returncode=result.returncode))
             require(result.returncode == 0, name + ': compile failure is NOT a mutation kill')
-            for case in (selected,) if selected else CASES:
+            for case in (selected,) if selected else (CASES + SMART_CASES if name == 'current' else CASES):
                 result = subprocess.run([str(exe), case], capture_output=True, text=True, timeout=60)
                 (review/(name+'-'+case+'.log')).write_text(result.stdout+result.stderr)
                 require('RT_QUEUE_RESULT' in result.stdout, name + ': missing completion; crash/timeout not a kill')
@@ -100,7 +104,7 @@ def main():
                                              compiled=True, expected_assertion=assertion, output=result.stdout.strip()))
         require(path.read_text() == source, 'production source changed during suite')
         report['passed'] = True
-        print('PASS actual-source FCU queue C harness: 15 current + 15 baseline cases; 6 compiled targeted mutation kills. NOT native Objective-C/device evidence.')
+        print('PASS actual-source FCU queue C harness: 18 current + 15 baseline cases; 7 compiled targeted mutation kills. NOT native Objective-C/device evidence.')
     finally:
         (review/'REPORT.json').write_text(json.dumps(report, indent=2)+'\n')
 

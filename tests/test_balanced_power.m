@@ -16,12 +16,12 @@ static void powerEvent(BOOL low, NSProcessInfoThermalState thermal, NSString *na
     RTScrollFixtureLowPower = low; RTScrollFixtureThermal = thermal;
     [[NSNotificationCenter defaultCenter] postNotificationName:name object:nil];
 }
-static void balanced(BOOL value) {
+static void balanced(unsigned value) {
     NSMutableDictionary *dict = [preferences mutableCopy];
     dict[@"BalancedPower"] = @(value); preferences = dict;
     RTScrollPostDarwin(@"com.12233sjjs.relaxtune.power");
 }
-static void setup(BOOL mode, BOOL desktop, BOOL enabled, BOOL whitelist, BOOL member, BOOL disabled) {
+static void setup(unsigned mode, BOOL desktop, BOOL enabled, BOOL whitelist, BOOL member, BOOL disabled) {
     configure(0.4f, enabled, whitelist, member, desktop, disabled);
     balanced(mode);
 }
@@ -31,7 +31,7 @@ static void probe(BOOL allow) {
     exercise(@"bounds.origin.y", YES, [CABasicAnimation class], [CASpringAnimation class]);
 }
 static void matrix(void) {
-    for (unsigned mode = 0; mode < 2; mode++)
+    for (unsigned mode = 0; mode < 3; mode++)
     for (unsigned desktop = 0; desktop < 2; desktop++)
     for (unsigned enabled = 0; enabled < 2; enabled++)
     for (unsigned whitelist = 0; whitelist < 2; whitelist++)
@@ -43,7 +43,9 @@ static void matrix(void) {
         powerEvent(low, (NSProcessInfoThermalState)thermal, NSProcessInfoPowerStateDidChangeNotification);
         powerEvent(low, (NSProcessInfoThermalState)thermal, NSProcessInfoThermalStateDidChangeNotification);
         BOOL original = enabled && (desktop ? !disabled : (whitelist ? member : !member));
-        BOOL allow = original && !mode && desktop && thermal < NSProcessInfoThermalStateSerious;
+        BOOL allow = original && desktop &&
+            ((mode == 0 && thermal < NSProcessInfoThermalStateSerious) ||
+             (mode == 2 && thermal == NSProcessInfoThermalStateNominal));
         probe(allow);
     }
 }
@@ -74,19 +76,48 @@ static void notifications(void) {
     check(p == RTScrollFixturePowerReads && t == RTScrollFixtureThermalReads, "saving-lpm-does-not-refresh-cache"); probe(NO);
     balanced(NO); probe(YES);
 }
+static void smartFair(void) {
+    // Launch at Fair, then exercise the same real hooks through pause and recovery.
+    check(!atomic_load(&RTFCUHooksInstalled), "smart-fair-dormant");
+    probe(NO);
+    powerEvent(NO, NSProcessInfoThermalStateNominal, NSProcessInfoThermalStateDidChangeNotification);
+    RTScrollExpectHooks = YES;
+    check(atomic_load(&RTFCUHooksInstalled), "smart-recovery-installs");
+    probe(YES);
+    powerEvent(NO, NSProcessInfoThermalStateFair, NSProcessInfoThermalStateDidChangeNotification);
+    probe(NO);
+    NSUInteger t = RTScrollFixtureThermalReads, files = RTScrollFileReads;
+    balanced(0); probe(YES);
+    balanced(2); probe(NO);
+    check(t == RTScrollFixtureThermalReads && files == RTScrollFileReads, "smart-mode-reuses-cached-fair");
+    NSUInteger reads = RTScrollPreferenceReads;
+    RTScrollPostDarwin(@Notify_Preferences);
+    check(RTFCUReadConfig().smart && reads == RTScrollPreferenceReads, "engine-reload-preserves-smart");
+    powerEvent(NO, NSProcessInfoThermalStateSerious, NSProcessInfoThermalStateDidChangeNotification); probe(NO);
+    powerEvent(NO, NSProcessInfoThermalStateCritical, NSProcessInfoThermalStateDidChangeNotification); probe(NO);
+    powerEvent(NO, NSProcessInfoThermalStateFair, NSProcessInfoThermalStateDidChangeNotification); probe(NO);
+    powerEvent(YES, NSProcessInfoThermalStateNominal, NSProcessInfoThermalStateDidChangeNotification); probe(YES);
+    t = RTScrollFixtureThermalReads; files = RTScrollFileReads;
+    RTScrollFixtureThermal = NSProcessInfoThermalStateFair;
+    probe(YES);
+    check(t == RTScrollFixtureThermalReads && !RTScrollFixturePowerReads &&
+          files == RTScrollFileReads && reads == RTScrollPreferenceReads, "smart-no-setter-queries");
+}
 static void preferenceToggle(void) {
     setup(NO, YES, YES, NO, NO, NO);
     powerEvent(NO, NSProcessInfoThermalStateNominal, NSProcessInfoThermalStateDidChangeNotification);
     NSMutableDictionary *saved = [preferences mutableCopy];
     saved[@"duration"] = @0.25; saved[@"unrelated"] = @[@"preserve", @17];
     preferences = [saved copy]; RTScrollPostDarwin(@Notify_Preferences);
-    for (id value in @[NSNull.null, @NO, @YES, @0, @1, @2, @(-1), @(NAN), @"true", @[], @{}]) {
+    for (id value in @[NSNull.null, @NO, @YES, @0, @1, @2, @2.0, @2.5, @"2", @(-1), @(NAN), @"true", @[], @{}]) {
         NSMutableDictionary *expected = [saved mutableCopy];
         if (value == NSNull.null) [expected removeObjectForKey:@"BalancedPower"];
         else expected[@"BalancedPower"] = value;
         preferences = [expected copy]; RTScrollPostDarwin(@"com.12233sjjs.relaxtune.power");
-        BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
-        check(RTFCUReadConfig().saving == saving, "saved-bool-or-segment-number-keeps-meaning");
+        BOOL smart = [value isEqual:@2];
+        BOOL saving = !smart && [value isKindOfClass:NSNumber.class] && [value boolValue];
+        RTFCUConfig config = RTFCUReadConfig();
+        check(config.saving == saving && config.smart == smart, "saved-bool-or-segment-number-keeps-meaning");
         probe(!saving);
         check([preferences isEqualToDictionary:expected], "toggle-does-not-rewrite-fcu-preferences");
         closeTo(durationMulti, 0.65, "effective-duration-lower-bound");
@@ -149,7 +180,8 @@ static void *snapshotWorker(void *arg) {
         for (unsigned i = 0; i < 20000; i++) {
             RTFCUConfig sample = RTFCUReadConfig();
             if (!(sample.listed && sample.enabled &&
-                sample.multiplier == (sample.saving ? 1.25f : 0.75f))) RTInconsistent++;
+                !(sample.saving && sample.smart) &&
+                sample.multiplier == (sample.saving ? 1.25f : sample.smart ? 0.875f : 0.75f))) RTInconsistent++;
             RTIterations++;
             if (i % 16 == 0) sched_yield();
         }
@@ -159,6 +191,7 @@ static void *snapshotWorker(void *arg) {
 static void snapshotRace(void) {
     NSDictionary *a = @{@"BalancedPower": @NO, @"duration": @0.75};
     NSDictionary *b = @{@"BalancedPower": @YES, @"duration": @1.25};
+    NSDictionary *c = @{@"BalancedPower": @2, @"duration": @0.875};
     preferences = a; settingsChanged(NULL, NULL, NULL, NULL, NULL);
     pthread_t t; int code = pthread_create(&t, NULL, snapshotWorker, NULL);
     check(code == 0, "snapshot-thread-start");
@@ -166,7 +199,7 @@ static void snapshotRace(void) {
     while (!atomic_load(&RTProbeReady)) sched_yield();
     atomic_store(&RTProbeGo, true);
     for (unsigned i = 0; i < 2000; i++) {
-        preferences = i % 2 ? a : b;
+        preferences = i % 3 == 1 ? a : i % 3 == 2 ? b : c;
         settingsChanged(NULL, NULL, NULL, NULL, NULL);
     }
     check(pthread_join(t, NULL) == 0, "snapshot-thread-finished");
@@ -199,13 +232,15 @@ int main(int argc, const char **argv) {
             if ([caseName isEqualToString:@"startup-saved-true"]) initial[@"BalancedPower"] = @YES;
             if ([caseName isEqualToString:@"startup-saved-false"]) initial[@"BalancedPower"] = @NO;
             if ([caseName isEqualToString:@"startup-invalid"]) initial[@"BalancedPower"] = @"invalid";
+            BOOL smart = [caseName isEqualToString:@"smart-fair"];
+            if (smart) initial[@"BalancedPower"] = @2;
             preferences = initial;
-            check(!RTFCUReadConfig().saving, "normal-static-default");
+            check(!RTFCUReadConfig().saving && !RTFCUReadConfig().smart, "normal-static-default");
             check(atomic_load(&RTFCUPowerConstrained), "conservative-thermal-static-default");
             RTScrollFixtureEnterApp = YES;
             RT_SCROLL_INSTALL();
             BOOL observingDesktop = ![RTScrollFixtureBundleID isEqualToString:@"org.fixture"];
-            RTScrollExpectHooks = observingDesktop && ![caseName isEqualToString:@"startup-saved-true"] &&
+            RTScrollExpectHooks = observingDesktop && !smart && ![caseName isEqualToString:@"startup-saved-true"] &&
                 RTScrollFixtureThermal < NSProcessInfoThermalStateSerious;
             check(RTScrollFixturePowerReads == 0, "no-startup-lpm-read");
             check(observingDesktop ? (RTScrollThermalReadsAtRegistration > 0 &&
@@ -216,11 +251,12 @@ int main(int argc, const char **argv) {
             check(RTModeThermalSubscriptions == (observingDesktop ? 1u : 0u) &&
                   (RTFCUThermalObserver != nil) == observingDesktop, "only-desktop-observes-thermal");
             BOOL saving = [caseName isEqualToString:@"startup-saved-true"];
-            check(RTFCUReadConfig().saving == saving, "missing-invalid-default-normal-and-saved-bool-preserved");
+            check(RTFCUReadConfig().saving == saving && RTFCUReadConfig().smart == smart, "missing-invalid-default-normal-and-saved-bool-preserved");
             if ([caseName hasPrefix:@"startup-"]) {
                 check(isSpringBoard == observingDesktop, "actual-constructor-process-classification");
                 probe(!saving && observingDesktop && RTScrollFixtureThermal < NSProcessInfoThermalStateSerious);
             } else if ([caseName isEqualToString:@"matrix"]) matrix();
+            else if (smart) smartFair();
             else if ([caseName isEqualToString:@"notifications"]) notifications();
             else if ([caseName isEqualToString:@"preferences"]) preferenceToggle();
             else if ([caseName isEqualToString:@"no-queries"]) noQueries();

@@ -9,6 +9,8 @@ BOOL RTIsTargetExcluded(NSString *identifier);
 extern atomic_bool RTNetwork;
 extern atomic_bool RTTCPNoDelay;
 extern atomic_bool RTBalancedPower;
+// Only read on the SpringBoard settings queue.
+bool RTAdaptiveMode(void);
 extern atomic_bool RTZombieReap;
 void RTLoadSettings(BOOL springboard);
 void RTLoadNetworkSettings(void);

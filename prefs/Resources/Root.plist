@@ -7,14 +7,14 @@
         <key>defaults</key><string>com.12233sjjs.relaxtune</string>
         <key>key</key><string>Enabled</string><key>default</key><true/></dict>
     <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>运行模式</string>
-        <key>footerText</key><string>手动选择，不需要开启系统低电量模式，也不随它自动切换。正常模式：应用内原速，保留桌面动画加速；省电模式：桌面也恢复原速，暂停可选的每30秒一次的僵尸回收轮询，原设置值保留。保留滚动保护；严重发热时暂停桌面调速，不关闭系统温控。本版本不内置120Hz模块，刷新率由iOS和设备硬件自行控制。未保存选择时默认正常；旧平衡省电的开启/关闭值分别对应省电/正常。选择后对新动画生效，不追改正在播放的动画。省电效果未做真机测量。</string></dict>
+        <key>footerText</key><string>性能：沿用原正常模式，严重发热时暂停调速。均衡：系统热状态达到 Fair 即暂停调速，恢复正常后自动恢复。节能：不加速，暂停可选回收。默认性能，沿用旧省电选择，不联动系统低电量模式。回收默认关闭；开启后性能每30秒、均衡每120秒低优先级运行，锁屏或达到对应热阈值时暂停。保留滚动保护，不锁CPU频率。本版本不内置120Hz模块，刷新率由iOS和设备硬件自行控制。</string></dict>
     <dict><key>cell</key><string>PSSegmentCell</string><key>label</key><string>运行模式</string>
         <key>defaults</key><string>com.12233sjjs.relaxtune</string>
         <key>key</key><string>BalancedPower</string><key>default</key><false/>
-        <key>validTitles</key><array><string>正常模式</string><string>省电模式</string></array>
-        <key>validValues</key><array><integer>0</integer><integer>1</integer></array></dict>
+        <key>validTitles</key><array><string>性能</string><string>均衡</string><string>节能</string></array>
+        <key>validValues</key><array><integer>0</integer><integer>2</integer><integer>1</integer></array></dict>
     <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>FakeClockUp 动画</string>
-        <key>footerText</key><string>正常模式下，桌面和小组件渲染进程按 FakeClockUp 的独立开关与时长系数调速。系数越小越快，实际最低为 0.65，最快约 1.54 倍；低于下限的保存值不会被改写。省电模式或严重发热时暂停调速。两档应用内都保持原速，保留滚动惯性、回弹和下拉刷新。上方功能总开关不控制动画加速。安装升级后请重载 SpringBoard 并重新打开 App。</string></dict>
+        <key>footerText</key><string>性能或均衡模式下，桌面和小组件渲染进程按 FakeClockUp 的独立开关与时长系数调速。系数越小越快，实际最低为 0.65，最快约 1.54 倍；低于下限的保存值不会被改写。节能模式或达到对应热阈值时暂停调速。三档应用内都保持原速，保留滚动惯性、回弹和下拉刷新。上方功能总开关不控制动画加速。安装升级后请重载 SpringBoard 并重新打开 App。</string></dict>
     <dict><key>cell</key><string>PSButtonCell</string>
         <key>label</key><string>FakeClockUp 动画设置</string>
         <key>id</key><string>RTFakeClockUpSettings</string>

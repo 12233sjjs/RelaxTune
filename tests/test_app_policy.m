@@ -26,7 +26,8 @@ static void testScopedPreferences(void) {
             for (id value in @[@NO, @YES, @0, @1, @2, @(-1), @"invalid", @[], @{}]) {
                 CFPreferencesSetAppValue(CFSTR("BalancedPower"), (__bridge CFPropertyListRef)value, domain);
                 RTLoadSettings(YES);
-                BOOL saving = [value isKindOfClass:NSNumber.class] && [value boolValue];
+                assert(RTAdaptiveMode() == [value isEqual:@2]);
+                BOOL saving = ![value isEqual:@2] && [value isKindOfClass:NSNumber.class] && [value boolValue];
                 assert(atomic_load(&RTBalancedPower) == saving);
                 assert(atomic_load(&RTZombieReap));
                 id stored = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain));

@@ -78,9 +78,9 @@ assert len(mode) == 1, "Exactly one manual mode selector must retain the existin
 assert mode[0]["cell"] == "PSSegmentCell"
 assert mode[0]["defaults"] == "com.12233sjjs.relaxtune"
 assert mode[0]["default"] is False, "Fresh installations start in normal mode"
-assert mode[0]["validTitles"] == ["正常模式", "省电模式"]
-assert mode[0]["validValues"] == [0, 1]
-assert all(type(value) is int for value in mode[0]["validValues"]), "Segment values must be integer 0/1"
+assert mode[0]["validTitles"] == ["性能", "均衡", "节能"]
+assert mode[0]["validValues"] == [0, 2, 1]
+assert all(type(value) is int for value in mode[0]["validValues"]), "Segment values must be integer 0/2/1"
 assert mode[0]["label"] == "运行模式"
 assert not any(item.get("key") == "HighRefresh" or item.get("label") == "刷新率" for item in settings)
 mode_groups = [item for item in settings if item.get("cell") == "PSGroupCell" and item.get("label") == "运行模式"]
@@ -167,10 +167,13 @@ if len(sys.argv) == 1:
     socket_installer = network_source.split("void RTInstallSocketHookIfNeeded(void) {", 1)[1].split("\n}", 1)[0]
     assert socket_installer.index("!atomic_load(&RTTCPNoDelay)") < socket_installer.index("MSHookFunction")
     assert "atomic_compare_exchange_strong(&RTSocketHookInstalled" in socket_installer
+    assert lifecycle_source.count('"com.apple.springboard.lockstate"') == 1
+    assert 'notify_get_state(RTLockToken, &locked)' in lifecycle_source
+    assert 'BOOL run = enabled && RTCanReapNow();' in lifecycle_source
+    assert 'notify_cancel(RTLockToken)' in lifecycle_source
     for removed in ("RTApplyPower", "setPowerMode:", "LowPowerMode.framework",
-                    "GameRestoreLowPower", "OwnsLowPower", "frontDisplayDidChange:",
-                    "com.apple.springboard.lockstate"):
+                    "GameRestoreLowPower", "OwnsLowPower", "frontDisplayDidChange:"):
         assert removed not in lifecycle_source, f"Removed power path: {removed}"
     assert not (root / "src/PowerPolicy.c").exists()
     assert not (root / "src/PowerPolicy.h").exists()
-print("PASS: .19 lazy network entry guards, unchanged manual modes/defaults, independent FCU and preserved non-animation controls")
+print("PASS: .19 lazy network entry guards, three modes, retained defaults, independent FCU and preserved non-animation controls")

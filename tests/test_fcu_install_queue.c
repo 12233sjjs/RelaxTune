@@ -82,6 +82,12 @@ int main(int argc, char **argv) {
     else if (!strcmp(name,"unity")) config.multiplier = 1.0f;
     else if (!strcmp(name,"thermal")) atomic_store(&RTFCUPowerConstrained, true);
     else if (!strcmp(name,"not-desktop")) isSpringBoard = false;
+#if !RT_QUEUE_BASELINE
+    else if (!strcmp(name,"smart-fair")) {
+        config.smart = true;
+        atomic_store(&RTFCUPowerConstrained, RTFCUFair);
+    }
+#endif
     else inactive = false;
     atomic_store(&RTFCUSettings, config);
     if (inactive) {
@@ -108,6 +114,21 @@ int main(int argc, char **argv) {
             RTFCUEnsureHooksForCurrentConfig(); check(queued == 1, "reenable-queues-later");
             drain(); check(installs == 1, "reenable-installs");
         }
+#if !RT_QUEUE_BASELINE
+    } else if (!strcmp(name,"smart-recheck-recover")) {
+        config.smart = true;
+        atomic_store(&RTFCUSettings, config);
+        RTFCUEnsureHooksForCurrentConfig(); check(queued == 1, "smart-nominal-queued");
+        atomic_store(&RTFCUPowerConstrained, RTFCUFair);
+        drain(); check(installs == 0, "smart-rechecks-fair");
+        atomic_store(&RTFCUPowerConstrained, RTFCUNominal);
+        RTFCUEnsureHooksForCurrentConfig(); drain();
+        check(installs == 1 && initializations == 1, "smart-recovery-installs");
+    } else if (!strcmp(name,"performance-fair")) {
+        atomic_store(&RTFCUPowerConstrained, RTFCUFair);
+        RTFCUEnsureHooksForCurrentConfig(); drain();
+        check(installs == 1, "performance-fair-installs");
+#endif
     } else if (!strcmp(name,"installed")) {
         RTFCUEnsureHooksForCurrentConfig(); drain();
         unsigned before = dispatched; burst(NULL);

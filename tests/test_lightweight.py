@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-""".32 production and installed-payload checks. No device performance claim."""
+""".33 production and installed-payload checks. No device performance claim."""
 from pathlib import Path
 import json, plistlib, re, sys
 R = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(R/'tools'))
-import low_load_scope as gate
+import smart_load_scope as gate
 
 assert gate.audit(R)
 retired = ('Animations', 'WakeAnimations', 'UnlockAnimations', 'AnimationAcceleration',
@@ -36,7 +36,7 @@ assert all(x in fc['footerText'] for x in ('0.65', '1.54', '不控制动画', '�
 assert '2.5' not in fc['footerText']
 if len(sys.argv) == 2:
     pkg = Path(sys.argv[1]); lib, = [p for p in (pkg/'Library', pkg/'var/jb/Library') if p.is_dir()]
-    assert 'Version: 0.5.32\n' in (pkg/'DEBIAN/control').read_text()
+    assert 'Version: 0.5.33\n' in (pkg/'DEBIAN/control').read_text()
     assert len([f for f in lib.rglob('*') if f.is_file()]) == 23
     installed = (lib/'PreferenceBundles/RelaxTunePrefs.bundle/Root.plist').read_bytes()
     assert plistlib.dumps(plistlib.loads(installed)) == plistlib.dumps(settings)
@@ -53,4 +53,4 @@ if len(sys.argv) == 2:
         assert (lib/p).read_bytes() == (R/'layout/Library'/p).read_bytes()
 else:
     assert gate.audit(R)
-print('PASS .32 production scope, removed state, defaults and controls; no device measurement')
+print('PASS .33 production scope, removed state, defaults and controls; no device measurement')

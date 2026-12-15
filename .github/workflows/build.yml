@@ -37,7 +37,7 @@ jobs:
           python3 tests/test_promotion_adapter.py
           python3 -m pip install --disable-pip-version-check capstone==5.0.3
           python3 tests/test_fakeclockup_integration.py
-          python3 tools/low_load_scope.py --history
+          python3 tools/smart_load_scope.py --history
           python3 tests/test_visual_class_cache.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 tests/test_fcu_transition_policy.py
           python3 tests/test_fakeclockup_guards.py
@@ -129,7 +129,7 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check capstone==5.0.3
           python3 tests/test_fakeclockup_integration.py
-          python3 tools/low_load_scope.py --history
+          python3 tools/smart_load_scope.py --history
           python3 tests/test_visual_class_cache.py --validate-only --logos "${RT_CI_LOGOS:-$THEOS/bin/logos.pl}"
           python3 tests/test_fcu_transition_policy.py
           python3 tests/test_fakeclockup_guards.py

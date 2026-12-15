@@ -17,14 +17,18 @@ atomic_bool RTReduceHomeScreenFade = false;
 atomic_bool RTAnimationExcluded = false; // Corrupt exclusion container: fail closed.
 atomic_bool RTNetwork = true;
 atomic_bool RTTCPNoDelay = false;
-atomic_bool RTBalancedPower = false;
+atomic_bool RTBalancedPower = false; // legacy name: saving, not adaptive
+static bool RTAdaptive;
+bool RTAdaptiveMode(void) { return RTAdaptive; }
 atomic_bool RTZombieReap = false;
 
-static BOOL RTRead(NSString *key, BOOL fallback) {
+static int RTRead(NSString *key, BOOL fallback) {
     CFPropertyListRef value = CFPreferencesCopyAppValue((__bridge CFStringRef)key, RTDomain);
     if (!value) return fallback;
     id object = CFBridgingRelease(value);
-    return [object isKindOfClass:NSNumber.class] ? [object boolValue] : fallback;
+    if (![object isKindOfClass:NSNumber.class]) return fallback;
+    if ([key isEqualToString:@"BalancedPower"] && [object isEqualToNumber:@2]) return 2;
+    return [object boolValue];
 }
 
 static void RTLoadDesktopSettingsAfterSync(BOOL enabled) {
@@ -55,7 +59,9 @@ static void RTLoadNetworkSettingsAfterSync(void) {
 }
 
 static void RTLoadPowerSettingsAfterSync(void) {
-    atomic_store(&RTBalancedPower, RTRead(@"BalancedPower", NO));
+    int mode = RTRead(@"BalancedPower", NO);
+    RTAdaptive = mode == 2;
+    atomic_store(&RTBalancedPower, mode == 1);
 }
 
 // Typed notifications intentionally read only their feature's preferences.

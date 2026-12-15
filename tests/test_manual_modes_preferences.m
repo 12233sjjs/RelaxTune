@@ -19,7 +19,7 @@ int main(void) {
             if (value != NSNull.null) saved[@"BalancedPower"] = value;
             RTModeStore = [saved copy]; unsigned reads = RTModeReads, syncs = RTModeSyncs;
             id result = [controller readPreferenceValue:specifier];
-            BOOL expected = [value isKindOfClass:NSNumber.class] && [value boolValue];
+            int expected = [value isEqual:@2] ? 2 : ([value isKindOfClass:NSNumber.class] && [value boolValue]);
             modeCheck([result isKindOfClass:NSNumber.class] && [result isEqual:@(expected)], "mode-getter-normalizes-to-bool");
             modeCheck([RTModeStore isEqualToDictionary:saved], "getter-keeps-saved-value-unmodified");
             modeCheck(RTModeReads == reads + 1 && RTModeSyncs == syncs + 1, "getter-uses-actual-preference-provider-once");
@@ -33,12 +33,12 @@ int main(void) {
             modeCheck(RTModeWrites == 0 && RTModePosts == 0, "nonmode-getter-never-writes");
         }
         // Exercise the actual routed setter, not a fixture reimplementation.
-        for (id value in @[@0, @1, @NO, @YES]) {
+        for (id value in @[@0, @1, @NO, @YES, @2]) {
             specifier.properties = @{@"key": @"BalancedPower", @"default": @NO};
             RTModeStore = @{@"ZombieReap": @YES, @"HighRefresh": @YES, @"unrelated": @17};
             unsigned writes = RTModeWrites, syncs = RTModeSyncs, posts = RTModePosts;
             [controller setPreferenceValue:value specifier:specifier];
-            modeCheck([RTModeStore[@"BalancedPower"] isEqual:value], "setter-saves-selected-zero-or-one");
+            modeCheck([RTModeStore[@"BalancedPower"] isEqual:value], "setter-saves-selected-mode");
             modeCheck(RTModeWrites == writes + 1 && RTModeSyncs == syncs + 1 && RTModePosts == posts + 1, "setter-persists-and-notifies-once");
             modeCheck([RTModeStore isEqualToDictionary:@{@"BalancedPower": value, @"ZombieReap": @YES, @"HighRefresh": @YES, @"unrelated": @17}], "setter-does-not-migrate-other-preferences");
         }
