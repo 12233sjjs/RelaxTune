@@ -419,13 +419,18 @@ def check_removed_package(package):
             if key != 'Architecture':
                 assert fields.get(key, "").strip() == value.strip(), ("Package control differs from .23 source", key)
         assert fields.get('Architecture','').strip() == 'iphoneos-arm64e'
-        assert fields.get("Version", "").strip() == "0.5.31"
+        assert fields.get("Version", "").strip() == "0.5.32"
         conflicts = {item.strip().split()[0] for item in fields["Conflicts"].split(",")}
         assert conflicts == {"com.ichitaso.fakeclockup", "jp.novi.fakeclockup", "jp.novi.fakeclockup2"}
     with tempfile.TemporaryDirectory(prefix="fcu-remove-high-refresh-package-") as tmp:
         historical = removed_refresh.project_020(ROOT, Path(tmp) / "source")
         projected = Path(tmp) / "Library"
         shutil.copytree(library, projected, symlinks=True)
+        # Validate the live filter BEFORE restoring the old donor for historical checks.
+        filter_path = 'MobileSubstrate/DynamicLibraries/FakeClockUp.plist'
+        assert not (library/filter_path).is_symlink()
+        assert plist(library/filter_path) == plist(ROOT/'FakeClockUp.plist')
+        shutil.copy2(historical/'layout/Library'/filter_path, projected/filter_path)
         frozen = ROOT / "tests/remove_high_refresh_baseline"
         provider_dir = projected / "MobileSubstrate/DynamicLibraries"
         shutil.copy2(frozen / "payload/RelaxTuneProMotion120.dylib", provider_dir / "RelaxTuneProMotion120.dylib")

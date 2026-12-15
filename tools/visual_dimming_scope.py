@@ -6,6 +6,10 @@ from runtime_trim_scope import audited_original as legacy_original
 
 def runtime_trim_original(root, path):
     version = (root/'control').read_text()
+    if 'Version: 0.5.32\n' in version:
+        import tempfile, low_load_scope
+        with tempfile.TemporaryDirectory(prefix='visual-031-') as tmp:
+            return runtime_trim_original(low_load_scope.project_031(root, Path(tmp)/'repo'), path)
     if 'Version: 0.5.31\n' in version:
         import tempfile
         import cpu_memory_scope

@@ -6,9 +6,12 @@ def baseline(root):
  root=Path(root); return json.loads((root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').read_text())
 def audit(root):
  root=Path(root); rec=baseline(root); paths={x['path']:x for x in rec['files']}
- version = '0.5.31' if 'Version: 0.5.31\n' in (root/'control').read_text() else '0.5.30' if 'Version: 0.5.30\n' in (root/'control').read_text() else '0.5.29' if 'Version: 0.5.29\n' in (root/'control').read_text() else '0.5.28' if 'Version: 0.5.28\n' in (root/'control').read_text() else '0.5.26' if 'Version: 0.5.26\n' in (root/'control').read_text() else '0.5.25'
+ version = '0.5.32' if 'Version: 0.5.32\n' in (root/'control').read_text() else '0.5.31' if 'Version: 0.5.31\n' in (root/'control').read_text() else '0.5.30' if 'Version: 0.5.30\n' in (root/'control').read_text() else '0.5.29' if 'Version: 0.5.29\n' in (root/'control').read_text() else '0.5.28' if 'Version: 0.5.28\n' in (root/'control').read_text() else '0.5.26' if 'Version: 0.5.26\n' in (root/'control').read_text() else '0.5.25'
  assert (root/'control').read_text().count('Version: '+version+'\n')==1
- if version=='0.5.31':
+ if version=='0.5.32':
+  import low_load_scope
+  low_load_scope.audit(root)
+ elif version=='0.5.31':
   import cpu_memory_scope
   cpu_memory_scope.audit(root)
  elif version in ('0.5.29', '0.5.30'):
@@ -34,6 +37,11 @@ def audit(root):
  return True
 def project_024(root,dest):
  root=Path(root);dest=Path(dest)
+ if 'Version: 0.5.32\n' in (root/'control').read_text():
+  import low_load_scope
+  with tempfile.TemporaryDirectory(prefix='low-load-031-') as tmp:
+   previous=low_load_scope.project_031(root,Path(tmp)/'repo')
+   return project_024(previous,dest)
  if 'Version: 0.5.31\n' in (root/'control').read_text():
   import cpu_memory_scope
   with tempfile.TemporaryDirectory(prefix='cpu-memory-030-') as tmp:

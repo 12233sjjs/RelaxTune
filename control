@@ -1,8 +1,8 @@
 Package: com.12233sjjs.relaxtune
 Name: cc优化系统
-Version: 0.5.31
+Version: 0.5.32
 Architecture: iphoneos-arm64
-Description: TEST: Reduced repeated VisualDimming class lookups and dormant FCU queue work; device CPU and memory benefits are not measured.
+Description: TEST: Targeted desktop and widget FCU loading, less optional polling and disabled preference work; device CPU and memory benefits are not measured.
 Maintainer: 12233sjjs
 Author: 12233sjjs
 Section: Tweaks

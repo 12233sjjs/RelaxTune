@@ -74,6 +74,13 @@ static NSNumber *RTFCUOriginalDurationNumber(CFTimeInterval duration) {
     projected=projected.replace(ctor_call,
       '        settingsChanged(NULL, NULL, NULL, NULL, NULL);\n        RTFCUInitializeCommonOriginalDurations();\n        %init;',1)
     require((ROOT/'tests/deep_baseline/FakeClockUpCompatibility.x').read_bytes()==projected.encode(),"current FCU source must be exact fixed .23 + policy + bounded duration fast-path projection")
+    # Preserve the four-entry .26 projection above; check all six current entries.
+    cache_block=cache_block.replace('[4];','[6];')
+    helper=helper.replace('    RTFCUCommonOriginalDurations[3] = @0.5;', '''    RTFCUCommonOriginalDurations[3] = @0.5;
+    RTFCUCommonOriginalDurations[4] = @0.2;
+    RTFCUCommonOriginalDurations[5] = @0.4;''').replace('    return @(duration);','''    if (duration == 0.2) return RTFCUCommonOriginalDurations[4];
+    if (duration == 0.4) return RTFCUCommonOriginalDurations[5];
+    return @(duration);''')
     require(source.count(helper)==1 and source.count(cache_block)==1 and source.count('RTFCUOriginalDurationNumber(duration);')==2, 'duration cache changed')
     require(source.count('RTFCUTransitionMultiplier(')==1, 'duplicate floor')
     rows=[compile_run(header,True,"current-native-helper"),

@@ -245,13 +245,13 @@ static void routeMatrix(BOOL desktop) {
         checkReadKeys(before, @[@"Enabled"], 1, "cross-channel-burst-unions-flags");
         check(!atomic_load(&RTEnabled) && atomic_load(&RTNetwork) == networkValue &&
               atomic_load(&RTTCPNoDelay) == tcpValue, "cross-channel-burst-retains-network-snapshot");
-        // While disabled, targeted network notifications sync but read no keys.
+        // While disabled, targeted network notifications need no sync, key reads or install checks.
         saved = [RTLazyPreferences mutableCopy]; saved[@"Network"] = @NO; saved[@"TCPNoDelay"] = @YES;
         RTLazyPreferences = [saved copy]; before = [RTLazyPreferenceReadKeys copy];
         reads = RTLazyPreferenceReads; syncs = RTLazySyncs; queued = RTLazyAsyncEnqueued;
         check(sendChannel(CFSTR("com.12233sjjs.relaxtune.network")) == 1, "disabled-network-routed");
         drain();
-        check(RTLazySyncs == syncs + 1 && RTLazyPreferenceReads == reads, "disabled-network-no-setting-reads");
+        check(RTLazySyncs == syncs && RTLazyPreferenceReads == reads, "disabled-network-no-sync-or-reads");
         checkReadKeys(before, @[], 1, "disabled-network-exact-no-keys");
         check(!atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay),
               "disabled-network-retains-published-flags");

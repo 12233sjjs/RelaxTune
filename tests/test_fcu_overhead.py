@@ -42,9 +42,9 @@ EXPECTED_CHECKS = {case: (133 if i < 6 else 24 if i < 13 else 14 if i == 13 else
 EXPECTED_CHECKS.update({"nonrepeat-to-repeat": 26, "nil-animation": 5,
                         "legacy-restore-exception": 4, "legacy-nested-restore": 5,
                         "legacy-tls-isolation": 5,
-                        "duration-cache-basic": 14, "duration-cache-spring": 18,
+                        "duration-cache-basic": 20, "duration-cache-spring": 26,
                         "duration-fallback-basic": 14, "duration-fallback-spring": 18,
-                        "duration-exactness": 57, "duration-cache-deferred-repeat": 28,
+                        "duration-exactness": 79, "duration-cache-deferred-repeat": 28,
                         "duration-cache-concurrent": 46})
 BOX_CASES = {"duration-cache-basic", "duration-cache-spring", "duration-fallback-basic",
              "duration-fallback-spring", "duration-exactness",
@@ -211,11 +211,11 @@ def expected_box_operations(case, baseline):
     if case not in BOX_CASES:
         return {}
     if case in ("duration-cache-basic", "duration-cache-spring"):
-        return {"basic" if case.endswith("basic") else "spring": (4, 4 if baseline else 0)}
+        return {"basic" if case.endswith("basic") else "spring": (6, 6 if baseline else 0)}
     if case in ("duration-fallback-basic", "duration-fallback-spring"):
         return {"basic" if case.endswith("basic") else "spring": (4, 4)}
     if case == "duration-exactness":
-        return {"edges": (10, 10)}
+        return {"edges": (14, 14)}
     if case == "duration-cache-deferred-repeat":
         return {cls: (1, int(baseline)) for cls in ("basic", "spring")}
     if case == "duration-cache-concurrent":
@@ -318,7 +318,7 @@ def write_report(review, report):
              "- Production/test inputs unchanged during invocation: " + str(report.get("inputs_unchanged", False)), "",
              "## Method and scope", "",
              "The same fixture includes the legacy CA stubs after actual internal-Logos output. It swizzles CAAnimation fcuOriginalDuration getter/setter using method_setImplementation, saves real IMPs and forwards every call. Logos-generated accessors each contain exactly one associated-object access. Setup and assertion getters are excluded by a frozen counter window. Every case starts a separate process, including external-first with no prior eligible FCU write.", "",
-             "32 fresh animations x 4 setDuration + nonrepeat add calls produce 128 iterations per hot case. The spring stub calls the real superclass setter hook. Saving ordinary apps, protected scroll on eligible desktop, normal eligible desktop animation, zero NSNumber, repeatCount 0/negative/NaN/+infinity/-infinity/positive, external records, nonrepeat-to-repeat, nil animation, and stale records after disable/desktop-disable/manual-mode/thermal/scroll suppression are covered. Targeted boxing cases count actual NSNumber +numberWithDouble: requests for the four bounded common values, an unusual fallback, adjacent doubles, signed zero, NaN, deferred repeat restoration, and concurrent basic/spring setters. This factory-call counter is not an allocation or speed measurement. The original nested/exception/TLS assertions also run on both sources with counters OFF.", "",
+             "32 fresh animations x 4 setDuration + nonrepeat add calls produce 128 iterations per hot case. The spring stub calls the real superclass setter hook. Saving ordinary apps, protected scroll on eligible desktop, normal eligible desktop animation, zero NSNumber, repeatCount 0/negative/NaN/+infinity/-infinity/positive, external records, nonrepeat-to-repeat, nil animation, and stale records after disable/desktop-disable/manual-mode/thermal/scroll suppression are covered. Targeted boxing cases count actual NSNumber +numberWithDouble: requests for the six bounded common values, an unusual fallback, adjacent doubles, signed zero, NaN, deferred repeat restoration, and concurrent basic/spring setters. This factory-call counter is not an allocation or speed measurement. The original nested/exception/TLS assertions also run on both sources with counters OFF.", "",
              "The source variants do NOT have equal power-policy semantics. Both use normal desktop for ordinary eligible/repeat/scroll paths. stale-balanced uses .15 App mode-off->balanced-on versus .27 desktop normal->saving. stale-desktop-saving uses .15 balanced desktop cool->LPM versus .27 desktop normal->saving with LPM OFF. stale-thermal holds .15 balanced-on / .27 normal while changing only thermal state. stale-unlisted uses desktop disableSB (otherwise eligible), not the always-native .27 App path. These are explicit path-matched property-operation comparisons, not identical-policy-input performance results. The independent manual-mode suite verifies App/LPM semantics.", "",
              "Every generation rewrites the wrapper and generated source before compiling. baseline/current and each mutation have distinct build/<name> trees. The saved baseline is a complete copyright-preserving source snapshot authenticated by SHA-256, so running does not fetch history or require any Git ref (including shallow/source-archive checkouts).", "",
              "## Independent review corrections", "",

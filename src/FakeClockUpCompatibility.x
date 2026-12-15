@@ -1,4 +1,4 @@
-// FakeClockUp derivative for RelaxTune 0.5.28 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.32 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
 // manual normal/saving modes with thermal protection; saved FCU values preserved.
@@ -38,7 +38,7 @@ static NSLock *RTFCUWriterLock;
 static RTFCUConfig RTFCUReadConfig(void) { return atomic_load(&RTFCUSettings); }
 // Bounded immutable records for common desktop animation durations. These are
 // populated once before hooks are installed; the setter hot path only reads them.
-static NSNumber *RTFCUCommonOriginalDurations[4];
+static NSNumber *RTFCUCommonOriginalDurations[6];
 static __thread BOOL isRestoring;
 static __thread const void *RTFCUSpringForward;
 // Historical internal names retained; this cache now contains thermal state only.
@@ -138,12 +138,16 @@ static void RTFCUInitializeCommonOriginalDurations(void) {
     RTFCUCommonOriginalDurations[1] = @0.30;
     RTFCUCommonOriginalDurations[2] = @0.35;
     RTFCUCommonOriginalDurations[3] = @0.5;
+    RTFCUCommonOriginalDurations[4] = @0.2;
+    RTFCUCommonOriginalDurations[5] = @0.4;
 }
 static NSNumber *RTFCUOriginalDurationNumber(CFTimeInterval duration) {
     if (duration == 0.25) return RTFCUCommonOriginalDurations[0];
     if (duration == 0.30) return RTFCUCommonOriginalDurations[1];
     if (duration == 0.35) return RTFCUCommonOriginalDurations[2];
     if (duration == 0.5) return RTFCUCommonOriginalDurations[3];
+    if (duration == 0.2) return RTFCUCommonOriginalDurations[4];
+    if (duration == 0.4) return RTFCUCommonOriginalDurations[5];
     return @(duration);
 }
 

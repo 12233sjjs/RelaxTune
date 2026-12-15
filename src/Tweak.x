@@ -39,6 +39,9 @@ static unsigned RTSettingsProcessMask(void) {
 static void RTApplySettingsFlags(unsigned flags) {
     flags &= RTSettingsProcessMask();
     if (!flags) return;
+    // Only skip a *pure* network refresh after merging on the main queue.
+    // A concurrent re-enable/full notification still loads the latest snapshot.
+    if (flags == RTReloadNetwork && !atomic_load(&RTEnabled)) return;
     if (flags & (RTReloadFull | RTReloadEnabled)) {
         RTLoadSettings(RTSpringBoard);
     } else {
@@ -84,8 +87,8 @@ static void RTUpdateZombieReaping(void) {
         dispatch_queue_t queue = dispatch_get_global_queue(QOS_CLASS_UTILITY, 0);
         RTZombieTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
         dispatch_source_set_timer(RTZombieTimer,
-            dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC),
-            5 * NSEC_PER_SEC, NSEC_PER_SEC);
+            dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC),
+            30 * NSEC_PER_SEC, 3 * NSEC_PER_SEC);
         dispatch_source_set_event_handler(RTZombieTimer, ^{
             int status;
             while (waitpid(-1, &status, WNOHANG) > 0) {}

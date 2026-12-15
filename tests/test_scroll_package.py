@@ -30,7 +30,7 @@ def source():
  make=(R/'Makefile').read_text()
  assert re.search(r'^TWEAK_NAME = RelaxTune FakeClockUp$',make,re.M)
  assert re.search(r'^FakeClockUp_FILES = src/FakeClockUpCompatibility.x$',make,re.M)
- assert plistlib.loads((R/'FakeClockUp.plist').read_bytes())=={'Filter':{'Bundles':['com.apple.UIKit']}}
+ assert plistlib.loads((R/'FakeClockUp.plist').read_bytes())=={'Filter': {'Bundles': ['com.apple.springboard', 'com.apple.chrono.WidgetRenderer', 'com.apple.chrono.WidgetRenderer-Default', 'com.apple.chrono.WidgetRenderer-CarPlay', 'com.apple.chrono.WidgetRenderer-Activities']}}
  assert not (R/'layout/DEBIAN').exists(), 'No maintainer scripts for this .12-derived build'
  print('PASS: source-only derivative identity and .12 inputs preserved; no MemTrim or physics hooks')
 def inspect_engine(path,built):
@@ -82,6 +82,9 @@ def package(root,built,built_main,built_prefs):
   historical=base.removed_refresh.project_020(R,Path(t)/'source')
   projected=Path(t)/'Library';shutil.copytree(library,projected,symlinks=True)
   shutil.copy2(R/'layout/Library'/ENGINE,projected/ENGINE)
+  filter_path='MobileSubstrate/DynamicLibraries/FakeClockUp.plist'
+  assert plistlib.loads((library/filter_path).read_bytes()) == plistlib.loads((R/'FakeClockUp.plist').read_bytes())
+  shutil.copy2(historical/'layout/Library'/filter_path,projected/filter_path)
   frozen=R/'tests/remove_high_refresh_baseline'
   for name in ('RelaxTuneProMotion120.dylib','RelaxTuneProMotion120.plist'):
    shutil.copy2(frozen/'payload'/name,projected/'MobileSubstrate/DynamicLibraries'/name)

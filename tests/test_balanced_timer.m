@@ -43,7 +43,7 @@ int main(void) {
             timerCheck(RTTimerWaits == 0, "no-eager-child-reap");
             RTUpdateZombieReaping(); timerCheck(RTTimerCreates == expected, "no-duplicate-timer");
             if (expected) {
-                timerCheck(RTTimerInterval == 5 * NSEC_PER_SEC && RTTimerLeeway == NSEC_PER_SEC, "legacy-five-second-interval");
+                timerCheck(RTTimerInterval == 30 * NSEC_PER_SEC && RTTimerLeeway == 3 * NSEC_PER_SEC, "low-load-interval-and-leeway");
                 timerCheck(RTTimerHandler != nil, "event-handler-installed");
                 if (RTTimerHandler) RTTimerHandler();
                 timerCheck(RTTimerWaits == 1, "event-uses-nonblocking-reap");

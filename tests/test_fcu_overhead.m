@@ -242,7 +242,7 @@ static void RTOverheadDeferredRepeat(BOOL cached) {
     }
 }
 // No tolerance: even one ULP of rounding onto a common value is a failure.
-static const double RTOverheadCommon[] = {0.25, 0.30, 0.35, 0.5};
+static const double RTOverheadCommon[] = {0.25, 0.30, 0.35, 0.5, 0.2, 0.4};
 static BOOL RTOverheadExact(double actual, double expected) {
     if (isnan(expected)) return isnan(actual);
     return actual == expected && signbit(actual) == signbit(expected);
@@ -275,22 +275,22 @@ static void RTOverheadDurations(BOOL spring, BOOL cached) {
     RTOverheadMode(NO, YES, NO);
     const double fallback[] = {3.25, 0.0, -1.25, (double)0.30f};
     RTOverheadBoxCounts counts = {0};
-    for (NSUInteger i = 0; i < 4; i++)
+    for (NSUInteger i = 0; i < (cached ? 6 : 4); i++)
         RTOverheadDurationSample(&counts, spring, cached ? RTOverheadCommon[i] : fallback[i], NO);
-    check(counts.calls == 4, "duration-four-setters");
-    RTOverheadBoxFinish(spring ? @"spring" : @"basic", counts, RT_OVERHEAD_BASELINE || !cached ? 4 : 0);
+    check(counts.calls == (cached ? 6 : 4), "duration-setter-count");
+    RTOverheadBoxFinish(spring ? @"spring" : @"basic", counts, !cached ? 4 : (RT_OVERHEAD_BASELINE ? 6 : 0));
 }
 static void RTOverheadExactness(void) {
     RTOverheadMode(NO, YES, NO);
     RTOverheadBoxCounts counts = {0};
-    for (NSUInteger i = 0; i < 4; i++) {
+    for (NSUInteger i = 0; i < 6; i++) {
         RTOverheadDurationSample(&counts, NO, nextafter(RTOverheadCommon[i], -INFINITY), YES);
         RTOverheadDurationSample(&counts, YES, nextafter(RTOverheadCommon[i], INFINITY), YES);
     }
     RTOverheadDurationSample(&counts, NO, -0.0, YES);
     RTOverheadDurationSample(&counts, YES, NAN, YES);
-    check(counts.calls == 10, "edge-setter-count");
-    RTOverheadBoxFinish(@"edges", counts, 10);
+    check(counts.calls == 14, "edge-setter-count");
+    RTOverheadBoxFinish(@"edges", counts, 14);
 }
 // Both threads alternate the four ctor records and their two neighbors. Keep
 // checks and property counters off the worker; publish results via pthread_join.
