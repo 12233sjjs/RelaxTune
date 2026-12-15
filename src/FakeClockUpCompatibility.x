@@ -1,4 +1,4 @@
-// FakeClockUp derivative for RelaxTune 0.5.33 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.34 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
 // performance/saving/smart modes with thermal protection; saved FCU values preserved.

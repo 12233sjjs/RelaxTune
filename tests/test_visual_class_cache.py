@@ -42,12 +42,14 @@ def replace(text, old, new, count=1):
 def legacy_projection(source):
     """Preserve the entire frozen old safety fixture, including fake class unload.
 
-    ONLY undo the three successful-Class caches. Exact .30 hash then proves no
+    Undo the exact .34 identifier read and the three successful-Class caches. Exact .30 hash then proves no
     ABI/live-state/exception/exact-class/original-call assertion was bypassed.
     The independent new fixture tests actual registered-class/cache semantics.
     """
     if "static Class RTVisualCachedClass(" not in source:
         return source
+    source = replace(source, '    if (![identifier isKindOfClass:NSString.class]) return NO;\n    NSUInteger length = identifier.length;\n    if (!length || length > 255 ||\n        [identifier caseInsensitiveCompare:@"com.apple.springboard"] == NSOrderedSame) return NO;\n    // Bounded stack copy, never persisted. Keep the original ASCII grammar\n    // and the per-query exclusion check on the original NSString.\n    unichar units[255];\n    [identifier getCharacters:units range:NSMakeRange(0, length)];\n    BOOL component = NO, dotted = NO;\n    for (NSUInteger i = 0; i < length; i++) {\n        unichar ch = units[i];\n',
+                     '    if (![identifier isKindOfClass:NSString.class] || !identifier.length ||\n        identifier.length > 255 || [identifier caseInsensitiveCompare:@"com.apple.springboard"] == NSOrderedSame) return NO;\n    BOOL component = NO, dotted = NO;\n    for (NSUInteger i = 0; i < identifier.length; i++) {\n        unichar ch = [identifier characterAtIndex:i];\n', 1)
     start = source.index("#include <stdint.h>\n")
     end = source.index("// Never hook UIView.alpha", start)
     source = source[:start] + "\n" + source[end:]

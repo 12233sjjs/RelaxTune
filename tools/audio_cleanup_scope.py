@@ -6,9 +6,12 @@ def baseline(root):
  root=Path(root); return json.loads((root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').read_text())
 def audit(root):
  root=Path(root); rec=baseline(root); paths={x['path']:x for x in rec['files']}
- version = '0.5.33' if 'Version: 0.5.33\n' in (root/'control').read_text() else '0.5.32' if 'Version: 0.5.32\n' in (root/'control').read_text() else '0.5.31' if 'Version: 0.5.31\n' in (root/'control').read_text() else '0.5.30' if 'Version: 0.5.30\n' in (root/'control').read_text() else '0.5.29' if 'Version: 0.5.29\n' in (root/'control').read_text() else '0.5.28' if 'Version: 0.5.28\n' in (root/'control').read_text() else '0.5.26' if 'Version: 0.5.26\n' in (root/'control').read_text() else '0.5.25'
+ version = '0.5.34' if 'Version: 0.5.34\n' in (root/'control').read_text() else '0.5.33' if 'Version: 0.5.33\n' in (root/'control').read_text() else '0.5.32' if 'Version: 0.5.32\n' in (root/'control').read_text() else '0.5.31' if 'Version: 0.5.31\n' in (root/'control').read_text() else '0.5.30' if 'Version: 0.5.30\n' in (root/'control').read_text() else '0.5.29' if 'Version: 0.5.29\n' in (root/'control').read_text() else '0.5.28' if 'Version: 0.5.28\n' in (root/'control').read_text() else '0.5.26' if 'Version: 0.5.26\n' in (root/'control').read_text() else '0.5.25'
  assert (root/'control').read_text().count('Version: '+version+'\n')==1
- if version=='0.5.33':
+ if version=='0.5.34':
+  import cpu_path_scope
+  cpu_path_scope.audit(root)
+ elif version=='0.5.33':
   import smart_load_scope
   smart_load_scope.audit(root)
  elif version=='0.5.32':
@@ -40,6 +43,11 @@ def audit(root):
  return True
 def project_024(root,dest):
  root=Path(root);dest=Path(dest)
+ if 'Version: 0.5.34\n' in (root/'control').read_text():
+  import cpu_path_scope
+  with tempfile.TemporaryDirectory(prefix='low-load-033-') as tmp:
+   previous=cpu_path_scope.project_033(root,Path(tmp)/'repo')
+   return project_024(previous,dest)
  if 'Version: 0.5.33\n' in (root/'control').read_text():
   import smart_load_scope
   with tempfile.TemporaryDirectory(prefix='low-load-032-') as tmp:

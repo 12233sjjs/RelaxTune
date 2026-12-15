@@ -8,10 +8,15 @@
 static inline BOOL RTFCUShouldPreserveScrollTiming(CAAnimation *animation) {
     if (![animation isKindOfClass:[CAPropertyAnimation class]]) return NO;
     NSString *path = ((CAPropertyAnimation *)animation).keyPath;
-    return [path isEqualToString:@"bounds"] ||
-           [path isEqualToString:@"bounds.origin"] ||
-           [path isEqualToString:@"bounds.origin.x"] ||
-           [path isEqualToString:@"bounds.origin.y"];
+    // The protected literals are ASCII. Reject impossible UTF-16 lengths
+    // before exact comparison; never cache a mutable animation's key path.
+    switch (path.length) {
+        case 6:  return [path isEqualToString:@"bounds"];
+        case 13: return [path isEqualToString:@"bounds.origin"];
+        case 15: return [path isEqualToString:@"bounds.origin.x"] ||
+                        [path isEqualToString:@"bounds.origin.y"];
+        default: return NO;
+    }
 }
 
 static inline BOOL RTFCUShouldTimeScale(CAAnimation *animation, BOOL enabled,

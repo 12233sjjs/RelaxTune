@@ -1,6 +1,6 @@
 Package: com.12233sjjs.relaxtune
 Name: cc优化系统
-Version: 0.5.33
+Version: 0.5.34
 Architecture: iphoneos-arm64
 Description: TEST: Performance, balanced and saving profiles for desktop timing and optional background work; no CPU frequency override.
 Maintainer: 12233sjjs

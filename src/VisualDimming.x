@@ -66,11 +66,17 @@ static BOOL RTVisualTargetAllowed(id icon) {
     if (![icon respondsToSelector:getter] ||
         !RTVisualObjectSignature([icon methodSignatureForSelector:getter])) return NO;
     NSString *identifier = ((id (*)(id, SEL))objc_msgSend)(icon, getter);
-    if (![identifier isKindOfClass:NSString.class] || !identifier.length ||
-        identifier.length > 255 || [identifier caseInsensitiveCompare:@"com.apple.springboard"] == NSOrderedSame) return NO;
+    if (![identifier isKindOfClass:NSString.class]) return NO;
+    NSUInteger length = identifier.length;
+    if (!length || length > 255 ||
+        [identifier caseInsensitiveCompare:@"com.apple.springboard"] == NSOrderedSame) return NO;
+    // Bounded stack copy, never persisted. Keep the original ASCII grammar
+    // and the per-query exclusion check on the original NSString.
+    unichar units[255];
+    [identifier getCharacters:units range:NSMakeRange(0, length)];
     BOOL component = NO, dotted = NO;
-    for (NSUInteger i = 0; i < identifier.length; i++) {
-        unichar ch = [identifier characterAtIndex:i];
+    for (NSUInteger i = 0; i < length; i++) {
+        unichar ch = units[i];
         if (ch == '.') {
             if (!component) return NO;
             component = NO; dotted = YES;
