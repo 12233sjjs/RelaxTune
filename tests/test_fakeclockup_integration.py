@@ -258,6 +258,7 @@ def check_library(library, packaged=False):
                "MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.dylib"}
     if packaged:
         allowed.add("MobileSubstrate/DynamicLibraries/RelaxTune.dylib")
+        allowed.add("MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib")
     dylibs = {p.relative_to(library).as_posix() for p in library.rglob("*.dylib") if p.is_file()}
     assert dylibs == allowed, ("Unexpected/duplicate engine dylibs", dylibs ^ allowed)
     # Also catch active engines/preferences copied under extensionless names;

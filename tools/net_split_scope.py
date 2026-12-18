@@ -29,7 +29,7 @@ DELTA = {
     '.github/workflows/build.yml': 'd131d4c8115f3b54f80d4fe831ffd3377ad70b85af4fa2250f7e1d1b39b90278',
     'tools/cpu_path_scope.py': '9bca1715f54fdb4e076c5cdee5610e19c9963a621ca19f0e27cd6bdb2a60345f',
     'tests/test_startup_reads.py': '999c06d8b7221022b70e4a6ad740a8386093957fea034ec6b6203f6015453416',
-    'tests/test_fakeclockup_integration.py': '9c6868aabd9bc8a1555eae60cd0491db2ffbf3606d2bfe5d077903b1641e0ac9',
+    'tests/test_fakeclockup_integration.py': '7b2f390818410ba7d73d03d104bdd430240c5081b0f7a4fc857ba929209e7199',
 }
 ADDED = {
     'RelaxTuneNet.plist': 'e49a67582a6c2612aa6f6195f9c1213e34223ebfe59c626aefb755604a9a1919',
