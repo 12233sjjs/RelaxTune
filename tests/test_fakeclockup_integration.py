@@ -442,7 +442,10 @@ def check_removed_package(package):
         for name in ('manifest.json','NOTICE'):
             shutil.copy2(historical / 'layout/Library/ccSystem/FakeClockUp' / name,
                          projected / 'ccSystem/FakeClockUp' / name)
-        assert sum(1 for p in projected.rglob("*") if p.is_file() and not p.is_symlink()) == 25
+        # The projection is the live payload plus the two frozen provider files;
+        # the live count moves with the package, so do not pin a literal.
+        live = sum(1 for p in library.rglob("*") if p.is_file() and not p.is_symlink())
+        assert sum(1 for p in projected.rglob("*") if p.is_file() and not p.is_symlink()) == live + 2
         original = ROOT
         try:
             ROOT = historical
