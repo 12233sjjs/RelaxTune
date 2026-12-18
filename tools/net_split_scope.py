@@ -20,7 +20,7 @@ DELTA = {
     'tools/remove_high_refresh_scope.py': 'd580ab7114012eb13f26738b437627f4408ca51c56adba3016854de07f55b89e',
     'tools/visual_dimming_scope.py': '9d730f987de91cde55b621522aa023110e286afb96f64f9c92d2543cf08ae97c',
     'tests/test_scroll_package.py': 'f6dbfe28125277cfd219b036d6ffffdd49b4652cb0742d09ff48fd8887919c45',
-    'tests/test_promotion_adapter.py': '838755cd3968a15136d0cee3c80e6992499e56286547b167e9338b8963c4347b',
+    'tests/test_promotion_adapter.py': 'df84edf998bcef7a0e504fe48dee041c96a682eb4a0cf4c30ffcf0d530f452a8',
     'tests/test_lightweight.py': 'f75cf1b8ea213fb2ed8dfa96177fcd9ef64644fad968559fa2929ea7887e0883',
     'tests/test_preferences.py': 'a9daabe28dcd781ab39c154e6f5dd1992af102b67eeab0511bc189e04681d20d',
     'tests/test_lazy_network.py': '41e045982e29c09011942c303c6f64a1b5f4d56e6a60dfb342a09ff18c4a2ed0',
