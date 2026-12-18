@@ -27,6 +27,7 @@ DELTA = {
     'tests/test_fcu_process_lifecycle.py': 'dd456c21c5d6fe7255f824356b840c0e4a9eda5cef8661ba618f0898620321b5',
     'tests/test_balanced_power.py': 'd3e21edcdd8e89c380a4c30af791fa06e85639d56667e167163c89fe1bf5662c',
     '.github/workflows/build.yml': 'd131d4c8115f3b54f80d4fe831ffd3377ad70b85af4fa2250f7e1d1b39b90278',
+    'tools/cpu_path_scope.py': '9bca1715f54fdb4e076c5cdee5610e19c9963a621ca19f0e27cd6bdb2a60345f',
 }
 ADDED = {
     'RelaxTuneNet.plist': 'e49a67582a6c2612aa6f6195f9c1213e34223ebfe59c626aefb755604a9a1919',

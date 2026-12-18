@@ -58,10 +58,19 @@ def audit(root=ROOT):
     return True
 
 
+def audit_current(root):
+    # .36 moved the tree past this scope; the split itself is bounded by
+    # net_split_scope, so a current tree is admitted only through that scope.
+    if 'Version: 0.5.36\n' in (Path(root)/'control').read_text():
+        import net_split_scope
+        return net_split_scope.audit(root)
+    return audit(root)
+
+
 def project_033(root, dest):
     root, dest = Path(root).resolve(), Path(dest).resolve()
     require(not dest.exists() and not dest.is_relative_to(root), 'Expected new external destination')
-    audit(root)
+    audit_current(root)
     subprocess.run(['git','clone','-q','--local','--shared','--no-checkout',str(root),str(dest)], check=True)
     git(dest,'checkout','-q','--detach',BASE)
     require(git(dest,'rev-parse','HEAD').decode().strip() == BASE, 'Bad projected HEAD')
@@ -75,7 +84,7 @@ def audited_original(root, name):
 
 
 if __name__ == '__main__':
-    audit()
+    audit_current(ROOT)
     if '--history' in sys.argv:
         with tempfile.TemporaryDirectory() as tmp:
             prior = project_033(ROOT, Path(tmp)/'prior')
