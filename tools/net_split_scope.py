@@ -26,7 +26,7 @@ DELTA = {
     'tests/test_lazy_network.py': 'ec5bf669bac036f7a621522598b8d0665a43bc1afc577eba6d876c05f227e5c7',
     'tests/test_fcu_process_lifecycle.py': 'dd456c21c5d6fe7255f824356b840c0e4a9eda5cef8661ba618f0898620321b5',
     'tests/test_balanced_power.py': 'd3e21edcdd8e89c380a4c30af791fa06e85639d56667e167163c89fe1bf5662c',
-    '.github/workflows/build.yml': '69c984485e7517c464d3082adff5b0b2ac31b6ea2ae713882319b214ae6a523f',
+    '.github/workflows/build.yml': 'd131d4c8115f3b54f80d4fe831ffd3377ad70b85af4fa2250f7e1d1b39b90278',
 }
 ADDED = {
     'RelaxTuneNet.plist': 'e49a67582a6c2612aa6f6195f9c1213e34223ebfe59c626aefb755604a9a1919',
