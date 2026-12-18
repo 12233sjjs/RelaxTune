@@ -12,7 +12,7 @@ def verify_package(package):
     lib=libs[0]; names={p.name for p in lib.rglob('*') if p.is_file()}
     assert PROVIDER not in names and FILTER not in names
     dyn={p.name for p in (lib/'MobileSubstrate/DynamicLibraries').glob('*.dylib') if p.is_file()}
-    assert dyn=={'RelaxTune.dylib','FakeClockUp.dylib'},dyn
+    assert dyn=={'RelaxTune.dylib','RelaxTuneNet.dylib','FakeClockUp.dylib'},dyn
     binary=(lib/'MobileSubstrate/DynamicLibraries/RelaxTune.dylib').read_bytes()
     for token in (b'@loader_path/RelaxTuneProMotion120.dylib',b'RTRefreshRateDidChange',b'RTHighRefresh',b'HighRefresh'):
         assert token not in binary,('high-refresh runtime residue',token)
