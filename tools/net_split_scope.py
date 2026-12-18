@@ -27,7 +27,7 @@ DELTA = {
     'tests/test_fcu_process_lifecycle.py': 'dd456c21c5d6fe7255f824356b840c0e4a9eda5cef8661ba618f0898620321b5',
     'tests/test_balanced_power.py': 'd3e21edcdd8e89c380a4c30af791fa06e85639d56667e167163c89fe1bf5662c',
     '.github/workflows/build.yml': 'c56dcd36f4fbbc3b674ba4c34932121540d03d11623051274509fcb28749767b',
-    'tools/cpu_path_scope.py': '9bca1715f54fdb4e076c5cdee5610e19c9963a621ca19f0e27cd6bdb2a60345f',
+    'tools/cpu_path_scope.py': '63641fdc900264816257948e4b56358a0cfe3858749a4d5e208beebdd68258cc',
     'tests/test_startup_reads.py': '999c06d8b7221022b70e4a6ad740a8386093957fea034ec6b6203f6015453416',
     'tests/test_fakeclockup_integration.py': 'e8c6f027ed47d8aee45486ed982bf23de113e4bbb2fa7c1da8b16fd9a0773a7a',
 }

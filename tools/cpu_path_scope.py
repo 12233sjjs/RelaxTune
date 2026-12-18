@@ -61,7 +61,7 @@ def audit(root=ROOT):
 def audit_current(root):
     # .36 moved the tree past this scope; the split itself is bounded by
     # net_split_scope, so a current tree is admitted only through that scope.
-    if 'Version: 0.5.36\n' in (Path(root)/'control').read_text():
+    if 'Version: 0.5.34\n' not in (Path(root)/'control').read_text():
         import net_split_scope
         return net_split_scope.audit(root)
     return audit(root)
