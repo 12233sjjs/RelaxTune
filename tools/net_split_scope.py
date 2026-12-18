@@ -20,7 +20,7 @@ DELTA = {
     'tools/remove_high_refresh_scope.py': 'd580ab7114012eb13f26738b437627f4408ca51c56adba3016854de07f55b89e',
     'tools/visual_dimming_scope.py': '9d730f987de91cde55b621522aa023110e286afb96f64f9c92d2543cf08ae97c',
     'tests/test_scroll_package.py': 'f6dbfe28125277cfd219b036d6ffffdd49b4652cb0742d09ff48fd8887919c45',
-    'tests/test_promotion_adapter.py': '9ca98fd7e573a7d33cf5b506f2905a11c4ce4549837760c2dad196519395824f',
+    'tests/test_promotion_adapter.py': 'cd4ee898ccab96662ac38b9798f13b2fe5d536ff0673874245fc06ad10c8353b',
     'tests/test_lightweight.py': 'f75cf1b8ea213fb2ed8dfa96177fcd9ef64644fad968559fa2929ea7887e0883',
     'tests/test_preferences.py': 'a9daabe28dcd781ab39c154e6f5dd1992af102b67eeab0511bc189e04681d20d',
     'tests/test_lazy_network.py': '41e045982e29c09011942c303c6f64a1b5f4d56e6a60dfb342a09ff18c4a2ed0',
@@ -29,7 +29,7 @@ DELTA = {
     '.github/workflows/build.yml': 'c56dcd36f4fbbc3b674ba4c34932121540d03d11623051274509fcb28749767b',
     'tools/cpu_path_scope.py': '63641fdc900264816257948e4b56358a0cfe3858749a4d5e208beebdd68258cc',
     'tests/test_startup_reads.py': 'ec3e4df2a415b3b73a30f468e0e5b875bb00ffea1f272b45a5e232ce02da00d1',
-    'tests/test_fakeclockup_integration.py': 'e8c6f027ed47d8aee45486ed982bf23de113e4bbb2fa7c1da8b16fd9a0773a7a',
+    'tests/test_fakeclockup_integration.py': 'e773ea9776e532b71e7ead7dd95185a740e95ecfece52105cb0a5bf6a98a022a',
 }
 ADDED = {
     'RelaxTuneNet.plist': 'e49a67582a6c2612aa6f6195f9c1213e34223ebfe59c626aefb755604a9a1919',
