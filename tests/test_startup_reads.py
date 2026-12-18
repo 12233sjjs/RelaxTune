@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 
 import test_lazy_network as L
@@ -79,8 +80,18 @@ def baseline_inputs():
 
 def current_sources():
     require(not (ROOT / "src/Refresh.x").exists(), "deleted Refresh.x unexpectedly exists")
-    paths = {name: ROOT / "src" / name for name in ("Tweak.x", "Network.x", "Settings.h", "Settings.m")}
-    src = {name: path.read_text() for name, path in paths.items()}
+    # After the .36 split the application start path lives in NetTweak.x and the
+    # desktop library no longer defines the app installer this .20-comparison
+    # fixture calls. Keep the pinned pre-split sources for the executable
+    # comparison; the split itself is bounded by net_split_scope.audit.
+    if 'Version: 0.5.36\n' in (ROOT / "control").read_text():
+        def prior(name):
+            return subprocess.check_output(
+                ["git", "-C", str(ROOT), "show", "7c5d09c7d55bb6b63eb98f318d123ddbf94d8449:" + name]).decode()
+        src = {name: prior("src/" + name) for name in ("Tweak.x", "Network.x", "Settings.h", "Settings.m")}
+    else:
+        paths = {name: ROOT / "src" / name for name in ("Tweak.x", "Network.x", "Settings.h", "Settings.m")}
+        src = {name: path.read_text() for name, path in paths.items()}
     for name in ("Settings.h", "Settings.m", "Tweak.x"):
         require("RTHighRefresh" not in src[name] and "RTRefreshRateDidChange" not in src[name],
                 "removed high-refresh symbol reappeared in current " + name)

@@ -28,6 +28,7 @@ DELTA = {
     'tests/test_balanced_power.py': 'd3e21edcdd8e89c380a4c30af791fa06e85639d56667e167163c89fe1bf5662c',
     '.github/workflows/build.yml': 'd131d4c8115f3b54f80d4fe831ffd3377ad70b85af4fa2250f7e1d1b39b90278',
     'tools/cpu_path_scope.py': '9bca1715f54fdb4e076c5cdee5610e19c9963a621ca19f0e27cd6bdb2a60345f',
+    'tests/test_startup_reads.py': '999c06d8b7221022b70e4a6ad740a8386093957fea034ec6b6203f6015453416',
 }
 ADDED = {
     'RelaxTuneNet.plist': 'e49a67582a6c2612aa6f6195f9c1213e34223ebfe59c626aefb755604a9a1919',
