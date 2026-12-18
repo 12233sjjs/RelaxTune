@@ -272,8 +272,6 @@ jobs:
           for relative in (
               'MobileSubstrate/DynamicLibraries/RelaxTune.dylib',
               'MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib',
-              'MobileSubstrate/DynamicLibraries/RelaxTune.plist',
-              'MobileSubstrate/DynamicLibraries/RelaxTuneNet.plist',
               'MobileSubstrate/DynamicLibraries/FakeClockUp.dylib',
               'PreferenceBundles/RelaxTunePrefs.bundle/RelaxTunePrefs',
               'PreferenceBundles/FakeClockUp.bundle/FakeClockUp',
@@ -283,6 +281,10 @@ jobs:
               for command in (['file', str(path)], ['lipo', '-archs', str(path)], ['otool', '-L', str(path)]):
                   subprocess.run(command, check=True)
           assert not list(root.rglob('RelaxTuneAudio.dylib')), 'Audio module must not be packaged'
+          # Filters are property lists, not Mach-O; the loop above is binaries only.
+          for relative in ('MobileSubstrate/DynamicLibraries/RelaxTune.plist',
+                           'MobileSubstrate/DynamicLibraries/RelaxTuneNet.plist'):
+              assert (library / relative).is_file(), relative
           # Application processes must only ever load the network library.
           import plistlib
           desktop = plistlib.loads((library / 'MobileSubstrate/DynamicLibraries/RelaxTune.plist').read_bytes())
