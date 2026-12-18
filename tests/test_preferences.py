@@ -31,8 +31,10 @@ if len(sys.argv) > 1:
                 f"Pinned provider/filter bytes under renamed path: {candidate}"
     dynlib_names = {p.name for p in (library / "MobileSubstrate/DynamicLibraries").glob("*.dylib")
                     if p.is_file() and not p.is_symlink()}
-    assert dynlib_names == {"RelaxTune.dylib", "RelaxTuneNet.dylib", "FakeClockUp.dylib"}, dynlib_names
-    assert sum(1 for p in library.rglob("*") if p.is_file() and not p.is_symlink()) == 25
+    assert dynlib_names == {"RelaxTune.dylib", "FakeClockUp.dylib"}, dynlib_names
+    assert not (library / "MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib").exists(), \
+        "Application injection must be optional"
+    assert sum(1 for p in library.rglob("*") if p.is_file() and not p.is_symlink()) == 23
     entry_file = library / "PreferenceLoader/Preferences/RelaxTune.plist"
     bundle = library / "PreferenceBundles/RelaxTunePrefs.bundle"
     info_file = bundle / "Info.plist"
@@ -61,8 +63,11 @@ else:
 assert read(filter_file)["Filter"]["Bundles"] == [
     "com.apple.springboard", "com.apple.springboard.SpringBoardOutofCallUI"
 ], "Desktop library must not be injected into applications"
-assert read(filter_file.parent / "RelaxTuneNet.plist")["Filter"]["Bundles"] == ["com.apple.UIKit"], \
-    "Network library must stay the only application-side injection"
+# Source trees keep RelaxTuneNet.plist as the optional module's build input; the
+# shipped desktop package must not contain it next to the desktop filter.
+if filter_file.parent.name == "DynamicLibraries":
+    assert not (filter_file.parent / "RelaxTuneNet.plist").exists(), \
+        "Desktop package must not ship an application-facing filter"
 
 entry = read(entry_file)["entry"]
 info = read(info_file)

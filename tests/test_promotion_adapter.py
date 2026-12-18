@@ -12,7 +12,8 @@ def verify_package(package):
     lib=libs[0]; names={p.name for p in lib.rglob('*') if p.is_file()}
     assert PROVIDER not in names and FILTER not in names
     dyn={p.name for p in (lib/'MobileSubstrate/DynamicLibraries').glob('*.dylib') if p.is_file()}
-    assert dyn=={'RelaxTune.dylib','RelaxTuneNet.dylib','FakeClockUp.dylib'},dyn
+    assert dyn=={'RelaxTune.dylib','FakeClockUp.dylib'},dyn
+    assert not (library/'MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib').exists(), 'network module must be optional'
     binary=(lib/'MobileSubstrate/DynamicLibraries/RelaxTune.dylib').read_bytes()
     for token in (b'@loader_path/RelaxTuneProMotion120.dylib',b'RTRefreshRateDidChange',b'RTHighRefresh',b'HighRefresh'):
         assert token not in binary,('high-refresh runtime residue',token)
@@ -42,6 +43,6 @@ assert 'src/Refresh.x' not in make and 'src/AdaptiveRefresh.x' not in make
 assert hashlib.sha256((FIX/'src/Refresh.x').read_bytes()).hexdigest()==rows['src/Refresh.x']['sha256'], 'Pinned historical loader source unavailable'
 assert plistlib.loads((R/'RelaxTune.plist').read_bytes())['Filter']['Bundles']==['com.apple.springboard','com.apple.springboard.SpringBoardOutofCallUI'], 'Desktop library must not be injected into applications'
 assert plistlib.loads((R/'RelaxTuneNet.plist').read_bytes())['Filter']['Bundles']==['com.apple.UIKit'], 'Network library filter drift'
-assert 'Version: 0.5.36\n' in (R/'control').read_text()
+assert 'Version: 0.5.37\n' in (R/'control').read_text()
 if len(sys.argv)>1: verify_package(sys.argv[1])
 print('PASS: current source/package excludes 120Hz module; fixed .20 provider/filter remain test inputs only')

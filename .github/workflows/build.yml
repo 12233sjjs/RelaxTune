@@ -271,7 +271,6 @@ jobs:
           library = libraries[0]
           for relative in (
               'MobileSubstrate/DynamicLibraries/RelaxTune.dylib',
-              'MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib',
               'MobileSubstrate/DynamicLibraries/FakeClockUp.dylib',
               'PreferenceBundles/RelaxTunePrefs.bundle/RelaxTunePrefs',
               'PreferenceBundles/FakeClockUp.bundle/FakeClockUp',
@@ -281,19 +280,16 @@ jobs:
               for command in (['file', str(path)], ['lipo', '-archs', str(path)], ['otool', '-L', str(path)]):
                   subprocess.run(command, check=True)
           assert not list(root.rglob('RelaxTuneAudio.dylib')), 'Audio module must not be packaged'
-          # Filters are property lists, not Mach-O; the loop above is binaries only.
-          for relative in ('MobileSubstrate/DynamicLibraries/RelaxTune.plist',
-                           'MobileSubstrate/DynamicLibraries/RelaxTuneNet.plist'):
-              assert (library / relative).is_file(), relative
+          # Application injection is optional: the desktop package must ship no
+          # network library and no application-facing filter at all.
+          for name in ('RelaxTuneNet.dylib', 'RelaxTuneNet.plist'):
+              assert not (library / 'MobileSubstrate/DynamicLibraries' / name).exists(), name
+          assert (library / 'MobileSubstrate/DynamicLibraries/RelaxTune.plist').is_file()
           # Application processes must only ever load the network library.
           import plistlib
           desktop = plistlib.loads((library / 'MobileSubstrate/DynamicLibraries/RelaxTune.plist').read_bytes())
           assert desktop == {'Filter': {'Bundles': ['com.apple.springboard', 'com.apple.springboard.SpringBoardOutofCallUI']}}, desktop
-          net = plistlib.loads((library / 'MobileSubstrate/DynamicLibraries/RelaxTuneNet.plist').read_bytes())
-          assert net == {'Filter': {'Bundles': ['com.apple.UIKit']}}, net
-          net_bytes = (library / 'MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib').stat().st_size
-          desktop_bytes = (library / 'MobileSubstrate/DynamicLibraries/RelaxTune.dylib').stat().st_size
-          assert net_bytes < desktop_bytes, (net_bytes, desktop_bytes)
+
           PY
           dpkg-deb --info packages/*.deb
           dpkg-deb --contents packages/*.deb
@@ -328,6 +324,36 @@ jobs:
             echo "Device validation: NOT PERFORMED"
           } > packages/BUILD-INFO-${{ matrix.scheme }}.txt
           (cd packages && shasum -a 256 *.deb > SHA256-${{ matrix.scheme }}.txt)
+      - name: Build optional network module package
+        run: |
+          python3 - <<'PY'
+          import shutil, subprocess
+          from pathlib import Path
+          version = next(line.split(':', 1)[1].strip() for line in Path('control').read_text().splitlines()
+                         if line.startswith('Version:'))
+          root = Path('packages/net')
+          shutil.rmtree(root, ignore_errors=True)
+          lib = root / 'Library/MobileSubstrate/DynamicLibraries'
+          lib.mkdir(parents=True)
+          shutil.copy2(Path('.theos/obj/RelaxTuneNet.dylib'), lib / 'RelaxTuneNet.dylib')
+          shutil.copy2(Path('RelaxTuneNet.plist'), lib / 'RelaxTuneNet.plist')
+          (lib / 'RelaxTuneNet.dylib').chmod(0o755)
+          (root / 'DEBIAN').mkdir()
+          (root / 'DEBIAN/control').write_text(
+              'Package: com.12233sjjs.relaxtune.net\n'
+              'Name: cc优化系统 网络模块\n'
+              f'Version: {version}\n'
+              'Architecture: iphoneos-arm64e\n'
+              'Description: 可选模块：为普通应用安装 socket 与 NSURLSession 钩子；不安装时应用进程零注入。\n'
+              'Section: Tweaks\n'
+              f'Depends: com.12233sjjs.relaxtune (= {version}), mobilesubstrate\n'
+              'Maintainer: 12233sjjs\n'
+              'Author: 12233sjjs\n')
+          deb = Path(f'packages/com.12233sjjs.relaxtune.net_{version}_iphoneos-arm64e.deb')
+          subprocess.run(['dpkg-deb', '-b', str(root), str(deb)], check=True)
+          assert (lib / 'RelaxTuneNet.dylib').is_file()
+          print(deb, deb.stat().st_size)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

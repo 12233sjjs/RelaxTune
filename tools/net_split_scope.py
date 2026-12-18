@@ -9,27 +9,27 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = '7c5d09c7d55bb6b63eb98f318d123ddbf94d8449'
 TREE = '37150099d6b4ca7539a6dd04ecfeb043068bccf0'
 DELTA = {
-    'control': '2cc5bd98f241ad21a85c4b5f8a3e726c8770ac6fc9303fe2cca1a6a9d526597f',
-    'RELEASE_NOTES.md': '3fa887c4a25f6faed8a9f4363faee3be8bbee7dfa0d9a2dd8a674ddc1fb0861b',
-    'Makefile': '0a03e6222cfc46885f02ac315f03257d37c13747c8fb021c844d6398bd69226a',
+    'control': 'b2787f692e69460e2437b0ac2b4d86e59b9c0e0d38451474dac854740ecb4781',
+    'RELEASE_NOTES.md': '096b7df37bc1a37c6a090eb4ad20d6007e03bf1bdab4985c704110064055dd85',
+    'Makefile': 'fd2c53e156b7b6bdfc6b49e4701e3653ab66ae6d79e9f398bc17dff3b31e70f8',
     'RelaxTune.plist': 'c710dc7b4ac5b8ecc52eec0f009c3d02cd399c15c61b4abd3f899d0414b6bb47',
     'src/Tweak.x': 'ba836b7c0ce8ab04bf3b7baa20ddcc61d06ecebc3dff7e8c48a305f927bb5a24',
-    'third_party/fakeclockup/compatibility-source.json': '6f4994324e4bc6274befe9567a535a05c3c296d2475b4d2c603bef6bb9117d35',
-    'layout/Library/ccSystem/FakeClockUp/compatibility-source.json': '6f4994324e4bc6274befe9567a535a05c3c296d2475b4d2c603bef6bb9117d35',
-    'tools/audio_cleanup_scope.py': '0ea8a1d17273550fa2fa43089116f3994a1e352205117735dd68733a4d091662',
-    'tools/remove_high_refresh_scope.py': '77ea6dacb2e9398f25343827ca34cfb0ffb1c121dc41c124fa5aad66b9159610',
-    'tools/visual_dimming_scope.py': '8eb1b9570cd9a03819e7d1d9fe49bd5568259fce4d3e9eef8230c5e621de77fe',
+    'third_party/fakeclockup/compatibility-source.json': '2dd6ba7a0c18a5d8dcf22f044382d3989834ea4fd0783976db22d7a64e00e295',
+    'layout/Library/ccSystem/FakeClockUp/compatibility-source.json': '2dd6ba7a0c18a5d8dcf22f044382d3989834ea4fd0783976db22d7a64e00e295',
+    'tools/audio_cleanup_scope.py': '8a084208532a9e5af0672d815eec9c4381ba9e6d8110d18b6727d96bd7d83880',
+    'tools/remove_high_refresh_scope.py': 'd580ab7114012eb13f26738b437627f4408ca51c56adba3016854de07f55b89e',
+    'tools/visual_dimming_scope.py': '9d730f987de91cde55b621522aa023110e286afb96f64f9c92d2543cf08ae97c',
     'tests/test_scroll_package.py': 'f6dbfe28125277cfd219b036d6ffffdd49b4652cb0742d09ff48fd8887919c45',
-    'tests/test_promotion_adapter.py': 'c1e1075dbe921b3b0d2cfceab8be519111cd74bd5a3654aee46da16c36716a35',
-    'tests/test_lightweight.py': '3cd5930b6bec2c4e050e1eeae07048386f022474c6729572597dae45b25130f3',
-    'tests/test_preferences.py': '96e2d6417ad0323d58bb7e1697e42ec7854688680e3633f9a49eb934a3a14290',
+    'tests/test_promotion_adapter.py': '838755cd3968a15136d0cee3c80e6992499e56286547b167e9338b8963c4347b',
+    'tests/test_lightweight.py': 'f75cf1b8ea213fb2ed8dfa96177fcd9ef64644fad968559fa2929ea7887e0883',
+    'tests/test_preferences.py': 'a9daabe28dcd781ab39c154e6f5dd1992af102b67eeab0511bc189e04681d20d',
     'tests/test_lazy_network.py': 'ec5bf669bac036f7a621522598b8d0665a43bc1afc577eba6d876c05f227e5c7',
     'tests/test_fcu_process_lifecycle.py': 'dd456c21c5d6fe7255f824356b840c0e4a9eda5cef8661ba618f0898620321b5',
     'tests/test_balanced_power.py': 'd3e21edcdd8e89c380a4c30af791fa06e85639d56667e167163c89fe1bf5662c',
-    '.github/workflows/build.yml': '3df06ec610fc0c3c47a032e7001e9f153be1b394e9bfb9e5b8c42d2fb2a385f5',
+    '.github/workflows/build.yml': 'c56dcd36f4fbbc3b674ba4c34932121540d03d11623051274509fcb28749767b',
     'tools/cpu_path_scope.py': '9bca1715f54fdb4e076c5cdee5610e19c9963a621ca19f0e27cd6bdb2a60345f',
     'tests/test_startup_reads.py': '999c06d8b7221022b70e4a6ad740a8386093957fea034ec6b6203f6015453416',
-    'tests/test_fakeclockup_integration.py': '7b2f390818410ba7d73d03d104bdd430240c5081b0f7a4fc857ba929209e7199',
+    'tests/test_fakeclockup_integration.py': 'e8c6f027ed47d8aee45486ed982bf23de113e4bbb2fa7c1da8b16fd9a0773a7a',
 }
 ADDED = {
     'RelaxTuneNet.plist': 'e49a67582a6c2612aa6f6195f9c1213e34223ebfe59c626aefb755604a9a1919',
@@ -93,6 +93,8 @@ def audit(root=ROOT):
     make = (root/'Makefile').read_text()
     require('TWEAK_NAME = RelaxTune RelaxTuneNet FakeClockUp' in make, 'Network library not declared')
     require('RelaxTuneNet_FILES = src/NetTweak.x src/NetSettings.m' in make, 'Network sources drift')
+    require('before-package::' in make and "name 'RelaxTuneNet.dylib' -delete" in make,
+            'Optional module must be excluded from the desktop package')
     require('src/Network.x' not in make.split('RelaxTuneNet_FILES')[0].split('RelaxTune_FILES')[1][:200],
             'Desktop library still compiles the socket module')
     return True

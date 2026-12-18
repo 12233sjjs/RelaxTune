@@ -1,3 +1,10 @@
+## 0.5.37 TEST：应用侧注入改为可选模块
+
+- 默认包装机后，普通应用进程不再加载任何本插件的库：主包不含 RelaxTuneNet.dylib 与其过滤器，`before-package` 在打包阶段移除该模块。
+- 新增独立可选包 `com.12233sjjs.relaxtune.net`，只有主动安装的用户才会在应用进程获得 socket 与 NSURLSession 钩子；该包依赖主包同版本。
+- 桌面库、FakeClockUp 引擎、三档模式、温控与回收逻辑均未改动；主包负载与 0.5.34 一致（2 个 dylib、23 个文件）。
+- 未在真机验证应用冷启动、注入延迟、耗电或网络行为；未测量可选模块的实际收益。
+
 ## 0.5.36 TEST：拆分注入，普通应用不再加载桌面库
 
 - 新增 RelaxTuneNet.dylib，只含 socket 与 NSURLSession 钩子，过滤器仅 com.apple.UIKit；应用进程启动只读 Enabled、Network、TCPNoDelay 三个键，不再注册桌面、温控或回收相关通知。

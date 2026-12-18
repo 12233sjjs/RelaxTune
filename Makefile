@@ -38,6 +38,14 @@ endif
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 
+# Application injection is optional: the default package must leave app
+# processes untouched. RelaxTuneNet is built, staged for inspection and shipped
+# only inside the separate com.12233sjjs.relaxtune.net package.
+before-package::
+	@find "$(THEOS_STAGING_DIR)" -name 'RelaxTuneNet.dylib' -delete 2>/dev/null || true
+	@find "$(THEOS_STAGING_DIR)" -name 'RelaxTuneNet.plist' -delete 2>/dev/null || true
+	@echo "RelaxTuneNet: excluded from the desktop package (optional module)"
+
 BUNDLE_NAME = RelaxTunePrefs
 RelaxTunePrefs_FILES = prefs/RootController.m
 RelaxTunePrefs_INSTALL_PATH = /Library/PreferenceBundles

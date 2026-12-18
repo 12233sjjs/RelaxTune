@@ -258,7 +258,6 @@ def check_library(library, packaged=False):
                "MobileSubstrate/DynamicLibraries/RelaxTuneProMotion120.dylib"}
     if packaged:
         allowed.add("MobileSubstrate/DynamicLibraries/RelaxTune.dylib")
-        allowed.add("MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib")
     dylibs = {p.relative_to(library).as_posix() for p in library.rglob("*.dylib") if p.is_file()}
     assert dylibs == allowed, ("Unexpected/duplicate engine dylibs", dylibs ^ allowed)
     # Also catch active engines/preferences copied under extensionless names;
@@ -404,10 +403,11 @@ def check_removed_package(package):
     active_dylibs = {p.relative_to(library).as_posix() for p in library.rglob("*.dylib")
                      if p.is_file() and not p.is_symlink()}
     assert active_dylibs == {"MobileSubstrate/DynamicLibraries/RelaxTune.dylib",
-                             "MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib",
                              "MobileSubstrate/DynamicLibraries/FakeClockUp.dylib"}, active_dylibs
+    assert not (library / "MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib").exists(), \
+        "application injection is optional and must not ship by default"
     payload_count = sum(1 for p in library.rglob("*") if p.is_file() and not p.is_symlink())
-    assert payload_count == 25, ("package must contain 25 regular payload files", payload_count)
+    assert payload_count == 23, ("desktop package must contain 23 regular payload files", payload_count)
     root_plist = plist(library / "PreferenceBundles/RelaxTunePrefs.bundle/Root.plist")
     assert not any(item.get("key") == "HighRefresh" or item.get("label") == "刷新率"
                    for item in root_plist["items"])
