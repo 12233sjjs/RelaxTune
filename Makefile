@@ -10,14 +10,20 @@ endif
 
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME = RelaxTune FakeClockUp
+TWEAK_NAME = RelaxTune RelaxTuneNet FakeClockUp
 # Keep the .12 donor in layout only as a pinned input; Theos stages this source
 # rebuild over it. CI compares the installed engine byte-for-byte to its product.
 FakeClockUp_FILES = src/FakeClockUpCompatibility.x
 FakeClockUp_FRAMEWORKS = UIKit QuartzCore Foundation CoreFoundation
 FakeClockUp_CFLAGS = -fobjc-arc -Isrc
 FakeClockUp_LDFLAGS = -lroothide
-RelaxTune_FILES = src/Tweak.x src/VisualDimming.x src/Network.x src/Settings.m
+RelaxTune_FILES = src/Tweak.x src/VisualDimming.x src/Settings.m
+# Application processes load only this library: socket + NSURLSession, three
+# preference keys, no desktop timing, no thermal or visual work.
+RelaxTuneNet_FILES = src/NetTweak.x src/NetSettings.m
+RelaxTuneNet_FRAMEWORKS = UIKit Foundation CoreFoundation
+RelaxTuneNet_CFLAGS = -Isrc
+RelaxTuneNet_OBJCFLAGS = -fobjc-arc
 RelaxTune_FRAMEWORKS = UIKit QuartzCore Foundation
 RelaxTune_CFLAGS = -Isrc
 RelaxTune_OBJCFLAGS = -fobjc-arc
@@ -25,6 +31,8 @@ RelaxTune_OBJCFLAGS = -fobjc-arc
 ifeq ($(THEOS_PACKAGE_SCHEME),roothide)
 RelaxTune_CFLAGS += -DRT_ROOTHIDE=1
 RelaxTune_LDFLAGS += -lroothide
+RelaxTuneNet_CFLAGS += -DRT_ROOTHIDE=1
+RelaxTuneNet_LDFLAGS += -lroothide
 RelaxTunePrefs_LDFLAGS += -lroothide
 endif
 

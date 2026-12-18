@@ -1,3 +1,10 @@
+## 0.5.36 TEST：拆分注入，普通应用不再加载桌面库
+
+- 新增 RelaxTuneNet.dylib，只含 socket 与 NSURLSession 钩子，过滤器仅 com.apple.UIKit；应用进程启动只读 Enabled、Network、TCPNoDelay 三个键，不再注册桌面、温控或回收相关通知。
+- RelaxTune.dylib 过滤器收窄为 SpringBoard 与 SpringBoardOutofCallUI，移除 Network.x、NSURLSession 钩子和应用分支；桌面加速、视觉调暗、温控、回收逻辑与 0.5.34 一致。
+- FakeClockUp.dylib 过滤器与引擎不变。普通应用不再映射桌面库与动画引擎。
+- 未改变动画倍率、三档模式语义、温控阈值、依赖或冲突声明。未在真机测量应用冷启动、常驻内存、注入延迟或耗电；拆分仅在源码与静态检查层面完成。
+
 ## 0.5.34 TEST：减少动画路径与图标检查中的重复调用
 
 - 按 UTF-16 长度预筛滚动路径，仍精确匹配四个键；每次重新读取 keyPath。常见非候选路径减少比较，bounds 本身会多一次长度读取。

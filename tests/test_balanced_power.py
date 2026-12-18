@@ -163,7 +163,11 @@ def generate_timer(review, name, source, logos, commands, settings=None):
     (tree / "Settings.m").write_text((SRC / "Settings.m").read_text() if settings is None else settings)
     path = tree / "Tweak.x"; path.write_text(source)
     result = scroll.command(["perl", logos, "-c", "generator=internal", path], "logos-" + name, review, commands)
-    require(result.returncode == 0 and "_logos_register_hook" in result.stdout,
+    # After the .36 split the desktop library has no %hook of its own, so a
+    # hook-free source is a valid generation input; require the registration
+    # symbol only when the source actually declares a hook.
+    require(result.returncode == 0 and
+            ("_logos_register_hook" in result.stdout or "%hook" not in source),
             name + ": actual Logos generation failed", result)
     (tree / "Generated.m").write_text(result.stdout)
     wrapper = tree / "main.m"

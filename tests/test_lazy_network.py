@@ -307,7 +307,16 @@ def main():
         fixture = (TESTS / "test_lazy_network.m").read_text()
         require("_logos_method" not in fixture and "RTConfigureNewSocket(" not in fixture and
                 "atomic_compare_exchange" not in fixture, "fixture must not implement/call a copied production algorithm")
-        tweak, network = (ROOT / "src/Tweak.x").read_text(), (ROOT / "src/Network.x").read_text()
+        # .19 fixture targets the pre-split single-library layout. After the
+        # .36 split the application entry lives in NetTweak.x, so the executable
+        # behaviour fixture keeps using the pinned pre-split sources and the
+        # current split structure is bounded by net_split_scope.audit instead.
+        split = 'Version: 0.5.36\n' in (ROOT / "control").read_text()
+        def prior(name):
+            return subprocess.check_output(
+                ["git", "-C", str(ROOT), "show", "7c5d09c7d55bb6b63eb98f318d123ddbf94d8449:" + name]).decode()
+        tweak = prior("src/Tweak.x") if split else (ROOT / "src/Tweak.x").read_text()
+        network = prior("src/Network.x") if split else (ROOT / "src/Network.x").read_text()
         negatives = controls(tweak, network)
         require(len(negatives) >= 6, "at least six targeted controls required")
         for item in negatives:

@@ -104,7 +104,7 @@ def expected(path,raw,root=None):
  raise AssertionError('No source transform for '+path)
 def audit(root):
  root=Path(root)
- if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and any(f'Version: 0.5.{v}\n' in (root/'control').read_text() for v in (25,26,27,28,29,30,31,32,33,34)):
+ if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and any(f'Version: 0.5.{v}\n' in (root/'control').read_text() for v in (25,26,27,28,29,30,31,32,33,34,36)):
   import audio_cleanup_scope as audio
   audio.audit(root)
   with tempfile.TemporaryDirectory(prefix='audio-exact-024-') as tmp:
@@ -196,7 +196,7 @@ protection still immediately restores native timing. No device validation claim.
  return {'status':'PASS_EXACT_HIGH_REFRESH_REMOVAL','base':BASE,'baseline_manifest_sha256':BASELINE_MANIFEST_SHA256,'changed':changed,'auxiliary_changes':aux_changed,'removed':removed,'added':added,'saved_preference_key':'HighRefresh is not read/written/migrated; existing value stays dormant','device_tested':False}
 def project_020(root,dest):
  root=Path(root)
- if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and any(f'Version: 0.5.{v}\n' in (root/'control').read_text() for v in (25,26,27,28,29,30,31,32,33,34)):
+ if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and any(f'Version: 0.5.{v}\n' in (root/'control').read_text() for v in (25,26,27,28,29,30,31,32,33,34,36)):
   import audio_cleanup_scope as audio
   with tempfile.TemporaryDirectory(prefix='audio-exact-020-') as tmp:
    return project_020(audio.project_024(root,Path(tmp)/'repo'),dest)
@@ -226,7 +226,7 @@ if __name__=='__main__':
 
 def audit_core(root):
  root=Path(root)
- if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and any(f'Version: 0.5.{v}\n' in (root/'control').read_text() for v in (25,26,27,28,29,30,31,32,33,34)):
+ if (root/'tests/audio_cleanup_baseline/BASELINE-MANIFEST.json').is_file() and any(f'Version: 0.5.{v}\n' in (root/'control').read_text() for v in (25,26,27,28,29,30,31,32,33,34,36)):
   import audio_cleanup_scope as audio
   audio.audit(root)
   with tempfile.TemporaryDirectory(prefix='audio-exact-core-') as tmp:

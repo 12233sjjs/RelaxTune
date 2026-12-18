@@ -6,6 +6,10 @@ from runtime_trim_scope import audited_original as legacy_original
 
 def runtime_trim_original(root, path):
     version = (root/'control').read_text()
+    if 'Version: 0.5.36\n' in version:
+        import tempfile, net_split_scope
+        with tempfile.TemporaryDirectory(prefix='visual-034-') as tmp:
+            return runtime_trim_original(net_split_scope.project_034(root, Path(tmp)/'repo'), path)
     if 'Version: 0.5.34\n' in version:
         import tempfile, cpu_path_scope
         with tempfile.TemporaryDirectory(prefix='visual-033-') as tmp:

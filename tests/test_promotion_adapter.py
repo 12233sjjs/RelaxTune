@@ -40,7 +40,8 @@ assert 'RTRefreshRateDidChange' not in (R/'src/Tweak.x').read_text()
 make=(R/'Makefile').read_text().split('RelaxTune_FILES =',1)[1].split('\n',1)[0]
 assert 'src/Refresh.x' not in make and 'src/AdaptiveRefresh.x' not in make
 assert hashlib.sha256((FIX/'src/Refresh.x').read_bytes()).hexdigest()==rows['src/Refresh.x']['sha256'], 'Pinned historical loader source unavailable'
-assert plistlib.loads((R/'RelaxTune.plist').read_bytes())['Filter']['Bundles']==['com.apple.UIKit','com.apple.springboard','com.apple.UserNotificationsUIServer','com.apple.springboard.SpringBoardOutofCallUI']
-assert 'Version: 0.5.34\n' in (R/'control').read_text()
+assert plistlib.loads((R/'RelaxTune.plist').read_bytes())['Filter']['Bundles']==['com.apple.springboard','com.apple.springboard.SpringBoardOutofCallUI'], 'Desktop library must not be injected into applications'
+assert plistlib.loads((R/'RelaxTuneNet.plist').read_bytes())['Filter']['Bundles']==['com.apple.UIKit'], 'Network library filter drift'
+assert 'Version: 0.5.36\n' in (R/'control').read_text()
 if len(sys.argv)>1: verify_package(sys.argv[1])
 print('PASS: current source/package excludes 120Hz module; fixed .20 provider/filter remain test inputs only')

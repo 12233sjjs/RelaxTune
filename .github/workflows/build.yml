@@ -261,6 +261,7 @@ jobs:
           python3 tests/test_scroll_package.py work/extracted --built-engine .theos/obj/FakeClockUp.dylib --built-main .theos/obj/RelaxTune.dylib --built-prefs packages/compiled-RelaxTunePrefs --report packages/SCROLL-ENGINE-VERIFICATION.json
           cp .theos/obj/FakeClockUp.dylib packages/compiled-FakeClockUp.dylib
           cp .theos/obj/RelaxTune.dylib packages/compiled-RelaxTune.dylib
+          cp .theos/obj/RelaxTuneNet.dylib packages/compiled-RelaxTuneNet.dylib
           python3 - <<'PY'
           from pathlib import Path
           import subprocess
@@ -270,6 +271,9 @@ jobs:
           library = libraries[0]
           for relative in (
               'MobileSubstrate/DynamicLibraries/RelaxTune.dylib',
+              'MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib',
+              'MobileSubstrate/DynamicLibraries/RelaxTune.plist',
+              'MobileSubstrate/DynamicLibraries/RelaxTuneNet.plist',
               'MobileSubstrate/DynamicLibraries/FakeClockUp.dylib',
               'PreferenceBundles/RelaxTunePrefs.bundle/RelaxTunePrefs',
               'PreferenceBundles/FakeClockUp.bundle/FakeClockUp',
@@ -279,6 +283,15 @@ jobs:
               for command in (['file', str(path)], ['lipo', '-archs', str(path)], ['otool', '-L', str(path)]):
                   subprocess.run(command, check=True)
           assert not list(root.rglob('RelaxTuneAudio.dylib')), 'Audio module must not be packaged'
+          # Application processes must only ever load the network library.
+          import plistlib
+          desktop = plistlib.loads((library / 'MobileSubstrate/DynamicLibraries/RelaxTune.plist').read_bytes())
+          assert desktop == {'Filter': {'Bundles': ['com.apple.springboard', 'com.apple.springboard.SpringBoardOutofCallUI']}}, desktop
+          net = plistlib.loads((library / 'MobileSubstrate/DynamicLibraries/RelaxTuneNet.plist').read_bytes())
+          assert net == {'Filter': {'Bundles': ['com.apple.UIKit']}}, net
+          net_bytes = (library / 'MobileSubstrate/DynamicLibraries/RelaxTuneNet.dylib').stat().st_size
+          desktop_bytes = (library / 'MobileSubstrate/DynamicLibraries/RelaxTune.dylib').stat().st_size
+          assert net_bytes < desktop_bytes, (net_bytes, desktop_bytes)
           PY
           dpkg-deb --info packages/*.deb
           dpkg-deb --contents packages/*.deb

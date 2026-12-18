@@ -59,9 +59,10 @@ else:
     filter_file = root / "RelaxTune.plist"
 
 assert read(filter_file)["Filter"]["Bundles"] == [
-    "com.apple.UIKit", "com.apple.springboard", "com.apple.UserNotificationsUIServer",
-    "com.apple.springboard.SpringBoardOutofCallUI"
-]
+    "com.apple.springboard", "com.apple.springboard.SpringBoardOutofCallUI"
+], "Desktop library must not be injected into applications"
+assert read(root / "RelaxTuneNet.plist")["Filter"]["Bundles"] == ["com.apple.UIKit"], \
+    "Network library must stay the only application-side injection"
 
 entry = read(entry_file)["entry"]
 info = read(info_file)
@@ -156,14 +157,20 @@ if len(sys.argv) == 1:
     assert main_guard < main_ctor.index("RTLoadSettings(RTSpringBoard);")
     assert main_guard < main_ctor.index("CFNotificationCenterAddObserver")
     assert main_guard < main_ctor.index("RTInstallVisualDimmingHooks")
-    assert main_guard < main_ctor.index("RTInstallAppNetworkHooksIfNeeded();")
-    assert main_guard < main_ctor.index("RTInstallSocketHookIfNeeded();")
-    app_installer = lifecycle_source.split("void RTInstallAppNetworkHooksIfNeeded(void) {", 1)[1].split("\n}", 1)[0]
+    # The split is the point: no application hook code may remain in the
+    # desktop library, and no desktop work may appear in the network library.
+    for split_out in ("RTInstallAppNetworkHooksIfNeeded", "RTInstallSocketHookIfNeeded",
+                      "NSURLSessionConfiguration", "%group RTApps"):
+        assert split_out not in lifecycle_source, "Desktop library still carries " + split_out
+    net_source = (root / "src/NetTweak.x").read_text(encoding="utf-8")
+    net_ctor = net_source.split("%ctor", 1)[1]
+    assert net_ctor.index("if (!RTShouldLoadAppHooks()) return;") < net_ctor.index("RTApplyAppSettings();")
+    assert "RTInstallVisualDimmingHooks" not in net_source and "RTThermalObserver" not in net_source
+    app_installer = net_source.split("void RTInstallAppNetworkHooksIfNeeded(void) {", 1)[1].split("\n}", 1)[0]
     assert app_installer.index("!atomic_load(&RTNetwork)") < app_installer.index("%init(RTApps)")
-    assert "atomic_compare_exchange_strong(&RTAppNetworkHooksInstalled" in app_installer
+    assert "atomic_compare_exchange_strong(&RTAppHooksInstalled" in app_installer
     network_source = (root / "src/Network.x").read_text(encoding="utf-8")
     assert "%ctor" not in network_source and "RTLoadSettings(" not in network_source
-    assert main_ctor.index("RTLoadSettings(RTSpringBoard);") < main_ctor.index("RTInstallSocketHookIfNeeded();")
     socket_installer = network_source.split("void RTInstallSocketHookIfNeeded(void) {", 1)[1].split("\n}", 1)[0]
     assert socket_installer.index("!atomic_load(&RTTCPNoDelay)") < socket_installer.index("MSHookFunction")
     assert "atomic_compare_exchange_strong(&RTSocketHookInstalled" in socket_installer

@@ -18,7 +18,6 @@ static atomic_bool RTSettingsReloadQueued = false;
 static atomic_uint RTSettingsPending = 0;
 static dispatch_source_t RTZombieTimer;
 static int RTRespringToken = -1;
-static atomic_bool RTAppNetworkHooksInstalled = false;
 static void RTUpdateZombieReaping(void);
 
 static unsigned RTSettingsFlags(CFStringRef name) {
@@ -48,10 +47,6 @@ static void RTApplySettingsFlags(unsigned flags) {
         if (flags & RTReloadDesktop) RTLoadDesktopSettings((flags & RTReloadPower) != 0);
         else if (flags & RTReloadPower) RTLoadPowerSettings();
         if (flags & RTReloadNetwork) RTLoadNetworkSettings();
-    }
-    if (!RTSpringBoard) {
-        RTInstallAppNetworkHooksIfNeeded();
-        RTInstallSocketHookIfNeeded();
     }
     if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadDesktop)))
         RTInstallVisualDimmingHooks(YES);
@@ -142,30 +137,7 @@ static void RTUpdateZombieReaping(void) {
     dispatch_resume(RTZombieTimer);
 }
 
-%group RTApps
-%hook NSURLSessionConfiguration
-+ (NSURLSessionConfiguration *)defaultSessionConfiguration {
-    NSURLSessionConfiguration *config = %orig;
-    if (atomic_load(&RTEnabled) && atomic_load(&RTNetwork)) config.waitsForConnectivity = YES;
-    return config;
-}
-+ (NSURLSessionConfiguration *)ephemeralSessionConfiguration {
-    NSURLSessionConfiguration *config = %orig;
-    if (atomic_load(&RTEnabled) && atomic_load(&RTNetwork)) config.waitsForConnectivity = YES;
-    return config;
-}
-%end
-%end
 
-void RTInstallAppNetworkHooksIfNeeded(void) {
-    if (atomic_load(&RTAppNetworkHooksInstalled) || RTSpringBoard ||
-        !atomic_load(&RTEnabled) || !atomic_load(&RTNetwork) || !RTShouldLoadAppHooks() ||
-        [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
-    bool expected = false;
-    if (atomic_compare_exchange_strong(&RTAppNetworkHooksInstalled, &expected, true)) {
-        %init(RTApps);
-    }
-}
 
 %ctor {
     @autoreleasepool {
@@ -191,9 +163,6 @@ void RTInstallAppNetworkHooksIfNeeded(void) {
             notify_register_dispatch("com.12233sjjs.relaxtune.respring", &RTRespringToken,
                                       dispatch_get_main_queue(), ^(int token) { exit(0); });
             RTUpdateZombieReaping();
-        } else {
-            RTInstallAppNetworkHooksIfNeeded();
-            RTInstallSocketHookIfNeeded();
         }
     }
 }
