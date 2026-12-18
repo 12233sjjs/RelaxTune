@@ -22,13 +22,14 @@ DELTA = {
     'tests/test_scroll_package.py': 'f6dbfe28125277cfd219b036d6ffffdd49b4652cb0742d09ff48fd8887919c45',
     'tests/test_promotion_adapter.py': '7c3b09c58fb909f9040f4f557173efcfec387bbca22b67ccad1a20c1733f68f7',
     'tests/test_lightweight.py': '3cd5930b6bec2c4e050e1eeae07048386f022474c6729572597dae45b25130f3',
-    'tests/test_preferences.py': 'cb82816fcd1c64d785260892901db0987da2d75c7a35bd0b85d14b11a5c58ecd',
+    'tests/test_preferences.py': 'a445799815dd237d5942ae6943dcba7e1006bcc0af5d0d774d771144cd87afb8',
     'tests/test_lazy_network.py': 'ec5bf669bac036f7a621522598b8d0665a43bc1afc577eba6d876c05f227e5c7',
     'tests/test_fcu_process_lifecycle.py': 'dd456c21c5d6fe7255f824356b840c0e4a9eda5cef8661ba618f0898620321b5',
     'tests/test_balanced_power.py': 'd3e21edcdd8e89c380a4c30af791fa06e85639d56667e167163c89fe1bf5662c',
     '.github/workflows/build.yml': 'd131d4c8115f3b54f80d4fe831ffd3377ad70b85af4fa2250f7e1d1b39b90278',
     'tools/cpu_path_scope.py': '9bca1715f54fdb4e076c5cdee5610e19c9963a621ca19f0e27cd6bdb2a60345f',
     'tests/test_startup_reads.py': '999c06d8b7221022b70e4a6ad740a8386093957fea034ec6b6203f6015453416',
+    'tests/test_fakeclockup_integration.py': 'adf65c1a1f9497e5aa89ee86a2c7b39f7eebb1f931fb2aa7c8273eaee9a38439',
 }
 ADDED = {
     'RelaxTuneNet.plist': 'e49a67582a6c2612aa6f6195f9c1213e34223ebfe59c626aefb755604a9a1919',

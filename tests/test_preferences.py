@@ -31,8 +31,8 @@ if len(sys.argv) > 1:
                 f"Pinned provider/filter bytes under renamed path: {candidate}"
     dynlib_names = {p.name for p in (library / "MobileSubstrate/DynamicLibraries").glob("*.dylib")
                     if p.is_file() and not p.is_symlink()}
-    assert dynlib_names == {"RelaxTune.dylib", "FakeClockUp.dylib"}, dynlib_names
-    assert sum(1 for p in library.rglob("*") if p.is_file() and not p.is_symlink()) == 23
+    assert dynlib_names == {"RelaxTune.dylib", "RelaxTuneNet.dylib", "FakeClockUp.dylib"}, dynlib_names
+    assert sum(1 for p in library.rglob("*") if p.is_file() and not p.is_symlink()) == 25
     entry_file = library / "PreferenceLoader/Preferences/RelaxTune.plist"
     bundle = library / "PreferenceBundles/RelaxTunePrefs.bundle"
     info_file = bundle / "Info.plist"
