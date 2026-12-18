@@ -22,7 +22,7 @@ DELTA = {
     'tests/test_scroll_package.py': 'f6dbfe28125277cfd219b036d6ffffdd49b4652cb0742d09ff48fd8887919c45',
     'tests/test_promotion_adapter.py': '7c3b09c58fb909f9040f4f557173efcfec387bbca22b67ccad1a20c1733f68f7',
     'tests/test_lightweight.py': '3cd5930b6bec2c4e050e1eeae07048386f022474c6729572597dae45b25130f3',
-    'tests/test_preferences.py': 'a445799815dd237d5942ae6943dcba7e1006bcc0af5d0d774d771144cd87afb8',
+    'tests/test_preferences.py': '96e2d6417ad0323d58bb7e1697e42ec7854688680e3633f9a49eb934a3a14290',
     'tests/test_lazy_network.py': 'ec5bf669bac036f7a621522598b8d0665a43bc1afc577eba6d876c05f227e5c7',
     'tests/test_fcu_process_lifecycle.py': 'dd456c21c5d6fe7255f824356b840c0e4a9eda5cef8661ba618f0898620321b5',
     'tests/test_balanced_power.py': 'd3e21edcdd8e89c380a4c30af791fa06e85639d56667e167163c89fe1bf5662c',

@@ -61,7 +61,7 @@ else:
 assert read(filter_file)["Filter"]["Bundles"] == [
     "com.apple.springboard", "com.apple.springboard.SpringBoardOutofCallUI"
 ], "Desktop library must not be injected into applications"
-assert read(root / "RelaxTuneNet.plist")["Filter"]["Bundles"] == ["com.apple.UIKit"], \
+assert read(filter_file.parent / "RelaxTuneNet.plist")["Filter"]["Bundles"] == ["com.apple.UIKit"], \
     "Network library must stay the only application-side injection"
 
 entry = read(entry_file)["entry"]
