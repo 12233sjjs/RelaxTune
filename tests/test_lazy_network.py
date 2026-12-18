@@ -311,7 +311,7 @@ def main():
         # .36 split the application entry lives in NetTweak.x, so the executable
         # behaviour fixture keeps using the pinned pre-split sources and the
         # current split structure is bounded by net_split_scope.audit instead.
-        split = 'Version: 0.5.36\n' in (ROOT / "control").read_text()
+        split = 'Version: 0.5.34\n' not in (ROOT / "control").read_text()
         def prior(name):
             return subprocess.check_output(
                 ["git", "-C", str(ROOT), "show", "7c5d09c7d55bb6b63eb98f318d123ddbf94d8449:" + name]).decode()

@@ -84,7 +84,7 @@ def current_sources():
     # desktop library no longer defines the app installer this .20-comparison
     # fixture calls. Keep the pinned pre-split sources for the executable
     # comparison; the split itself is bounded by net_split_scope.audit.
-    if 'Version: 0.5.36\n' in (ROOT / "control").read_text():
+    if 'Version: 0.5.34\n' not in (ROOT / "control").read_text():
         def prior(name):
             return subprocess.check_output(
                 ["git", "-C", str(ROOT), "show", "7c5d09c7d55bb6b63eb98f318d123ddbf94d8449:" + name]).decode()

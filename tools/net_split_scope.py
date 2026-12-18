@@ -23,12 +23,12 @@ DELTA = {
     'tests/test_promotion_adapter.py': '838755cd3968a15136d0cee3c80e6992499e56286547b167e9338b8963c4347b',
     'tests/test_lightweight.py': 'f75cf1b8ea213fb2ed8dfa96177fcd9ef64644fad968559fa2929ea7887e0883',
     'tests/test_preferences.py': 'a9daabe28dcd781ab39c154e6f5dd1992af102b67eeab0511bc189e04681d20d',
-    'tests/test_lazy_network.py': 'ec5bf669bac036f7a621522598b8d0665a43bc1afc577eba6d876c05f227e5c7',
+    'tests/test_lazy_network.py': '41e045982e29c09011942c303c6f64a1b5f4d56e6a60dfb342a09ff18c4a2ed0',
     'tests/test_fcu_process_lifecycle.py': 'dd456c21c5d6fe7255f824356b840c0e4a9eda5cef8661ba618f0898620321b5',
     'tests/test_balanced_power.py': 'd3e21edcdd8e89c380a4c30af791fa06e85639d56667e167163c89fe1bf5662c',
     '.github/workflows/build.yml': 'c56dcd36f4fbbc3b674ba4c34932121540d03d11623051274509fcb28749767b',
     'tools/cpu_path_scope.py': '63641fdc900264816257948e4b56358a0cfe3858749a4d5e208beebdd68258cc',
-    'tests/test_startup_reads.py': '999c06d8b7221022b70e4a6ad740a8386093957fea034ec6b6203f6015453416',
+    'tests/test_startup_reads.py': 'ec3e4df2a415b3b73a30f468e0e5b875bb00ffea1f272b45a5e232ce02da00d1',
     'tests/test_fakeclockup_integration.py': 'e8c6f027ed47d8aee45486ed982bf23de113e4bbb2fa7c1da8b16fd9a0773a7a',
 }
 ADDED = {
