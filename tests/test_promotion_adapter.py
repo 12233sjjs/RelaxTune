@@ -19,7 +19,7 @@ def verify_package(package):
     root=plistlib.loads((lib/'PreferenceBundles/RelaxTunePrefs.bundle/Root.plist').read_bytes())
     assert not any(x.get('key')=='HighRefresh' or x.get('label')=='刷新率' for x in root['items'])
     fields={k:v.strip() for k,v in (line.split(':',1) for line in (package/'DEBIAN/control').read_text().splitlines() if ':' in line)}
-    assert fields['Version']=='0.5.34' and 'high refresh retained' not in fields['Description'].lower()
+    assert fields['Version']=='0.5.36' and 'high refresh retained' not in fields['Description'].lower()
     conflicts={x.strip().split()[0] for x in fields['Conflicts'].split(',')}
     assert {'com.ichitaso.fakeclockup','jp.novi.fakeclockup','jp.novi.fakeclockup2'}<=conflicts
     assert not conflicts.intersection({'com.doimty.promotion','cn.zqbb.fix120hz','cn.zqbb.fix120hz15','com.zqbb.fix120hz','com.zqbb.dynamic120hz'})
