@@ -194,7 +194,7 @@ jobs:
           python3 tests/test_promotion_adapter.py work/extracted
           python3 tests/test_audio_cleanup.py work/extracted
           python3 tests/test_lightweight.py work/extracted
-          python3 tests/test_scroll_package.py work/extracted --built-engine .theos/obj/FakeClockUp.dylib --built-main .theos/obj/RelaxTune.dylib --report packages/SCROLL-ENGINE-VERIFICATION.json
+          python3 tests/test_scroll_package.py work/extracted --built-engine .theos/obj/FakeClockUp.dylib --built-main .theos/obj/RelaxTune.dylib --built-prefs .theos/obj/RelaxTunePrefs.bundle/RelaxTunePrefs --report packages/SCROLL-ENGINE-VERIFICATION.json
           dpkg-deb --info "$package"
           dpkg-deb --contents "$package"
           (cd packages && shasum -a 256 "$(basename "$package")" > SHA256-roothide.txt)
