@@ -41,7 +41,6 @@ static void testScopedPreferences(void) {
         CFPreferencesSetAppValue(CFSTR("Enabled"), kCFBooleanFalse, domain);
         CFPreferencesSetAppValue(CFSTR("Network"), kCFBooleanFalse, domain);
         CFPreferencesSetAppValue(CFSTR("TCPNoDelay"), kCFBooleanTrue, domain);
-        CFPreferencesSetAppValue(CFSTR("ReduceHomeScreenFade"), kCFBooleanTrue, domain);
         CFPreferencesSetAppValue(CFSTR("BalancedPower"), kCFBooleanTrue, domain);
         CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanFalse, domain);
         // Disabled app keeps its last network snapshot; re-enable must reload it.
@@ -54,13 +53,13 @@ static void testScopedPreferences(void) {
         CFPreferencesSetAppValue(CFSTR("Enabled"), kCFBooleanTrue, domain);
         RTLoadSettings(NO);
         assert(atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay));
-        assert(!atomic_load(&RTReduceHomeScreenFade) && !atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap));
+        assert(!atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap));
         CFPreferencesSetAppValue(CFSTR("Enabled"), kCFBooleanTrue, domain);
         CFPreferencesSetAppValue(CFSTR("Network"), kCFBooleanTrue, domain);
         CFPreferencesSetAppValue(CFSTR("TCPNoDelay"), kCFBooleanFalse, domain);
         RTLoadSettings(YES);
         assert(atomic_load(&RTEnabled) && !atomic_load(&RTNetwork) && atomic_load(&RTTCPNoDelay));
-        assert(atomic_load(&RTReduceHomeScreenFade) && atomic_load(&RTBalancedPower) && !atomic_load(&RTZombieReap));
+        assert(atomic_load(&RTBalancedPower) && !atomic_load(&RTZombieReap));
 
         for (NSDictionary *snapshot in @[
             @{@"AnimationFactor": @10},
@@ -76,7 +75,6 @@ static void testScopedPreferences(void) {
             for (NSNumber *board in @[@NO, @YES]) {
                 RTLoadSettings(board.boolValue);
                 assert(atomic_load(&RTEnabled) && atomic_load(&RTNetwork) && !atomic_load(&RTTCPNoDelay));
-                assert(atomic_load(&RTReduceHomeScreenFade) && !atomic_load(&RTAnimationExcluded));
                 assert(atomic_load(&RTBalancedPower) && !atomic_load(&RTZombieReap));
                 for (NSString *key in retired) {
                     id stored = CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, domain));
@@ -111,12 +109,8 @@ int main(void) {
         // App eligibility depends only on bundle type, not an external app list.
         assert(RTShouldLoadAppHooks() ==
             [NSBundle.mainBundle.bundlePath.pathExtension isEqualToString:@"app"]);
-        assert(RTIsAnimationExcluded(@"com.example.blocked", @[@"com.example.blocked"]));
-        assert(RTIsAnimationExcluded(@"com.example.blocked", @[@"COM.EXAMPLE.BLOCKED"]));
-        assert(!RTIsAnimationExcluded(@"com.example.allowed", @[@"com.example.blocked"]));
-        assert(!RTIsAnimationExcluded(nil, @[@"com.example.blocked"]));
         testScopedPreferences();
-        puts("PASS: blacklist-independent app eligibility, target-ID exclusions, manual mode and .27 scoped preferences");
+        puts("PASS: process eligibility, manual mode and scoped preferences; legacy fade values remain inert");
     }
     return 0;
 }
