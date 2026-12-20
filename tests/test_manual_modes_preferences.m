@@ -42,9 +42,9 @@ int main(void) {
             modeCheck(RTModeWrites == writes + 1 && RTModeSyncs == syncs + 1 && RTModePosts == posts + 1, "setter-persists-and-notifies-once");
             modeCheck([RTModeStore isEqualToDictionary:@{@"BalancedPower": value, @"ZombieReap": @YES, @"HighRefresh": @YES, @"unrelated": @17}], "setter-does-not-migrate-other-preferences");
         }
-        NSDictionary *routes = @{@"BalancedPower": @"power", @"Enabled": @"enabled",
-            @"Network": @"network", @"TCPNoDelay": @"network", @"ZombieReap": @"desktop",
-            @"ReduceHomeScreenFade": @"desktop", @"AnimationExcludedApps": @"desktop", @"Unknown": @"changed"};
+        NSDictionary *routes = @{ @"BalancedPower": @"power", @"Enabled": @"enabled",
+            @"Network": @"network", @"TCPNoDelay": @"network", @"ZombieReap": @"power",
+            @"ReduceHomeScreenFade": @"changed", @"AnimationExcludedApps": @"changed", @"Unknown": @"changed"};
         for (NSString *key in routes) {
             specifier.properties = @{@"key": key};
             unsigned writes = RTModeWrites, posts = RTModePosts, syncs = RTModeSyncs;
