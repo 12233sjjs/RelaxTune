@@ -188,8 +188,19 @@ def generate(variant, logos, review, report):
     tree = review / "build" / variant["name"]
     src = tree / "src"
     src.mkdir(parents=True, exist_ok=True)
+    # Preserve coherent pinned .34 input set for the historical behavior fixture.
+    # The current source is checked independently by test_preferences and the
+    # desktop-fade removal guards; mixing current Settings with old Tweak was invalid.
+    version_text = (ROOT / "control").read_text()
+    historical = "Version: 0.5.34\n" not in version_text
     for name in ("Settings.h", "Settings.m", "Animation.h", "BalancedPowerPolicy.h", "NetworkPolicy.h"):
-        shutil.copyfile(ROOT / "src" / name, src / name)
+        if historical:
+            data = subprocess.check_output([
+                "git", "-C", str(ROOT), "show",
+                "7c5d09c7d55bb6b63eb98f318d123ddbf94d8449:src/" + name])
+            (src / name).write_bytes(data)
+        else:
+            shutil.copyfile(ROOT / "src" / name, src / name)
     ctors = {}
     generated_manifest = dict(name=variant["name"], inputs={}, outputs={})
     for name, text in (("Tweak", variant["tweak"]), ("Network", variant["network"])):
