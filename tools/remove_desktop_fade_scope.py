@@ -10,7 +10,7 @@ CHANGED = {
     "docs/TRANSITION-HOTPATH.md", "prefs/Resources/Root.plist", "prefs/RootController.m",
     "src/Settings.h", "src/Settings.m", "src/Tweak.x", "src/VisualDimming.x",
     "tests/test_fakeclockup_integration.py", "tests/test_visual_dimming.py",
-    "tests/test_app_policy.m", "tests/test_balanced_power.py", "tests/test_fakeclockup_guards.py", "tests/test_fcu_process_lifecycle.py",
+    "tests/test_app_policy.m", "tests/test_balanced_power.py", "tests/test_balanced_timer.m", "tests/test_fakeclockup_guards.py", "tests/test_fcu_process_lifecycle.py",
     "tests/test_lazy_network.py", "tests/test_lightweight.py", "tests/test_manual_modes_preferences.m",
     "tests/test_preferences.py", "tests/test_scroll_package.py",
     "tests/test_promotion_adapter.py",

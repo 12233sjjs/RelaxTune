@@ -1,8 +1,7 @@
 // Included AFTER actual Tweak.x internal-Logos output. No timer-policy copy.
 #include <math.h>
 
-static unsigned RTTimerVisualCalls, RTTimerChecks, RTTimerFailures;
-void RTInstallVisualDimmingHooks(BOOL springboard) { (void)springboard; RTTimerVisualCalls++; }
+static unsigned RTTimerChecks, RTTimerFailures;
 // This fixture isolates the unchanged timer policy; network lifecycle is tested
 // against both actual translation units by test_lazy_network.py.
 void RTInstallSocketHookIfNeeded(void) {}
@@ -58,7 +57,7 @@ int main(void) {
         RTTimerPreferences = @{@"BalancedPower": @YES, @"ZombieReap": @YES};
         unsigned before = RTTimerPreferenceSyncs;
         RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
-        timerCheck(RTTimerPreferenceSyncs == before + 1 && RTTimerVisualCalls == 1, "actual-settings-callback-updates-policy-and-visual");
+        timerCheck(RTTimerPreferenceSyncs == before + 1, "actual-settings-callback-updates-power-policy");
         timerCheck(atomic_load(&RTBalancedPower) && atomic_load(&RTZombieReap) && RTZombieTimer == nil, "actual-settings-keeps-optin-suppressed");
         RTTimerPreferences = @{@"ZombieReap": @YES};
         RTSettingsChanged(NULL, NULL, NULL, NULL, NULL);
