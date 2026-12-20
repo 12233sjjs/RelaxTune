@@ -1,0 +1,9 @@
+Package: com.12233sjjs.hellospeed-inventory-diagnostic
+Name: HelloSpeedInventoryDiagnostic
+Version: 0.1.0
+Architecture: iphoneos-arm64
+Description: Experimental read-only SpringBoard runtime inventory diagnostic (incomplete; not for release).
+Maintainer: 12233sjjs
+Author: 12233sjjs
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), mobilesubstrate

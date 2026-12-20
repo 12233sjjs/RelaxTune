@@ -1,0 +1,45 @@
+name: HelloSpeed diagnostic prototype
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    env:
+      THEOS: ${{ github.workspace }}/work/theos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Host-side scope and safety checks
+        run: python3 diagnostics/hellospeed-inventory/test_inventory.py
+      - name: Install pinned RootHide Theos toolchain
+        run: |
+          brew list ldid >/dev/null 2>&1 || brew install ldid
+          brew list dpkg >/dev/null 2>&1 || brew install dpkg
+          git clone https://github.com/roothide/theos.git "$THEOS"
+          git -C "$THEOS" checkout --detach 958fea4f779943505b15b93c88bb4db8d97b346d
+          git -C "$THEOS" submodule update --init --recursive
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          mkdir -p "$THEOS/sdks"
+          ln -s "$sdk" "$THEOS/sdks/$(basename "$sdk")"
+      - name: Build isolated diagnostic package
+        run: make -C diagnostics/hellospeed-inventory package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
+      - name: Verify package contents and metadata
+        run: |
+          set -euo pipefail
+          deb=(diagnostics/hellospeed-inventory/packages/*.deb)
+          test "${#deb[@]}" -eq 1
+          dpkg-deb --info "${deb[0]}"
+          dpkg-deb -x "${deb[0]}" work/root
+          dpkg-deb -e "${deb[0]}" work/control
+          test "$(rg --files work/root | rg '/HelloSpeedInventory\.dylib$' | wc -l | tr -d ' ')" = 1
+          test "$(rg --files work/control | rg '/control$' | wc -l | tr -d ' ')" = 1
+          ! rg -n 'RelaxTune|FakeClockUp' work/root work/control
+          shasum -a 256 "${deb[0]}" > diagnostics/hellospeed-inventory/SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HelloSpeedInventoryDiagnostic-deb
+          path: diagnostics/hellospeed-inventory/packages/*.deb
+          if-no-files-found: error
