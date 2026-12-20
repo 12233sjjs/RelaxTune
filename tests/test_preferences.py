@@ -5,8 +5,8 @@ import sys
 
 repo_root = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(repo_root / "tools"))
-import remove_high_refresh_scope as high_refresh
-high_refresh.audit(repo_root)
+import remove_desktop_fade_scope as current_scope
+current_scope.audit(repo_root)
 
 
 def read(path):
@@ -78,7 +78,7 @@ assert entry["bundle"] == info["CFBundleExecutable"] == "RelaxTunePrefs"
 assert entry["detail"] == info["NSPrincipalClass"] == "RTRootController"
 switches = {item["key"]: item for item in settings if item["cell"] == "PSSwitchCell"}
 assert set(switches) == {"Enabled", "Network", "TCPNoDelay",
-                         "ZombieReap", "ReduceHomeScreenFade"}
+                         "ZombieReap"}
 mode = [item for item in settings if item.get("key") == "BalancedPower"]
 assert len(mode) == 1, "Exactly one manual mode selector must retain the existing Boolean key"
 assert mode[0]["cell"] == "PSSegmentCell"
@@ -108,7 +108,6 @@ expected = {
     "Network": ("等待网络恢复", True),
     "TCPNoDelay": ("TCP 小包低延迟", False),
     "ZombieReap": ("自动清理僵尸进程", False),
-    "ReduceHomeScreenFade": ("减少桌面淡化（实验）", False),
 }
 for key, (label, default) in expected.items():
     assert switches[key] == {
@@ -129,11 +128,7 @@ assert any("FakeClockUp" in item.get("footerText", "") and
            ("独立开关" in item["footerText"] or "FakeClockUp原开关" in item["footerText"]) and
            "不控制动画" in item["footerText"]
            for item in settings), "Explain that the RelaxTune switch does not control FakeClockUp"
-buttons = [item for item in settings if item.get("action") == "rtEditAnimationExclusions:"]
-assert len(buttons) == 1 and buttons[0] == {
-    "cell": "PSButtonCell", "label": "桌面淡化屏蔽名单",
-    "action": "rtEditAnimationExclusions:",
-}
+assert not any(item.get("action") == "rtEditAnimationExclusions:" for item in settings)
 assert not any("音效" in item.get("label", "") or item.get("key") == "Audio"
                for item in settings)
 if len(sys.argv) == 1:
@@ -141,14 +136,13 @@ if len(sys.argv) == 1:
     writer = controller_source.split("static void RTWritePreference(NSString *key, id value) {", 1)[1].split("\n}", 1)[0]
     expected_routes = (
         ('if ([key isEqualToString:@"Network"] || [key isEqualToString:@"TCPNoDelay"])\n        channel = CFSTR("com.12233sjjs.relaxtune.network");',),
-        ('if ([key isEqualToString:@"ReduceHomeScreenFade"] ||\n             [key isEqualToString:@"AnimationExcludedApps"] || [key isEqualToString:@"ZombieReap"])\n        channel = CFSTR("com.12233sjjs.relaxtune.desktop");',),
+        ('else if ([key isEqualToString:@"ZombieReap"])\n        channel = CFSTR("com.12233sjjs.relaxtune.power");',),
         ('else if ([key isEqualToString:@"BalancedPower"])\n        channel = CFSTR("com.12233sjjs.relaxtune.power");',),
         ('else if ([key isEqualToString:@"Enabled"])\n        channel = CFSTR("com.12233sjjs.relaxtune.enabled");',),
     )
     assert all(writer.count(route[0]) == 1 for route in expected_routes), \
         "UI preference writes must route exactly by feature"
     assert 'com.12233sjjs.relaxtune.changed' in writer, "Unclassified preferences keep legacy full reload"
-    assert "rtEditAnimationExclusions:(PSSpecifier *)specifier" in controller_source
     assert "RTAnimationExclusionController" not in controller_source
     lifecycle_source = (root / "src/Tweak.x").read_text(encoding="utf-8")
     assert "RTInstallAnimationHooks" not in lifecycle_source
@@ -161,7 +155,6 @@ if len(sys.argv) == 1:
     main_guard = main_ctor.index("if (!RTSpringBoard && !RTShouldLoadAppHooks()) return;")
     assert main_guard < main_ctor.index("RTLoadSettings(RTSpringBoard);")
     assert main_guard < main_ctor.index("CFNotificationCenterAddObserver")
-    assert main_guard < main_ctor.index("RTInstallVisualDimmingHooks")
     # The split is the point: no application hook code may remain in the
     # desktop library, and no desktop work may appear in the network library.
     for split_out in ("RTInstallAppNetworkHooksIfNeeded", "RTInstallSocketHookIfNeeded",

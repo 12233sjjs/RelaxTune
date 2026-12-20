@@ -7,7 +7,9 @@ import json
 from pathlib import Path
 import plistlib
 import shutil
+import subprocess
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -23,15 +25,22 @@ ORIGINAL_ENTRY = base64.b64decode(
 )
 
 
+HISTORY_TMP = tempfile.TemporaryDirectory(prefix="relaxtune-historical-source-")
+HISTORY_REPO = Path(HISTORY_TMP.name) / "repo"
+HISTORY_TREE = Path(HISTORY_TMP.name) / "projected"
+subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(gate.ROOT), str(HISTORY_REPO)], check=True)
+subprocess.run(["git", "-C", str(HISTORY_REPO), "checkout", "-q", "--detach", "c98cdd0"], check=True)
+gate.removed_refresh.project_020(HISTORY_REPO, HISTORY_TREE)
+
+
 class ImportGateTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="relaxtune-fcu-gate-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        # Rebuild a full, exact .20 tree from the frozen independent fixtures.
-        # Mutations below then exercise the original historical assertions and
-        # fail for their intended reasons, not because .22 deleted an input.
-        gate.removed_refresh.project_020(gate.ROOT, self.root)
+        # Project the historical controls from the pristine parent commit. This
+        # keeps pinned baselines independent of the current removal worktree.
+        shutil.copytree(HISTORY_TREE, self.root, dirs_exist_ok=True)
         self.override = patch.object(gate, "ROOT", self.root)
         self.override.start()
         self.addCleanup(self.override.stop)

@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/promotion120"))
 sys.path.insert(0, str(ROOT / "tools"))
 from runtime_trim_scope import audit as audit_runtime_trim, audited_original as runtime_trim_original  # noqa: E402
-import remove_high_refresh_scope as removed_refresh  # noqa: E402
+import remove_desktop_fade_scope as current_scope  # noqa: E402
+import remove_high_refresh_scope as removed_refresh  # historical mutation-fixture projector
 from lazy_network_scope import audit as audit_lazy_network, audited_original as lazy_network_original  # noqa: E402
 from codesign_util import verify  # noqa: E402
 from macho_inspect import Mach, slices  # noqa: E402
@@ -364,17 +365,16 @@ def _check_source_020():
 
 
 def check_source():
-    global ROOT
-    # Gate the current .22 tree first; old facts are exercised only in a disposable .20 view.
-    removed_refresh.audit(ROOT)
-    with tempfile.TemporaryDirectory(prefix="fcu-remove-high-refresh-source-") as tmp:
-        historical = removed_refresh.project_020(ROOT, Path(tmp) / "repo")
-        original = ROOT
-        try:
-            ROOT = historical
-            _check_source_020()
-        finally:
-            ROOT = original
+    """Validate current removal and keep unrelated FCU inputs immutable."""
+    current_scope.audit(ROOT)
+    for path in ("src/FakeClockUpCompatibility.x", "src/FakeClockUpScrollPolicy.h", "FakeClockUp.plist"):
+        result = __import__("subprocess").run(
+            ["git", "diff", "--quiet", "c98cdd0", "--", path], cwd=ROOT
+        )
+        assert result.returncode == 0, f"Unrelated FakeClockUp source changed: {path}"
+    bridge = (ROOT / "prefs/RootController.m").read_text()
+    assert "rtOpenFakeClockUp:" in bridge and "rtEditAnimationExclusions:" not in bridge
+    print("PASS: removed desktop-fade sources while preserving FCU source and settings bridge")
 
 
 def check_removed_package(package):

@@ -10,7 +10,6 @@ enum {
     RTReloadFull = 1u << 0,
     RTReloadEnabled = 1u << 1,
     RTReloadNetwork = 1u << 2,
-    RTReloadDesktop = 1u << 3,
     RTReloadPower = 1u << 4
 };
 static BOOL RTSpringBoard;
@@ -25,13 +24,12 @@ static unsigned RTSettingsFlags(CFStringRef name) {
     if (CFEqual(name, CFSTR("com.12233sjjs.relaxtune.changed"))) return RTReloadFull;
     if (CFEqual(name, CFSTR("com.12233sjjs.relaxtune.enabled"))) return RTReloadEnabled;
     if (CFEqual(name, CFSTR("com.12233sjjs.relaxtune.network"))) return RTReloadNetwork;
-    if (CFEqual(name, CFSTR("com.12233sjjs.relaxtune.desktop"))) return RTReloadDesktop;
     if (CFEqual(name, CFSTR("com.12233sjjs.relaxtune.power"))) return RTReloadPower;
     return RTReloadFull; // Preserve a safe full reload for future/legacy callers.
 }
 
 static unsigned RTSettingsProcessMask(void) {
-    return RTSpringBoard ? (RTReloadFull | RTReloadEnabled | RTReloadDesktop | RTReloadPower) :
+    return RTSpringBoard ? (RTReloadFull | RTReloadEnabled | RTReloadPower) :
                            (RTReloadFull | RTReloadEnabled | RTReloadNetwork);
 }
 
@@ -44,13 +42,10 @@ static void RTApplySettingsFlags(unsigned flags) {
     if (flags & (RTReloadFull | RTReloadEnabled)) {
         RTLoadSettings(RTSpringBoard);
     } else {
-        if (flags & RTReloadDesktop) RTLoadDesktopSettings((flags & RTReloadPower) != 0);
-        else if (flags & RTReloadPower) RTLoadPowerSettings();
+        if (flags & RTReloadPower) RTLoadPowerSettings();
         if (flags & RTReloadNetwork) RTLoadNetworkSettings();
     }
-    if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadDesktop)))
-        RTInstallVisualDimmingHooks(YES);
-    if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadDesktop | RTReloadPower)))
+    if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadPower)))
         RTUpdateZombieReaping();
 }
 
@@ -152,13 +147,11 @@ static void RTUpdateZombieReaping(void) {
             CFSTR("com.12233sjjs.relaxtune.changed"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         CFNotificationCenterAddObserver(center, NULL, RTSettingsChanged,
             CFSTR("com.12233sjjs.relaxtune.enabled"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
-        CFNotificationCenterAddObserver(center, NULL, RTSettingsChanged, RTSpringBoard ?
-            CFSTR("com.12233sjjs.relaxtune.desktop") : CFSTR("com.12233sjjs.relaxtune.network"),
-            NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        if (!RTSpringBoard) CFNotificationCenterAddObserver(center, NULL, RTSettingsChanged,
+            CFSTR("com.12233sjjs.relaxtune.network"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         if (RTSpringBoard) CFNotificationCenterAddObserver(center, NULL, RTSettingsChanged,
             CFSTR("com.12233sjjs.relaxtune.power"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         RTLoadSettings(RTSpringBoard);
-        RTInstallVisualDimmingHooks(RTSpringBoard);
         if (RTSpringBoard) {
             notify_register_dispatch("com.12233sjjs.relaxtune.respring", &RTRespringToken,
                                       dispatch_get_main_queue(), ^(int token) { exit(0); });

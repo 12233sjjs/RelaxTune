@@ -17,7 +17,7 @@ FakeClockUp_FILES = src/FakeClockUpCompatibility.x
 FakeClockUp_FRAMEWORKS = UIKit QuartzCore Foundation CoreFoundation
 FakeClockUp_CFLAGS = -fobjc-arc -Isrc
 FakeClockUp_LDFLAGS = -lroothide
-RelaxTune_FILES = src/Tweak.x src/VisualDimming.x src/Settings.m
+RelaxTune_FILES = src/Tweak.x src/Settings.m
 # Application processes load only this library: socket + NSURLSession, three
 # preference keys, no desktop timing, no thermal or visual work.
 RelaxTuneNet_FILES = src/NetTweak.x src/NetSettings.m

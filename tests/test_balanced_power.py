@@ -324,7 +324,7 @@ def main():
                 ("timer-settings-static-saving", timer, replace_once(settings, 'atomic_bool RTBalancedPower = false;', 'atomic_bool RTBalancedPower = true;'), "actual-settings-static-normal-default"),
                 ("timer-settings-ignore-provider", timer, replace_once(settings, 'RTRead(@"BalancedPower", NO)', 'NO'), "actual-settings-saved-values-and-fallback"),
                 ("timer-settings-migrate-optin", timer, replace_once(settings, 'atomic_store(&RTBalancedPower, mode == 1);', 'atomic_store(&RTBalancedPower, mode == 1);\n    if (atomic_load(&RTBalancedPower)) CFPreferencesSetAppValue(CFSTR("ZombieReap"), kCFBooleanFalse, CFSTR("com.12233sjjs.relaxtune"));'), "preferences-never-written"),
-                ("timer-settings-callback-missing-update", replace_once(timer, "if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadDesktop | RTReloadPower)))\n        RTUpdateZombieReaping();", "if (NO) (void)RTZombieTimer;"), settings, "actual-settings-callback-restores-timer"),
+                ("timer-settings-callback-missing-update", replace_once(timer, "if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadPower)))\n        RTUpdateZombieReaping();", "if (NO) (void)RTZombieTimer;"), settings, "actual-settings-callback-restores-timer"),
                 ("timer-ignore-optin", replace_once(timer, call, "atomic_load(&RTEnabled) && !atomic_load(&RTBalancedPower)"), settings, "actual-source-admission"),
                 ("timer-ignore-enabled", replace_once(timer, call, "atomic_load(&RTZombieReap) && !atomic_load(&RTBalancedPower)"), settings, "actual-source-admission")]
             report["timer_mutation_manifest"] = [{"name": name, "expected_assertion": assertion}

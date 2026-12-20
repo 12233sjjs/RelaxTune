@@ -29,7 +29,7 @@ def source():
   assert forbidden not in text+policy, ('Scroll-physics/global speed change forbidden',forbidden)
  make=(R/'Makefile').read_text()
  assert re.search(r'^TWEAK_NAME = RelaxTune RelaxTuneNet FakeClockUp$',make,re.M)
- assert re.search(r'^RelaxTune_FILES = src/Tweak.x src/VisualDimming.x src/Settings.m$',make,re.M)
+ assert re.search(r'^RelaxTune_FILES = src/Tweak.x src/Settings.m$',make,re.M)
  assert re.search(r'^RelaxTuneNet_FILES = src/NetTweak.x src/NetSettings.m$',make,re.M)
  assert re.search(r'^FakeClockUp_FILES = src/FakeClockUpCompatibility.x$',make,re.M)
  assert plistlib.loads((R/'FakeClockUp.plist').read_bytes())=={'Filter': {'Bundles': ['com.apple.springboard', 'com.apple.chrono.WidgetRenderer', 'com.apple.chrono.WidgetRenderer-Default', 'com.apple.chrono.WidgetRenderer-CarPlay', 'com.apple.chrono.WidgetRenderer-Activities']}}

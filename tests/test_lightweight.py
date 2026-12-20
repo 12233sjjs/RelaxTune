@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-""".34 production and installed-payload checks. No device performance claim."""
+""".38 desktop-fade removal and installed-payload checks."""
 from pathlib import Path
 import json, plistlib, re, sys
 R = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(R/'tools'))
-import net_split_scope as gate
+import remove_desktop_fade_scope as gate
 
 assert gate.audit(R)
 retired = ('Animations', 'WakeAnimations', 'UnlockAnimations', 'AnimationAcceleration',
@@ -24,12 +24,10 @@ assert queue.index('dispatch_async(') < queue.index('atomic_exchange(&RTSettings
        queue.index('RTApplySettingsFlags(pending)') < queue.index('atomic_store(&RTSettingsReloadQueued, false)') < \
        queue.index('RTSettingsPending) != 0') < queue.index('RTQueueSettingsReload();')
 keys = re.findall(r'RTRead\(@"([a-zA-Z]+)"', loader)
-assert sorted(keys) == sorted('Enabled Network TCPNoDelay BalancedPower ZombieReap ReduceHomeScreenFade'.split())
-assert loader.count('CFSTR("AnimationExcludedApps")') == 1
-assert 'if (enabled && fade)' in loader
+assert sorted(keys) == sorted('Enabled Network TCPNoDelay BalancedPower ZombieReap'.split())
 make = (R/'Makefile').read_text()
 assert 'tests/' not in make and 'src/Animation.x' not in make
-assert 'RelaxTune_FILES = src/Tweak.x src/VisualDimming.x src/Settings.m\n' in make
+assert 'RelaxTune_FILES = src/Tweak.x src/Settings.m\n' in make
 assert 'RelaxTuneNet_FILES = src/NetTweak.x src/NetSettings.m\n' in make
 settings = plistlib.loads((R/'prefs/Resources/Root.plist').read_bytes())
 fc, = [i for i in settings['items'] if i.get('label') == 'FakeClockUp 动画']
@@ -37,7 +35,7 @@ assert all(x in fc['footerText'] for x in ('0.65', '1.54', '不控制动画', '�
 assert '2.5' not in fc['footerText']
 if len(sys.argv) == 2:
     pkg = Path(sys.argv[1]); lib, = [p for p in (pkg/'Library', pkg/'var/jb/Library') if p.is_dir()]
-    assert 'Version: 0.5.37\n' in (pkg/'DEBIAN/control').read_text()
+    assert 'Version: 0.5.38\n' in (pkg/'DEBIAN/control').read_text()
     assert len([f for f in lib.rglob('*') if f.is_file()]) == 23
     installed = (lib/'PreferenceBundles/RelaxTunePrefs.bundle/Root.plist').read_bytes()
     assert plistlib.dumps(plistlib.loads(installed)) == plistlib.dumps(settings)
@@ -47,8 +45,10 @@ if len(sys.argv) == 2:
     data = (dylibs/'RelaxTune.dylib').read_bytes()
     for key in retired:
         assert key.encode()+b'\0' not in data, key
-    for key in keys + ['AnimationExcludedApps', 'applicationBundleID']:
+    for key in keys:
         assert key.encode()+b'\0' in data, key
+    for key in ('ReduceHomeScreenFade', 'AnimationExcludedApps', 'RTInstallVisualDimmingHooks'):
+        assert key.encode()+b'\0' not in data, key
     for name in ('compatibility-source.json','NOTICE','manifest.json'):
         p = Path('ccSystem/FakeClockUp')/name
         assert (lib/p).read_bytes() == (R/'layout/Library'/p).read_bytes()

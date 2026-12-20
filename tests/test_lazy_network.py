@@ -136,15 +136,10 @@ def controls(tweak, network):
     add("notification-missing-reload", replace(tweak, apply,
         replace(apply, load, "(void)0;")), network,
         "notify-tcp", "notification-reloads-real-settings")
-    add("notification-missing-visual-request", replace(tweak, apply,
-        replace(apply, "if (RTSpringBoard && (flags & (RTReloadFull | RTReloadEnabled | RTReloadDesktop)))\n        RTInstallVisualDimmingHooks(YES);", "(void)0;")), network,
-        "springboard", "springboard-notification-requests-visual-install")
     add("url-redundant-lookup", replace(tweak, "atomic_load(&RTAppNetworkHooksInstalled) || ", ""), network,
         "cold-default", "no-repeat-identity-queries")
     add("socket-redundant-lookup", tweak, replace(network, "atomic_load(&RTSocketHookInstalled) || ", ""),
         "matrix", "no-repeat-identity-queries", (1, 0, 1))
-    add("network-as-desktop", replace(tweak, 'CFSTR("com.12233sjjs.relaxtune.network"),\n            NULL, CFNotificationSuspensionBehaviorDeliverImmediately)', 'CFSTR("com.12233sjjs.relaxtune.desktop"),\n            NULL, CFNotificationSuspensionBehaviorDeliverImmediately)'), network,
-        "cold-default", "app-ignores-desktop")
     return out
 
 

@@ -1,20 +1,7 @@
 #import "Settings.h"
-#import <os/lock.h>
 
 static const CFStringRef RTDomain = CFSTR("com.12233sjjs.relaxtune");
-static os_unfair_lock RTListLock = OS_UNFAIR_LOCK_INIT;
-static NSArray *RTExclusions;
-
-BOOL RTIsTargetExcluded(NSString *identifier) {
-    os_unfair_lock_lock(&RTListLock);
-    NSArray *list = RTExclusions;
-    os_unfair_lock_unlock(&RTListLock);
-    return RTIsAnimationExcluded(identifier, list);
-}
-
 atomic_bool RTEnabled = true;
-atomic_bool RTReduceHomeScreenFade = false;
-atomic_bool RTAnimationExcluded = false; // Corrupt exclusion container: fail closed.
 atomic_bool RTNetwork = true;
 atomic_bool RTTCPNoDelay = false;
 atomic_bool RTBalancedPower = false; // legacy name: saving, not adaptive
@@ -31,25 +18,7 @@ static int RTRead(NSString *key, BOOL fallback) {
     return [object boolValue];
 }
 
-static void RTLoadDesktopSettingsAfterSync(BOOL enabled) {
-    BOOL fade = RTRead(@"ReduceHomeScreenFade", NO);
-    BOOL corrupt = NO;
-    NSArray *snapshot = nil;
-    if (enabled && fade) {
-        id list = CFBridgingRelease(CFPreferencesCopyAppValue(
-            CFSTR("AnimationExcludedApps"), RTDomain));
-        corrupt = list && ![list isKindOfClass:NSArray.class];
-        if (!corrupt) snapshot = [list copy];
-    }
-    if (!fade) atomic_store(&RTReduceHomeScreenFade, false);
-    if (corrupt) atomic_store(&RTAnimationExcluded, true);
-    os_unfair_lock_lock(&RTListLock);
-    __attribute__((objc_precise_lifetime)) NSArray *oldList = RTExclusions;
-    RTExclusions = snapshot;
-    os_unfair_lock_unlock(&RTListLock);
-    (void)oldList;
-    if (!corrupt) atomic_store(&RTAnimationExcluded, false);
-    if (fade) atomic_store(&RTReduceHomeScreenFade, true);
+static void RTLoadSpringBoardSettingsAfterSync(void) {
     atomic_store(&RTZombieReap, RTRead(@"ZombieReap", NO));
 }
 
@@ -74,12 +43,6 @@ void RTLoadNetworkSettings(void) {
     RTLoadNetworkSettingsAfterSync();
 }
 
-void RTLoadDesktopSettings(BOOL includePower) {
-    CFPreferencesAppSynchronize(RTDomain);
-    RTLoadDesktopSettingsAfterSync(atomic_load(&RTEnabled));
-    if (includePower) RTLoadPowerSettingsAfterSync();
-}
-
 void RTLoadPowerSettings(void) {
     CFPreferencesAppSynchronize(RTDomain);
     RTLoadPowerSettingsAfterSync();
@@ -92,7 +55,7 @@ void RTLoadSettings(BOOL springboard) {
     BOOL enabled = RTRead(@"Enabled", YES);
     if (!enabled) atomic_store(&RTEnabled, false);
     if (springboard) {
-        RTLoadDesktopSettingsAfterSync(enabled);
+        RTLoadSpringBoardSettingsAfterSync();
         RTLoadPowerSettingsAfterSync();
     } else if (enabled) RTLoadNetworkSettingsAfterSync();
     if (enabled) atomic_store(&RTEnabled, true);
@@ -104,13 +67,4 @@ BOOL RTShouldLoadAppHooks(void) {
 
 BOOL RTShouldLoadMainTweak(NSString *bundleIdentifier, BOOL isApplicationBundle) {
     return [bundleIdentifier isEqualToString:@"com.apple.springboard"] || isApplicationBundle;
-}
-
-BOOL RTIsAnimationExcluded(NSString *identifier, NSArray *excludedIdentifiers) {
-    if (!identifier.length || ![excludedIdentifiers isKindOfClass:NSArray.class]) return NO;
-    for (id entry in excludedIdentifiers) {
-        if ([entry isKindOfClass:NSString.class] &&
-            [entry caseInsensitiveCompare:identifier] == NSOrderedSame) return YES;
-    }
-    return NO;
 }
