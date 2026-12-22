@@ -365,16 +365,20 @@ def _check_source_020():
 
 
 def check_source():
-    """Validate current removal and keep unrelated FCU inputs immutable."""
+    """Validate current removal and strict FCU continuity scope."""
     current_scope.audit(ROOT)
-    for path in ("src/FakeClockUpCompatibility.x", "src/FakeClockUpScrollPolicy.h", "FakeClockUp.plist"):
-        result = __import__("subprocess").run(
-            ["git", "diff", "--quiet", "c98cdd0", "--", path], cwd=ROOT
-        )
-        assert result.returncode == 0, f"Unrelated FakeClockUp source changed: {path}"
+    is_continuity = any(line == "Version: 0.5.39" for line in (ROOT / "control").read_text().splitlines())
+    base = "fbc8135a93df8130dc224fd2aa47aef92df85953" if is_continuity else "c98cdd0"
+    expected = {"src/FakeClockUpCompatibility.x", "src/FCUTransitionPolicy.h"} if is_continuity else set()
+    for path in ("src/FakeClockUpCompatibility.x", "src/FCUTransitionPolicy.h",
+                 "src/FakeClockUpScrollPolicy.h", "FakeClockUp.plist"):
+        if path in expected:
+            continue
+        result = __import__("subprocess").run(["git", "diff", "--quiet", base, "--", path], cwd=ROOT)
+        assert result.returncode == 0, f"Unexpected unrelated FakeClockUp change: {path}"
     bridge = (ROOT / "prefs/RootController.m").read_text()
     assert "rtOpenFakeClockUp:" in bridge and "rtEditAnimationExclusions:" not in bridge
-    print("PASS: removed desktop-fade sources while preserving FCU source and settings bridge")
+    print("PASS: bounded fade removal + FCU continuity scope; settings bridge preserved")
 
 
 def check_removed_package(package):

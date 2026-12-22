@@ -79,10 +79,11 @@ static id RTScrollThermalToken;
 @implementation CAPropertyAnimation @end
 @implementation CABasicAnimation @end
 @implementation CASpringAnimation
-@synthesize damping = _damping, stiffness = _stiffness, velocity = _velocity;
+@synthesize damping = _damping, stiffness = _stiffness, velocity = _velocity, initialVelocity = _initialVelocity;
 - (void)setDamping:(CGFloat)v { self.dampingWrites++; _damping = v; }
 - (void)setStiffness:(CGFloat)v { self.stiffnessWrites++; _stiffness = v; }
 - (void)setVelocity:(CGFloat)v { self.velocityWrites++; _velocity = v; }
+- (void)setInitialVelocity:(CGFloat)v { _initialVelocity = v; }
 // A real superclass call is deliberate: catches accidental double scaling in
 // CAAnimation when a spring's original setter traverses the CA setter hook.
 - (void)setDuration:(CFTimeInterval)v { self.springDurationWrites++; [super setDuration:v]; }

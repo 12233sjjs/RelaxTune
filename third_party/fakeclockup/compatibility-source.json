@@ -1,5 +1,5 @@
 {
-  "version": "0.5.38",
+  "version": "0.5.39",
   "lazy_hooks": "Install once on first eligible desktop configuration; bypass timing at multiplier 1.0, preserve preference and thermal observers; desktop and selected WidgetRenderer bundle IDs only",
   "deep_trim": "Skip redundant FCU timing work at native multiplier and skip ordinary-app network preference reads while master disabled",
   "status": "TEST-device-validation-required",
@@ -9,8 +9,8 @@
   "original_engine_sha256": "d98db5e9d9f25160b9dea9cb555804d2d0bc89660072eac203139aac3130029f",
   "active_engine": "Theos source rebuild of src/FakeClockUpCompatibility.x, not original donor bytes",
   "sources": {
-    "src/FCUTransitionPolicy.h": "8934c3e05f4672fe1493b87ec75225bce83fb2e9af375ac9f83be81bfb40d281",
-    "src/FakeClockUpCompatibility.x": "28fb4810d105208518fbe7ded9f82f3fb01f82bfb523d3f15d60b89b9f51a137",
+    "src/FCUTransitionPolicy.h": "4f5471b007d3ba9c76ee205c8cf89bfdfdbfe0dbc00d15b0d752685055f6a119",
+    "src/FakeClockUpCompatibility.x": "5281e649dbdf8528d8a32bbe24404707b4a2ae4971b8b460abde015855b095e5",
     "src/FakeClockUpScrollPolicy.h": "b260e5114b0d1b58ee54f1a9c46cfb63f388d4a51edaf92828600f050f9d1707",
     "src/BalancedPowerPolicy.h": "752bc55490c776231f64f9861ef6fd312ca0b13c00b2f4159ca42a691a6b9932",
     "third_party/fakeclockup/upstream/Common.h": "701411e743a3b59119af8472411923991b743c2b0c45b93c0f3dfde471bcbf33",
@@ -31,6 +31,13 @@
     "saved_preference_rewritten": false,
     "in_flight_animations_retimed": false,
     "gradual_fade": false,
+    "device_effect_measured": false
+  },
+  "spring_initial_velocity": {
+    "public_initialVelocity_scaled_by_inverse_duration_multiplier": true,
+    "legacy_velocity_alias_guard": "same object and thread; restored in finally",
+    "settlingDuration_input_source_known": false,
+    "duration_double_scale_risk_unresolved": true,
     "device_effect_measured": false
   },
   "manual_modes": {

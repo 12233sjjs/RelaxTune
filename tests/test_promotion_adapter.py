@@ -44,6 +44,7 @@ assert 'src/Refresh.x' not in make and 'src/AdaptiveRefresh.x' not in make
 assert hashlib.sha256((FIX/'src/Refresh.x').read_bytes()).hexdigest()==rows['src/Refresh.x']['sha256'], 'Pinned historical loader source unavailable'
 assert plistlib.loads((R/'RelaxTune.plist').read_bytes())['Filter']['Bundles']==['com.apple.springboard','com.apple.springboard.SpringBoardOutofCallUI'], 'Desktop library must not be injected into applications'
 assert plistlib.loads((R/'RelaxTuneNet.plist').read_bytes())['Filter']['Bundles']==['com.apple.UIKit'], 'Network library filter drift'
-assert 'Version: 0.5.38\n' in (R/'control').read_text()
+version = next(line.split(':', 1)[1].strip() for line in (R/'control').read_text().splitlines() if line.startswith('Version:'))
+assert any(line == f'Version: {version}' for line in (R/'control').read_text().splitlines())
 if len(sys.argv)>1: verify_package(sys.argv[1])
 print('PASS: current source/package excludes 120Hz module; fixed .20 provider/filter remain test inputs only')

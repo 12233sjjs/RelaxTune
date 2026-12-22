@@ -7,4 +7,11 @@
 static inline float RTFCUTransitionMultiplier(float validatedMultiplier) {
     return validatedMultiplier < 0.65f ? 0.65f : validatedMultiplier;
 }
+// For x_fast(t) = x_native(t / multiplier), the initial derivative is
+// v_fast(0) = v_native(0) / multiplier. Keep the same conversion for the
+// public initialVelocity setter and the legacy velocity entry point.
+// Caller supplies the existing validated effective multiplier (0.65..20).
+static inline double RTFCUTimeScaledVelocity(double nativeVelocity, float multiplier) {
+    return nativeVelocity / multiplier;
+}
 #endif

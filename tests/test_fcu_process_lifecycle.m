@@ -4,14 +4,15 @@
 #include "test_scroll_compatibility.m"
 #undef main
 
-static Method RTLifecycleMethods[6];
-static IMP RTLifecycleOriginals[6];
+static Method RTLifecycleMethods[7];
+static IMP RTLifecycleOriginals[7];
 static void snapshotMethods(void) {
     Class classes[] = {[CAAnimation class], [CASpringAnimation class], [CASpringAnimation class],
-                       [CASpringAnimation class], [CASpringAnimation class], [CALayer class]};
+                       [CASpringAnimation class], [CASpringAnimation class], [CASpringAnimation class], [CALayer class]};
     SEL selectors[] = {@selector(setDuration:), @selector(setDuration:), @selector(setDamping:),
-                       @selector(setStiffness:), @selector(setVelocity:), @selector(addAnimation:forKey:)};
-    for (unsigned i = 0; i < 6; i++) {
+                       @selector(setStiffness:), @selector(setVelocity:), @selector(setInitialVelocity:),
+                       @selector(addAnimation:forKey:)};
+    for (unsigned i = 0; i < 7; i++) {
         RTLifecycleMethods[i] = class_getInstanceMethod(classes[i], selectors[i]);
         RTLifecycleOriginals[i] = method_getImplementation(RTLifecycleMethods[i]);
     }
@@ -30,7 +31,7 @@ static NSUInteger addedPropertyParts(void) {
 // 40 checks per state; the same checks run even for incorrectly admitted mutants.
 static void verifyState(BOOL hooksInstalled, BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger files, NSUInteger thermalReads) {
     RTScrollExpectHooks = hooksInstalled;
-    check(changedHooks() == (hooksInstalled ? 6u : 0u), "exact-installed-hook-count");
+    check(changedHooks() == (hooksInstalled ? 7u : 0u), "exact-installed-hook-count");
     check(addedPropertyParts() == (hooksInstalled ? 3u : 0u), "exact-added-property-count");
     check(RTScrollDarwinCount == (admitted ? 3u : 0u), "exact-darwin-observer-count");
     BOOL names = RTScrollDarwinCount == 3 &&

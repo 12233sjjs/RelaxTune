@@ -35,7 +35,8 @@ assert all(x in fc['footerText'] for x in ('0.65', '1.54', '不控制动画', '�
 assert '2.5' not in fc['footerText']
 if len(sys.argv) == 2:
     pkg = Path(sys.argv[1]); lib, = [p for p in (pkg/'Library', pkg/'var/jb/Library') if p.is_dir()]
-    assert 'Version: 0.5.38\n' in (pkg/'DEBIAN/control').read_text()
+    expected_version = next(line.split(':', 1)[1].strip() for line in (R/'control').read_text().splitlines() if line.startswith('Version:'))
+    assert any(line == f'Version: {expected_version}' for line in (pkg/'DEBIAN/control').read_text().splitlines())
     assert len([f for f in lib.rglob('*') if f.is_file()]) == 23
     installed = (lib/'PreferenceBundles/RelaxTunePrefs.bundle/Root.plist').read_bytes()
     assert plistlib.dumps(plistlib.loads(installed)) == plistlib.dumps(settings)

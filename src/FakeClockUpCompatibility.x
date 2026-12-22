@@ -43,6 +43,9 @@ static RTFCUConfig RTFCUReadConfig(void) { return atomic_load(&RTFCUSettings); }
 static NSNumber *RTFCUCommonOriginalDurations[6];
 static __thread BOOL isRestoring;
 static __thread const void *RTFCUSpringForward;
+// Public initialVelocity and legacy velocity may forward to one another.
+// Scope the bypass to this animation and this thread, never the whole process.
+static __thread const void *RTFCUVelocityForward;
 // Historical internal names retained; this cache now contains thermal state only.
 static atomic_uint RTFCUPowerConstrained = RTFCUConstrained;
 static NSLock *RTFCUPowerStateLock;
@@ -179,11 +182,29 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
     %orig(RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)
               ? stiffness / (config.multiplier * config.multiplier) : stiffness);
 }
-- (void)setVelocity:(CGFloat)velocity {
+- (void)setInitialVelocity:(CGFloat)velocity {
+    if (RTFCUVelocityForward == (__bridge const void *)self) { %orig; return; }
     RTFCUConfig config = RTFCUReadConfig();
-    if (!RTFCUConfigWantsTiming(config)) { %orig; return; }
-    %orig(RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)
-              ? velocity / config.multiplier : velocity);
+    if (RTFCUConfigWantsTiming(config) &&
+        RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
+        velocity = RTFCUTimeScaledVelocity(velocity, config.multiplier);
+    }
+    const void *previous = RTFCUVelocityForward;
+    RTFCUVelocityForward = (__bridge const void *)self;
+    @try { %orig(velocity); }
+    @finally { RTFCUVelocityForward = previous; }
+}
+- (void)setVelocity:(CGFloat)velocity {
+    if (RTFCUVelocityForward == (__bridge const void *)self) { %orig; return; }
+    RTFCUConfig config = RTFCUReadConfig();
+    if (RTFCUConfigWantsTiming(config) &&
+        RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
+        velocity = RTFCUTimeScaledVelocity(velocity, config.multiplier);
+    }
+    const void *previous = RTFCUVelocityForward;
+    RTFCUVelocityForward = (__bridge const void *)self;
+    @try { %orig(velocity); }
+    @finally { RTFCUVelocityForward = previous; }
 }
 - (void)setDuration:(CFTimeInterval)duration {
     RTFCUConfig config = RTFCUReadConfig();

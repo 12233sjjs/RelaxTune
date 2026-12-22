@@ -22,6 +22,10 @@ CHANGED = {
 
 def audit(root=ROOT):
     root = Path(root).resolve()
+    control = (root / "control").read_text()
+    if any(line == "Version: 0.5.39" for line in control.splitlines()):
+        import fcu_continuity_scope
+        return fcu_continuity_scope.audit(root)
     tracked = subprocess.run(["git", "diff", "--name-only", BASE], cwd=root,
                              check=True, capture_output=True, text=True).stdout.splitlines()
     untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=root,
