@@ -19,7 +19,7 @@ static void snapshotMethods(void) {
 }
 static NSUInteger changedHooks(void) {
     NSUInteger count = 0;
-    for (unsigned i = 0; i < 6; i++)
+    for (unsigned i = 0; i < 7; i++)
         count += method_getImplementation(RTLifecycleMethods[i]) != RTLifecycleOriginals[i];
     return count;
 }
