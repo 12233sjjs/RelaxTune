@@ -367,8 +367,8 @@ def _check_source_020():
 def check_source():
     """Validate current removal and strict FCU continuity scope."""
     current_scope.audit(ROOT)
-    is_continuity = any(line == "Version: 0.5.40" for line in (ROOT / "control").read_text().splitlines())
-    base = "fbc8135a93df8130dc224fd2aa47aef92df85953" if is_continuity else "c98cdd0"
+    is_continuity = any(line in ("Version: 0.5.40", "Version: 0.5.41") for line in (ROOT / "control").read_text().splitlines())
+    base = "28b9efca668d6f639ee4866ad414184bb02a4bd6" if any(line == "Version: 0.5.41" for line in (ROOT / "control").read_text().splitlines()) else "fbc8135a93df8130dc224fd2aa47aef92df85953"
     expected = {"src/FakeClockUpCompatibility.x", "src/FCUTransitionPolicy.h"} if is_continuity else set()
     for path in ("src/FakeClockUpCompatibility.x", "src/FCUTransitionPolicy.h",
                  "src/FakeClockUpScrollPolicy.h", "FakeClockUp.plist"):

@@ -160,7 +160,7 @@ def validate():
             "common_sha256": digest(UPSTREAM / "Common.h"),
             "limits": ["macOS Foundation + public CA stubs only; no UIKit/private setter requirement",
                        "No device/render/scroll-physics proof; no real CoreAnimation class ABI proof",
-                       "No animation-copy/commit coverage; keyPath-late does not retroactively repair duration"]}
+                       "No animation-copy coverage; addAnimation commit-boundary keyPath repair is covered."]}
 
 
 def generate_tree(build, name, source, policy, logos, review, commands, baseline=False,

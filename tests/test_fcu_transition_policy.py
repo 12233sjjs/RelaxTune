@@ -30,8 +30,10 @@ def compile_run(header_text, expect_pass, label):
 def main():
     source=SOURCE.read_text(); header=HEADER.read_text(); base=BASE.read_bytes()
     require(hashlib_sha(BASE)=="68b2c40424725f10c7a5d8e74ab306bb51986732b19d32750c4aa3ff0cab02d6", "fixed .23 source fixture drift")
-    expected='''    float duration = (float)[dict[@"duration"] ?: @0.4 floatValue];\n    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;\n    durationMulti = RTFCUTransitionMultiplier(durationMulti);'''
-    require(source.count(expected)==1,"duration validation/fallback must precede one exact lower-bound application")
+    require(source.count('    float duration = RTFCUFloatPreference(dict, @"duration", 0.4f);') == 1 and
+            source.count('    durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;') == 1 and
+            source.count('    durationMulti = RTFCUTransitionMultiplier(durationMulti);') == 1,
+            "duration validation/fallback must precede one exact lower-bound application")
     require('#import "FCUTransitionPolicy.h"' in source,"actual Logos source must import tested pure helper")
     require("return validatedMultiplier < 0.65f ? 0.65f : validatedMultiplier;" in header,
             "actual helper must implement the .65 lower bound")

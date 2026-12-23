@@ -55,7 +55,7 @@ spec.loader.exec_module(balanced)
 scroll = balanced.scroll
 require, replace_once = scroll.require, scroll.replace_once
 CLEAR_WRITE = "if (animation.fcuOriginalDuration != nil) animation.fcuOriginalDuration = nil;"
-LAZY_READ = "NSNumber *original = anim.repeatCount > 0 ? anim.fcuOriginalDuration : nil;"
+LAZY_READ = "NSNumber *original = (preserveScroll || repeatCount > 0.0f)\n        ? anim.fcuOriginalDuration : nil;"
 GUARD = "if (original)"
 LIMITS = [
     "Only actual generated-property get/set/nil-set operations are counted; not CPU, energy, battery or FPS measurements.",
@@ -183,8 +183,11 @@ def expected_operations(case, baseline):
     if case in CASES[:6]:
         spring = case.endswith("spring"); eligible = case.startswith("eligible")
         iterations = 128
+        current_gets = 0 if eligible or case.startswith("app-") else iterations
+        if not baseline and case.startswith("scroll-"):
+            current_gets += iterations
         return {"spring" if spring else "basic": (
-            iterations, iterations if baseline else 0 if eligible or case.startswith("app-") else iterations,
+            iterations, iterations if baseline else current_gets,
             iterations if eligible else 0, iterations * (2 if spring else 1) if baseline and not eligible else 0)}
     if case.startswith("repeat-") or case == "zero-original":
         restore = case in ("repeat-positive", "repeat-infinite", "zero-original")
@@ -331,8 +334,8 @@ def write_report(review, report):
              "These are enforced expectations; they become measured evidence ONLY after native execution.", "",
              "| Path (per iteration) | 0.5.15 G/S/N | Candidate G/S/N |",
              "|---|---:|---:|",
-             "| Balanced app / protected scroll basic | 1/0/1 | 1/0/0 |",
-             "| Balanced app / protected scroll spring superclass chain | 1/0/2 | 1/0/0 |",
+             "| Balanced app / protected scroll basic | 1/0/1 | 2/0/0 |",
+             "| Balanced app / protected scroll spring superclass chain | 1/0/2 | 2/0/0 |",
              "| Eligible duration + nonrepeat add (basic/spring) | 1/1/0 | 0/1/0 |",
              "| Eligible duration + positive repeat add (including +infinity and NSNumber zero) | 1/1/1 | 1/1/1 |",
              "| External manual record + positive repeat add | 1/0/1 | 1/0/1 |",

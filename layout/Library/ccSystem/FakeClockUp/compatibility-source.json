@@ -1,5 +1,5 @@
 {
-  "version": "0.5.40",
+  "version": "0.5.41",
   "lazy_hooks": "Install once on first eligible desktop configuration; bypass timing at multiplier 1.0, preserve preference and thermal observers; desktop and selected WidgetRenderer bundle IDs only",
   "deep_trim": "Skip redundant FCU timing work at native multiplier and skip ordinary-app network preference reads while master disabled",
   "status": "TEST-device-validation-required",
@@ -10,7 +10,7 @@
   "active_engine": "Theos source rebuild of src/FakeClockUpCompatibility.x, not original donor bytes",
   "sources": {
     "src/FCUTransitionPolicy.h": "4f5471b007d3ba9c76ee205c8cf89bfdfdbfe0dbc00d15b0d752685055f6a119",
-    "src/FakeClockUpCompatibility.x": "ca1067ad72279ff84c1ad8a76066dac2deb5a004491caaa5594ca9e269aa10fe",
+    "src/FakeClockUpCompatibility.x": "8db5a7f2e8ba82cdf223916eb993cb82d49abf0bbff2b58125e7aeb1607f18a7",
     "src/FakeClockUpScrollPolicy.h": "b260e5114b0d1b58ee54f1a9c46cfb63f388d4a51edaf92828600f050f9d1707",
     "src/BalancedPowerPolicy.h": "752bc55490c776231f64f9861ef6fd312ca0b13c00b2f4159ca42a691a6b9932",
     "third_party/fakeclockup/upstream/Common.h": "701411e743a3b59119af8472411923991b743c2b0c45b93c0f3dfde471bcbf33",

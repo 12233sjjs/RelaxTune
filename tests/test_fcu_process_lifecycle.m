@@ -86,11 +86,19 @@ int main(int argc, const char **argv) {
             BOOL engineEnabled = input[@"enabled"] ? [input[@"enabled"] boolValue] : YES;
             BOOL hooksInstalled = admitted && engineEnabled && !saving;
             BOOL whitelist = [input[@"whitelist"] boolValue], member = [input[@"member"] boolValue];
+            BOOL malformed = [input[@"malformed"] boolValue];
             NSMutableDictionary *initial = [@{@"BalancedPower": @(saving), @"isEnabled": @(engineEnabled),
                 @"disableSB": @NO, @"duration": @0.25, @"whitelistMode": @(whitelist)} mutableCopy];
             for (id identity in @[input[@"bundle"], input[@"host"]]) if ([identity isKindOfClass:NSString.class]) {
                 initial[[@"Enable-" stringByAppendingString:identity]] = @(member);
                 initial[[@"Disable-" stringByAppendingString:identity]] = @(member);
+            }
+            if (malformed) {
+                initial[@"isEnabled"] = @[@YES];
+                initial[@"disableSB"] = @{@"wrong": @YES};
+                initial[@"duration"] = [NSNull null];
+                initial[@"whitelistMode"] = @[@YES];
+                initial[@"Enable-org.fixture"] = @[@YES];
             }
             preferences = initial;
             Method reader = class_getClassMethod([NSDictionary class], @selector(dictionaryWithContentsOfFile:));
@@ -112,6 +120,31 @@ int main(int argc, const char **argv) {
                   "thermal-read-before-registration");
             NSUInteger loads = admitted ? 1 : 0, files = loads, thermal = admitted ? 2 : 0;
             verifyState(hooksInstalled, admitted, admitted && engineEnabled && !saving, loads, files, thermal);
+            if (malformed) {
+                RTFCUConfig desktopConfig = RTFCUReadConfig();
+                BOOL savedSpringBoard = isSpringBoard;
+                NSString *savedBundleID = bundleID;
+                isSpringBoard = NO; bundleID = @"org.fixture";
+                RTFCUConfig appConfig = RTFCUReadConfig();
+                RTFCULoadEngine(&appConfig);
+                isSpringBoard = savedSpringBoard; bundleID = savedBundleID;
+                BOOL rootsSafe = YES;
+                NSDictionary *savedPreferences = preferences;
+                for (id root in @[NSNull.null, @[], @"wrong-root"]) {
+                    preferences = (id)root;
+                    RTFCUConfig rootConfig = RTFCUReadConfig();
+                    RTFCULoadEngine(&rootConfig);
+                    rootsSafe = rootsSafe && rootConfig.enabled && rootConfig.listed &&
+                        fabsf(rootConfig.multiplier - 0.65f) < 0.00001f;
+                }
+                preferences = savedPreferences;
+                check(desktopConfig.enabled && desktopConfig.listed &&
+                      fabsf(desktopConfig.multiplier - 0.65f) < 0.00001f &&
+                      appConfig.enabled && !appConfig.listed &&
+                      fabsf(appConfig.multiplier - 0.65f) < 0.00001f,
+                      "malformed-pref-fallbacks");
+                check(rootsSafe, "malformed-root-fallbacks");
+            }
             // Both notifications and all manual mode transitions preserve admission.
             RTScrollPostDarwin(@"com.12233sjjs.relaxtune.network");
             RTScrollPostDarwin(@"com.12233sjjs.relaxtune.desktop");
@@ -151,7 +184,8 @@ int main(int argc, const char **argv) {
                 loads += admitted; files += admitted; verifyState(hooksInstalled, admitted, admitted && !mode, loads, files, thermal);
                 check([preferences isEqualToDictionary:dict], "notifications-never-rewrite-preferences");
             }
-            check([saved[@"duration"] isEqual:@0.25] && [preferences[@"duration"] isEqual:@0.25],
+            check(malformed ? [saved[@"duration"] isEqual:NSNull.null] :
+                  ([saved[@"duration"] isEqual:@0.25] && [preferences[@"duration"] isEqual:@0.25]),
                   "saved-duration-never-migrated");
             printf("RT_FCU_LIFECYCLE cases=1 checks=%lu failures=%lu\n", (unsigned long)checks, (unsigned long)failures);
             return failures ? 1 : 0;

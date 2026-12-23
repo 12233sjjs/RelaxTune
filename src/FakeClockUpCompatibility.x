@@ -1,4 +1,4 @@
-// FakeClockUp derivative for RelaxTune 0.5.40 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.41 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
 // performance/saving/smart modes with thermal protection; saved FCU values preserved.
@@ -11,6 +11,7 @@
 #import "BalancedPowerPolicy.h"
 #import "FCUTransitionPolicy.h"
 #include <stdatomic.h>
+#include <math.h>
 
 static BOOL isUIAppProcess(void) {
     NSString *path = [NSProcessInfo processInfo].arguments.firstObject;
@@ -95,19 +96,35 @@ static void RTFCUStartPowerObservation(void) {
     RTFCURefreshPowerState();
 }
 
+static BOOL RTFCUBoolPreference(NSDictionary *dict, NSString *key, BOOL fallback) {
+    id value = dict[key];
+    return [value isKindOfClass:NSNumber.class] ? [value boolValue] : fallback;
+}
+
+static float RTFCUFloatPreference(NSDictionary *dict, NSString *key, float fallback) {
+    id value = dict[key];
+    if (![value isKindOfClass:NSNumber.class]) return fallback;
+    double number = [value doubleValue];
+    if (!isfinite(number)) return fallback;
+    float result = (float)number;
+    return isfinite(result) ? result : fallback;
+}
+
 static void RTFCULoadEngine(RTFCUConfig *config) {
-    NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];
-    BOOL isEnabled = (BOOL)[dict[@"isEnabled"] ?: @YES boolValue];
-    BOOL disableSB = (BOOL)[dict[@"disableSB"] ?: @NO boolValue];
+    id loaded = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];
+    NSDictionary *dict = [loaded isKindOfClass:NSDictionary.class] ? loaded : @{};
+    BOOL isEnabled = RTFCUBoolPreference(dict, @"isEnabled", YES);
+    BOOL disableSB = RTFCUBoolPreference(dict, @"disableSB", NO);
     BOOL listedApps = !disableSB;
     if (!isSpringBoard) {
-        BOOL whitelistMode = (BOOL)[dict[kWhitelistMode] ?: @YES boolValue];
+        BOOL whitelistMode = RTFCUBoolPreference(dict, kWhitelistMode, YES);
         NSString *prefix = whitelistMode ? kEnablePrefix : kDisablePrefix;
-        BOOL inList = bundleID && [dict[[prefix stringByAppendingString:bundleID]] boolValue];
+        BOOL inList = bundleID && RTFCUBoolPreference(
+            dict, [prefix stringByAppendingString:bundleID], NO);
         listedApps = whitelistMode ? inList : !inList;
     }
     float durationMulti;
-    float duration = (float)[dict[@"duration"] ?: @0.4 floatValue];
+    float duration = RTFCUFloatPreference(dict, @"duration", 0.4f);
     durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;
     durationMulti = RTFCUTransitionMultiplier(durationMulti);
     config->enabled = isEnabled;
@@ -265,9 +282,13 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
 
 %hook CALayer
 - (void)addAnimation:(CAAnimation *)anim forKey:(NSString *)key {
-    // Nonrepeating animations never consume this record; avoid the associated
-    // lookup in that common case. Read repeatCount only once.
-    NSNumber *original = anim.repeatCount > 0 ? anim.fcuOriginalDuration : nil;
+    // A keyPath may be assigned after duration. Recheck protected scroll paths
+    // at the commit boundary so the animation never enters Core Animation with
+    // an FCU-scaled duration. This is one add-time check, not a frame hook.
+    float repeatCount = anim ? anim.repeatCount : 0.0f;
+    BOOL preserveScroll = anim && RTFCUShouldPreserveScrollTiming(anim);
+    NSNumber *original = (preserveScroll || repeatCount > 0.0f)
+        ? anim.fcuOriginalDuration : nil;
     if (original) {
         anim.fcuOriginalDuration = nil;
         BOOL previous = isRestoring;

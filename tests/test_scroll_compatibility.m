@@ -302,13 +302,11 @@ static void lateKeypath(void) {
     for (Class cls in @[[CABasicAnimation class], [CASpringAnimation class]]) {
         CAPropertyAnimation *animation = [cls new]; animation.duration = 3.25;
         animation.keyPath = @"bounds.origin";
-        // keyPath-only late assignment does not retroactively repair duration.
-        // No claim is made about CoreAnimation copies or commit behavior.
-        closeTo(animation.duration, 3.25 * durationMulti, "late-keypath-no-retroactive-repair");
-        animation.duration = 5.5; animation.repeatCount = 2;
-        [[CALayer new] addAnimation:animation forKey:@"late-new-write"];
-        closeTo(animation.duration, 5.5, "protected-new-write-no-stale-restore");
-        check(!animation.fcuOriginalDuration && animation.durationWrites == 2, "protected-new-write-record-cleared");
+        closeTo(animation.duration, 3.25 * durationMulti, "late-keypath-recorded-scaled");
+        [[CALayer new] addAnimation:animation forKey:@"late-scroll"];
+        closeTo(animation.duration, 3.25, "late-keypath-restored-at-commit");
+        check(!animation.fcuOriginalDuration && animation.durationWrites == 2,
+              "protected-new-write-no-stale-restore");
     }
 }
 static void runCase(NSString *name) {

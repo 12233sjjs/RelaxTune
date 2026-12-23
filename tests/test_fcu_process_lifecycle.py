@@ -22,6 +22,7 @@ BASELINE = TESTS / "fcu_process_baseline.x"
 BASELINE_COMMIT = "8e1c6f05d108497f946fa7aff0090c9fbc613116"
 BASELINE_SHA = "141b431aedbbdae208a27a9c8b970eef90ac42bf7d50923646067df28311e212"
 CHECKS = 529  # 6 startup + 13 states * 40 + 2 immutability + 1 saved duration
+MALFORMED_EXTRA_CHECKS = 2
 spec = importlib.util.spec_from_file_location("lifecycle_balanced", TESTS / "test_balanced_power.py")
 balanced = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(balanced)
@@ -80,6 +81,10 @@ def cases():
     disabled.update(identity="springboard-disabled-startup", name="springboard-disabled-startup",
                     saving=False, whitelist=True, member=True, enabled=False)
     output.append(disabled)
+    malformed = dict(identities()[1])
+    malformed.update(identity="malformed-preferences", name="malformed-preferences",
+                     saving=False, whitelist=True, member=True, enabled=True, malformed=True)
+    output.append(malformed)
     return output
 
 
@@ -149,7 +154,8 @@ def execute(exe, name, case, assertion, review, commands):
     result = scroll.command([exe, "--case", json.dumps(case, separators=(",", ":"))],
                             "run-" + name + "-" + case["name"], review, commands)
     match = re.search(r"RT_FCU_LIFECYCLE cases=1 checks=(\d+) failures=(\d+)", result.stdout)
-    require(match and int(match[1]) == CHECKS and "UNEXPECTED_EXCEPTION" not in result.stderr,
+    expected_checks = CHECKS + (MALFORMED_EXTRA_CHECKS if case.get("malformed") else 0)
+    require(match and int(match[1]) == expected_checks and "UNEXPECTED_EXCEPTION" not in result.stderr,
             name + ": incomplete assertion manifest; crash/exception is NOT a kill", result)
     if assertion:
         marker = f"ASSERTION_FAILED case={case['name']} check={assertion}\n"
@@ -173,7 +179,7 @@ def main():
     matrix = cases()
     by_name = {item["name"]: item for item in matrix}
     report = dict(native=False, validation_only=args.validate_only, passed=False, commands=[],
-                  positive_cases=len(matrix), expected_case_checks=CHECKS, expected_positive_checks=CHECKS * len(matrix),
+                  positive_cases=len(matrix), expected_case_checks=CHECKS, expected_positive_checks=CHECKS * len(matrix) + MALFORMED_EXTRA_CHECKS,
                   baseline_commit=BASELINE_COMMIT, baseline_sha256=BASELINE_SHA,
                   generated_variants=[], compiled_variants=0, native_results=[], case_manifest=matrix,
                   limits=["Foundation + isolated public CA stubs, not device/CoreAnimation physics or ABI",
@@ -206,7 +212,7 @@ def main():
                 "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
                 "unexpected pinned .26 bounded-duration projection")
         require(hashlib.sha256((ROOT / "src/FakeClockUpCompatibility.x").read_bytes()).hexdigest() ==
-                "ca1067ad72279ff84c1ad8a76066dac2deb5a004491caaa5594ca9e269aa10fe",
+                "8db5a7f2e8ba82cdf223916eb993cb82d49abf0bbff2b58125e7aeb1607f18a7",
                 "unexpected FCU source; current continuity branch must match its strict source pin")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):
@@ -237,7 +243,7 @@ def main():
             print(f"PASS portable FCU lifecycle ONLY: cases={len(matrix)} Logos variants={len(variants)}; native NOT run")
         else:
             report.update(native=True, passed=True)
-            print(f"PASS native FCU lifecycle: {len(matrix)} cases/{CHECKS * len(matrix)} checks; "
+            print(f"PASS native FCU lifecycle: {len(matrix)} cases/{CHECKS * len(matrix) + MALFORMED_EXTRA_CHECKS} checks; "
                   f"compiled runtime negatives={len(variants) - 1}")
         return 0
     except (OSError, RuntimeError, subprocess.SubprocessError, AttributeError) as error:

@@ -1,3 +1,9 @@
+## 0.5.41 — FCU stability hardening (test)
+
+- Repair an FCU-scaled duration at `CALayer addAnimation:forKey:` when a scroll keyPath (`bounds`, `bounds.origin`, `bounds.origin.x/y`) was assigned after `duration`; this is a single commit-boundary check, not a frame callback.
+- Validate FakeClockUp preference values as `NSNumber` and finite numbers before reading them; malformed values fall back to the existing defaults and are never rewritten.
+- Preserve repeat-duration restoration, thread-local forwarding, thermal/saving policy, scroll exclusions, and the unresolved `settlingDuration` source boundary. No device CPU/FPS or compatibility claim.
+
 ## 0.5.40 — FCU light paths (test)
 
 Skip timing policy reads for zero spring velocities, damping and stiffness; preserve signed zero and alias forwarding. Bypass redundant policy reads during thread-local duration restoration. Keep late repeat records and mutable key-path checks for nonzero inputs. No timer, thermal or speed policy changes. The source of a duration derived from settlingDuration cannot be inferred from a setter; no heuristic correction. No device CPU or FPS claims.

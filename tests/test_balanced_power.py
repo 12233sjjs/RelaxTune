@@ -92,13 +92,13 @@ def controls(source, header):
         "smart-fair", "smart-recovery-installs")
     add("ignore-critical", "thermal == NSProcessInfoThermalStateCritical", "NO",
         "startup-critical", "basic-duration-native")
-    add("migrate-fcu-preferences", "    NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];",
-        '    CFPreferencesSetAppValue(CFSTR("duration"), (__bridge CFPropertyListRef)@1, CFSTR("jp.novi.fakeclockup"));\n    NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];',
+    add("migrate-fcu-preferences", "    id loaded = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];",
+        '    CFPreferencesSetAppValue(CFSTR("duration"), (__bridge CFPropertyListRef)@1, CFSTR("jp.novi.fakeclockup"));\n    id loaded = [NSDictionary dictionaryWithContentsOfFile:PREF_PATH];',
         "preferences", "fcu-never-writes-preferences")
-    add("ignore-original-enabled", 'isEnabled = (BOOL)[dict[@"isEnabled"] ?: @YES boolValue];',
-        "isEnabled = YES;", "matrix", "basic-duration-native")
-    add("ignore-original-disableSB", 'disableSB = (BOOL)[dict[@"disableSB"] ?: @NO boolValue];',
-        "disableSB = NO;", "matrix", "basic-duration-native")
+    add("ignore-original-enabled", 'BOOL isEnabled = RTFCUBoolPreference(dict, @"isEnabled", YES);',
+        "BOOL isEnabled = YES;", "matrix", "basic-duration-native")
+    add("ignore-original-disableSB", 'BOOL disableSB = RTFCUBoolPreference(dict, @"disableSB", NO);',
+        "BOOL disableSB = NO;", "matrix", "basic-duration-native")
     add("overwrite-original-duration", "durationMulti = (duration >= 0.001 && duration <= 20) ? duration : 0.4;",
         "durationMulti = 0.4;", "preferences", "effective-duration-lower-bound")
     # This mutation bypasses the saved-duration validation AND the runtime

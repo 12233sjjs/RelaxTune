@@ -104,7 +104,9 @@ static void RTOverheadHot(BOOL spring, BOOL scroll, BOOL eligible) {
         for (NSUInteger j = 0; j < RTOverheadWrites; j++) {
             animation.duration = 3.25; [layer addAnimation:animation forKey:@"hot"];
         }
-    NSUInteger gets = RT_OVERHEAD_BASELINE ? iterations : (eligible || hooklessApp ? 0 : iterations);
+    NSUInteger gets = RT_OVERHEAD_BASELINE ? iterations :
+        (eligible || hooklessApp ? 0 : iterations) +
+        (!RT_OVERHEAD_BASELINE && scroll ? iterations : 0);
     NSUInteger nilSets = RT_OVERHEAD_BASELINE && !eligible ? iterations * (spring ? 2 : 1) : 0;
     RTOverheadEnd(RTOverheadClassName(cls), iterations, gets, eligible ? iterations : 0, nilSets);
     for (CAPropertyAnimation *animation in animations) {
