@@ -1,3 +1,7 @@
+## 0.5.40 — FCU light paths (test)
+
+Skip timing policy reads for zero spring velocities, damping and stiffness; preserve signed zero and alias forwarding. Bypass redundant policy reads during thread-local duration restoration. Keep late repeat records and mutable key-path checks for nonzero inputs. No timer, thermal or speed policy changes. The source of a duration derived from settlingDuration cannot be inferred from a setter; no heuristic correction. No device CPU or FPS claims.
+
 # 0.5.39 TEST：补齐弹簧动画公开初速度时间缩放
 
 - 为 iOS 公共 `CASpringAnimation.initialVelocity` 补上与既有时长、阻尼、刚度相同的时间轴缩放关系：`v' = v / m`，避免初速度仍按原速而其他弹簧参数已变速。

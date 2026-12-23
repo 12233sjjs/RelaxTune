@@ -40,7 +40,21 @@ static void rawLegacyVelocity(id object, SEL selector, CGFloat value) {
 static CASpringAnimation *springFor(NSString *path) {
     return (id)property(CASpringAnimation.class, path);
 }
+static NSUInteger liteReads;
+@interface RTLiteProbe : CASpringAnimation @end
+@implementation RTLiteProbe
+- (NSString *)keyPath { liteReads++; return [super keyPath]; }
+@end
 static void velocityPublic(void) {
+    active(0.65f);
+    RTLiteProbe *probe = (id)property(RTLiteProbe.class, @"transform");
+    liteReads = 0;
+    probe.initialVelocity = -0.0; probe.velocity = 0.0;
+    probe.damping = 0.0; probe.stiffness = -0.0;
+    check(liteReads == 0, "zero-no-key-path-reads");
+    check(signbit(probe.initialVelocity) && signbit(probe.stiffness), "signed-zero-forwarded");
+    probe.initialVelocity = 1; probe.velocity = 2; probe.damping = 3; probe.stiffness = 4;
+    check(liteReads == 4, "nonzero-rechecks-mutable-path");
     velocityAliasMode = 0;
     for (NSNumber *factor in @[@0.1f, @0.65f, @1.0f, @2.0f, @20.0f]) {
         active(factor.floatValue);

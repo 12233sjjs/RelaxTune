@@ -1,4 +1,4 @@
-"""Bound the 0.5.38 -> 0.5.39 FCU initial-velocity continuity patch."""
+"""Bound the 0.5.38 -> 0.5.40 FCU initial-velocity continuity patch."""
 from pathlib import Path
 import hashlib
 import json
@@ -32,9 +32,13 @@ def audit(root=ROOT):
     names = set(tracked + untracked)
     assert names == CHANGED, f"scope mismatch: missing={CHANGED-names}, extra={names-CHANGED}"
     control = (root / "control").read_text()
-    assert sum(line == "Version: 0.5.39" for line in control.splitlines()) == 1
+    assert sum(line == "Version: 0.5.40" for line in control.splitlines()) == 1
     source = (root / "src/FakeClockUpCompatibility.x").read_text()
     policy = (root / "src/FCUTransitionPolicy.h").read_text()
+    assert source.count('if (velocity != 0.0) {') == 2
+    for scalar in ('damping', 'stiffness'):
+        assert 'if (' + scalar + ' == 0.0) { %orig; return; }' in source
+    assert 'if (isRestoring) { %orig; return; }' in source
     assert "- (void)setInitialVelocity:(CGFloat)velocity" in source
     assert "- (void)setVelocity:(CGFloat)velocity" in source
     assert source.count("RTFCUVelocityForward == (__bridge const void *)self") == 2
@@ -53,7 +57,7 @@ def audit(root=ROOT):
     for rel in ("third_party/fakeclockup/compatibility-source.json",
                 "layout/Library/ccSystem/FakeClockUp/compatibility-source.json"):
         manifest = json.loads((root / rel).read_text())
-        assert manifest["version"] == "0.5.39"
+        assert manifest["version"] == "0.5.40"
         assert manifest["sources"]["src/FakeClockUpCompatibility.x"] == sha(root / "src/FakeClockUpCompatibility.x")
         assert manifest["sources"]["src/FCUTransitionPolicy.h"] == sha(root / "src/FCUTransitionPolicy.h")
         assert manifest["device_tested"] is False

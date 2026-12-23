@@ -206,7 +206,7 @@ def main():
                 "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
                 "unexpected pinned .26 bounded-duration projection")
         require(hashlib.sha256((ROOT / "src/FakeClockUpCompatibility.x").read_bytes()).hexdigest() ==
-                "5281e649dbdf8528d8a32bbe24404707b4a2ae4971b8b460abde015855b095e5",
+                "ca1067ad72279ff84c1ad8a76066dac2deb5a004491caaa5594ca9e269aa10fe",
                 "unexpected FCU source; current continuity branch must match its strict source pin")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):

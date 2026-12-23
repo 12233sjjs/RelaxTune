@@ -1,4 +1,4 @@
-// FakeClockUp derivative for RelaxTune 0.5.34 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.40 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
 // performance/saving/smart modes with thermal protection; saved FCU values preserved.
@@ -171,12 +171,14 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
 
 %hook CASpringAnimation
 - (void)setDamping:(CGFloat)damping {
+    if (damping == 0.0) { %orig; return; }
     RTFCUConfig config = RTFCUReadConfig();
     if (!RTFCUConfigWantsTiming(config)) { %orig; return; }
     %orig(RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)
               ? damping / config.multiplier : damping);
 }
 - (void)setStiffness:(CGFloat)stiffness {
+    if (stiffness == 0.0) { %orig; return; }
     RTFCUConfig config = RTFCUReadConfig();
     if (!RTFCUConfigWantsTiming(config)) { %orig; return; }
     %orig(RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)
@@ -184,10 +186,13 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
 }
 - (void)setInitialVelocity:(CGFloat)velocity {
     if (RTFCUVelocityForward == (__bridge const void *)self) { %orig; return; }
-    RTFCUConfig config = RTFCUReadConfig();
-    if (RTFCUConfigWantsTiming(config) &&
-        RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
-        velocity = RTFCUTimeScaledVelocity(velocity, config.multiplier);
+    // Positive finite timing factors preserve signed zero. Keep alias guards active.
+    if (velocity != 0.0) {
+        RTFCUConfig config = RTFCUReadConfig();
+        if (RTFCUConfigWantsTiming(config) &&
+            RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
+            velocity = RTFCUTimeScaledVelocity(velocity, config.multiplier);
+        }
     }
     const void *previous = RTFCUVelocityForward;
     RTFCUVelocityForward = (__bridge const void *)self;
@@ -196,10 +201,13 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
 }
 - (void)setVelocity:(CGFloat)velocity {
     if (RTFCUVelocityForward == (__bridge const void *)self) { %orig; return; }
-    RTFCUConfig config = RTFCUReadConfig();
-    if (RTFCUConfigWantsTiming(config) &&
-        RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
-        velocity = RTFCUTimeScaledVelocity(velocity, config.multiplier);
+    // Positive finite timing factors preserve signed zero. Keep alias guards active.
+    if (velocity != 0.0) {
+        RTFCUConfig config = RTFCUReadConfig();
+        if (RTFCUConfigWantsTiming(config) &&
+            RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
+            velocity = RTFCUTimeScaledVelocity(velocity, config.multiplier);
+        }
     }
     const void *previous = RTFCUVelocityForward;
     RTFCUVelocityForward = (__bridge const void *)self;
@@ -207,6 +215,9 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
     @finally { RTFCUVelocityForward = previous; }
 }
 - (void)setDuration:(CFTimeInterval)duration {
+    // Native restoration already suppresses scaling and stale-record cleanup.
+    // The superclass hook also observes this thread-local flag.
+    if (isRestoring) { %orig; return; }
     RTFCUConfig config = RTFCUReadConfig();
     if (!RTFCUConfigWantsTiming(config)) {
         RTFCUClearStaleDuration(self);
@@ -231,7 +242,7 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
 %hook CAAnimation
 %property (nonatomic, strong) NSNumber *fcuOriginalDuration;
 - (void)setDuration:(CFTimeInterval)duration {
-    if (RTFCUSpringForward == (__bridge const void *)self) {
+    if (RTFCUSpringForward == (__bridge const void *)self || isRestoring) {
         %orig;
         return;
     }
