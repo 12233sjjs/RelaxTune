@@ -79,7 +79,7 @@ def controls(source):
     add("restore-empty-clear", CLEAR_WRITE, "animation.fcuOriginalDuration = nil;",
         "scroll-basic", "exact-nil-set-count")
     add("restore-eager-layer-read", LAZY_READ, "NSNumber *original = anim.fcuOriginalDuration;",
-        "scroll-basic", "exact-get-count")
+        "eligible-basic", "exact-get-count")
     add("omit-stale-clear", CLEAR_WRITE, "(void)animation;",
         "stale-balanced", "suppressed-repeat-keeps-new-native-duration")
     add("omit-repeat-restore", GUARD, "if (NO)", "repeat-positive", "repeat-duration-semantics")
