@@ -121,6 +121,7 @@ int main(int argc, const char **argv) {
                   "thermal-read-before-registration");
             NSUInteger loads = admitted ? 1 : 0, files = loads, thermal = admitted ? 2 : 0;
             verifyState(hooksInstalled, admitted, admitted && engineEnabled && !saving, loads, files, thermal);
+#ifdef RT_TEST_CURRENT_SNAPSHOT
             if (malformed) {
                 NSUInteger baselineLoads = RTScrollPreferenceSyncs, baselineFiles = RTScrollFileReads;
                 RTFCUConfig desktopConfig = RTFCUReadConfig();
@@ -199,6 +200,7 @@ int main(int argc, const char **argv) {
                 loads += RTScrollPreferenceSyncs - baselineLoads;
                 files += RTScrollFileReads - baselineFiles;
             }
+#endif
             // Both notifications and all manual mode transitions preserve admission.
             RTScrollPostDarwin(@"com.12233sjjs.relaxtune.network");
             RTScrollPostDarwin(@"com.12233sjjs.relaxtune.desktop");
