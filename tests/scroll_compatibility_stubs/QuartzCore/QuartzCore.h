@@ -19,7 +19,7 @@
 @property(nonatomic) CGFloat stiffness;
 @property(nonatomic) CGFloat velocity;
 @property(nonatomic) CGFloat initialVelocity;
-@property(nonatomic) CFTimeInterval settlingDuration;
+@property(nonatomic, readonly) CFTimeInterval settlingDuration;
 @property(nonatomic) NSUInteger springDurationWrites;
 @property(nonatomic) NSUInteger dampingWrites;
 @property(nonatomic) NSUInteger stiffnessWrites;
