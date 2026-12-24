@@ -368,8 +368,11 @@ def check_source():
     """Validate current removal and strict FCU continuity scope."""
     current_scope.audit(ROOT)
     version = next(line for line in (ROOT / "control").read_text().splitlines() if line.startswith("Version:"))
-    is_continuity = version in ("Version: 0.5.40", "Version: 0.5.41", "Version: 0.5.42")
-    if version == "Version: 0.5.42":
+    is_continuity = version in ("Version: 0.5.40", "Version: 0.5.41", "Version: 0.5.42", "Version: 0.5.43")
+    if version == "Version: 0.5.43":
+        base = "02c7e6da9c52ffff75faded4d7ecc0b461f2475c"
+        expected = {"src/FakeClockUpCompatibility.x"}
+    elif version == "Version: 0.5.42":
         base = "791086ab47ed6a4dbd6648806a8d834fb450ac0b"
         expected = {"src/FakeClockUpCompatibility.x"}
     elif version == "Version: 0.5.41":

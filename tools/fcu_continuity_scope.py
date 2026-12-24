@@ -41,6 +41,17 @@ CHANGED_042 = {
     "tools/audio_cleanup_scope.py", "tools/fcu_continuity_scope.py", "tools/remove_desktop_fade_scope.py",
 }
 
+BASE_043 = "02c7e6da9c52ffff75faded4d7ecc0b461f2475c"
+CHANGED_043 = {
+    ".github/workflows/build.yml", "RELEASE_NOTES.md", "control",
+    "src/FakeClockUpCompatibility.x",
+    "tests/test_fakeclockup_integration.py", "tests/test_fcu_process_lifecycle.m", "tests/test_fcu_process_lifecycle.py",
+    "tests/test_fcu_overhead.py", "tests/test_scroll_compatibility.m", "tests/test_scroll_compatibility.py",
+    "third_party/fakeclockup/compatibility-source.json",
+    "layout/Library/ccSystem/FakeClockUp/compatibility-source.json",
+    "tools/audio_cleanup_scope.py", "tools/fcu_continuity_scope.py", "tools/remove_desktop_fade_scope.py",
+}
+
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -49,15 +60,15 @@ def audit(root=ROOT):
     control = (root / "control").read_text()
     version = next(line.split(':', 1)[1].strip() for line in control.splitlines()
                    if line.startswith("Version:"))
-    base = BASE_042 if version == "0.5.42" else BASE_041 if version == "0.5.41" else BASE
-    changed = CHANGED_042 if version == "0.5.42" else CHANGED_041 if version == "0.5.41" else CHANGED
+    base = BASE_043 if version == "0.5.43" else BASE_042 if version == "0.5.42" else BASE_041 if version == "0.5.41" else BASE
+    changed = CHANGED_043 if version == "0.5.43" else CHANGED_042 if version == "0.5.42" else CHANGED_041 if version == "0.5.41" else CHANGED
     tracked = subprocess.run(["git", "diff", "--name-only", base], cwd=root,
                              check=True, capture_output=True, text=True).stdout.splitlines()
     untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=root,
                                check=True, capture_output=True, text=True).stdout.splitlines()
     names = set(tracked + untracked)
     assert names == changed, f"scope mismatch: missing={changed-names}, extra={names-changed}"
-    assert version in ("0.5.40", "0.5.41", "0.5.42")
+    assert version in ("0.5.40", "0.5.41", "0.5.42", "0.5.43")
     source = (root / "src/FakeClockUpCompatibility.x").read_text()
     policy = (root / "src/FCUTransitionPolicy.h").read_text()
     assert source.count('if (velocity != 0.0) {') == 2
@@ -71,16 +82,20 @@ def audit(root=ROOT):
     assert "RTFCUTimeScaledVelocity(velocity, config.multiplier)" in source
     assert "return nativeVelocity / multiplier;" in policy
     assert "RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)" in source
-    if version in ("0.5.41", "0.5.42"):
+    if version in ("0.5.41", "0.5.42", "0.5.43"):
         assert "static BOOL RTFCUBoolPreference" in source
         assert "static float RTFCUFloatPreference" in source
         assert "isfinite(number)" in source
         assert "RTFCUShouldPreserveScrollTiming(anim)" in source
         assert "float repeatCount = anim ? anim.repeatCount : 0.0f;" in source
-    if version == "0.5.42":
+    if version in ("0.5.42", "0.5.43"):
         assert "BOOL finiteMode = numeric && isfinite([balanced doubleValue]);" in source
         assert "@catch (NSException *exception)" in source
         assert "Keep the last fully published snapshot" in source
+    if version == "0.5.43":
+        assert "self.fcuSpringScaled = @YES;" in source
+        assert "duration == self.settlingDuration;" in source
+        assert "RTFCUOriginalDurationNumber(duration / config.multiplier);" in source
     for token in ("VisualDimming", "ReduceHomeScreenFade", "AnimationExcludedApps",
                   "RTInstallVisualDimmingHooks", "RTReduceHomeScreenFade"):
         for folder in ("src", "prefs", "Makefile"):
@@ -96,7 +111,11 @@ def audit(root=ROOT):
         assert manifest["sources"]["src/FakeClockUpCompatibility.x"] == sha(root / "src/FakeClockUpCompatibility.x")
         assert manifest["sources"]["src/FCUTransitionPolicy.h"] == sha(root / "src/FCUTransitionPolicy.h")
         assert manifest["device_tested"] is False
-        assert manifest["spring_initial_velocity"]["duration_double_scale_risk_unresolved"] is True
+        if version == "0.5.43":
+            assert manifest["spring_initial_velocity"]["duration_double_scale_risk_unresolved"] is False
+            assert manifest["spring_initial_velocity"]["scaled_spring_settling_duration_not_rescaled"] is True
+        else:
+            assert manifest["spring_initial_velocity"]["duration_double_scale_risk_unresolved"] is True
         assert manifest["animation_acceleration_softening"]["device_effect_measured"] is False
     return True
 

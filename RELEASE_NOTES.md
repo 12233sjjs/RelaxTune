@@ -1,3 +1,9 @@
+## 0.5.43 — spring settlingDuration double-scale guard (test)
+
+- Track per-`CASpringAnimation` when FCU has rescaled any spring physics parameter. If `duration` is subsequently read from that animation's `settlingDuration`, keep the already-accelerated value and record its native equivalent for repeat restoration instead of multiplying by the multiplier again.
+- Explicit durations still scale; spring animations without the marker retain the original behavior. No multiplier, thermal, scroll, preference or timer policy changes.
+- Native `settlingDuration` getter is only read for marked springs. Device frame-time measurement is still required; this patch corrects the mathematical double-scale path, not a guarantee against all animation stutter.
+
 ## 0.5.42 — preference fault isolation (test)
 
 - Catch Objective-C exceptions at the FCU preference-notification boundary; keep the last fully published immutable snapshot and always release the writer lock.

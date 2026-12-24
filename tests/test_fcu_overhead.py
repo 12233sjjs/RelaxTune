@@ -171,10 +171,15 @@ def generate(review, name, source, logos, commands, baseline=False):
     require(digest(wrapper.parent / "src/BalancedPowerPolicy.h") == expected_policy,
             name + ": generated tree uses the wrong version's power policy")
     generated = (wrapper.parent / "src/Generated.m").read_text()
-    require(generated.count("objc_getAssociatedObject(") == 1 and generated.count("objc_setAssociatedObject(") == 1,
+    associated = 1 if baseline else 2
+    require(generated.count("objc_getAssociatedObject(") == associated and
+            generated.count("objc_setAssociatedObject(") == associated,
             name + ": one actual associated operation per generated getter/setter required")
     require("@selector(fcuOriginalDuration)" in generated and "@selector(setFcuOriginalDuration:)" in generated,
             name + ": real Logos property installation missing")
+    if not baseline:
+        require("@selector(fcuSpringScaled)" in generated and "@selector(setFcuSpringScaled:)" in generated,
+                name + ": real Logos spring marker property installation missing")
     return wrapper
 
 

@@ -31,8 +31,8 @@ COMMON_SHA = "701411e743a3b59119af8472411923991b743c2b0c45b93c0f3dfde471bcbf33"
 CASES = ("protected-bounds", "protected-origin", "protected-x", "protected-y",
          "unrelated", "conservative", "disabled", "unlisted", "blacklisted",
          "springboard-disabled", "blacklist-allowed", "repeating", "restore-exception",
-         "nested-restore", "tls-isolation", "late-keypath")
-EXPECTED_CHECKS = 486  # strict successful path including pthread_create/join
+         "nested-restore", "tls-isolation", "late-keypath", "spring-settling")
+EXPECTED_CHECKS = 504  # strict successful path including pthread_create/join
 CALL = "RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)"
 
 
@@ -79,6 +79,9 @@ def mutations(source, policy):
         result.append((name, source, replace_once(policy, old, new), case, assertion))
     for name, old, new, case, assertion in (
         ("double-spring-duration", "duration *= config.multiplier;", "duration *= config.multiplier * config.multiplier;", "unrelated", "spring-duration-scaled-once"),
+        ("spring-settling-double-scaled", "BOOL durationAlreadyScaled = self.fcuSpringScaled != nil &&\n            duration == self.settlingDuration;", "BOOL durationAlreadyScaled = NO;", "spring-settling", "settling-derived-not-double-scaled"),
+        ("spring-settling-original-scaled", "RTFCUOriginalDurationNumber(duration / config.multiplier);", "RTFCUOriginalDurationNumber(duration);", "spring-settling", "settling-derived-native-original"),
+        ("spring-settling-unmarked", "        self.fcuSpringScaled = @YES;\n        stiffness /=", "        stiffness /=", "spring-settling", "settling-derived-not-double-scaled"),
         ("lost-finally", "@finally { isRestoring = previous; }", "@finally { (void)previous; }", "restore-exception", "after-exception-duration-scaled"),
         ("lost-nested-state", "@finally { isRestoring = previous; }", "@finally { isRestoring = NO; }", "nested-restore", "nested-previous-tls-preserved"),
         ("skip-repeat-restore", "if (original)", "if (NO)", "repeating", "repeat-native-duration"),

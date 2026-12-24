@@ -84,6 +84,9 @@ static id RTScrollThermalToken;
 - (void)setStiffness:(CGFloat)v { self.stiffnessWrites++; _stiffness = v; }
 - (void)setVelocity:(CGFloat)v { self.velocityWrites++; _velocity = v; }
 - (void)setInitialVelocity:(CGFloat)v { _initialVelocity = v; }
+- (CFTimeInterval)settlingDuration {
+    return self.stiffness > 0 ? 2.0 / sqrt(self.stiffness) : 0.0;
+}
 // A real superclass call is deliberate: catches accidental double scaling in
 // CAAnimation when a spring's original setter traverses the CA setter hook.
 - (void)setDuration:(CFTimeInterval)v { self.springDurationWrites++; [super setDuration:v]; }
@@ -99,6 +102,10 @@ static id RTScrollThermalToken;
 @implementation RTScrollFixture_BasicSubclass @end
 @interface RTScrollFixture_SpringSubclass : CASpringAnimation @end
 @implementation RTScrollFixture_SpringSubclass @end
+@interface RTScrollNativeSettlingAnimation : CASpringAnimation @end
+@implementation RTScrollNativeSettlingAnimation
+- (CFTimeInterval)settlingDuration { return 0.2; }
+@end
 
 static NSDictionary *preferences;
 static BOOL RTScrollFixtureThrowFileRead;
@@ -312,6 +319,36 @@ static void lateKeypath(void) {
               "protected-new-write-no-stale-restore");
     }
 }
+static void springSettling(void) {
+    active(0.4f);
+    for (Class cls in @[[CASpringAnimation class], [RTScrollFixture_SpringSubclass class]]) {
+        CASpringAnimation *animation = [cls new];
+        animation.stiffness = 100.0;
+        closeTo(animation.stiffness, 100.0 / (durationMulti * durationMulti),
+                "settling-stiffness-scaled");
+        double settled = animation.settlingDuration;
+        animation.duration = settled;
+        closeTo(animation.duration, settled, "settling-derived-not-double-scaled");
+        check(animation.durationWrites == 1, "settling-derived-write-once");
+        closeTo(animation.fcuOriginalDuration.doubleValue, settled / durationMulti,
+                "settling-derived-native-original");
+        animation.repeatCount = 2;
+        [[CALayer new] addAnimation:animation forKey:@"settling-repeat"];
+        closeTo(animation.duration, settled / durationMulti, "settling-derived-repeat-native");
+        check(!animation.fcuOriginalDuration && animation.durationWrites == 2 && !isRestoring,
+              "settling-derived-repeat-consumed");
+        CASpringAnimation *explicit = [cls new];
+        explicit.stiffness = 100.0;
+        explicit.duration = 1.0;
+        closeTo(explicit.duration, durationMulti, "settling-explicit-still-scaled");
+        closeTo(explicit.fcuOriginalDuration.doubleValue, 1.0, "settling-explicit-original");
+    }
+    CASpringAnimation *untouched = [RTScrollNativeSettlingAnimation new];
+    double nativeDuration = untouched.settlingDuration;
+    untouched.duration = nativeDuration;
+    closeTo(untouched.duration, nativeDuration * durationMulti, "settling-unscaled-fallback-scaled");
+    closeTo(untouched.fcuOriginalDuration.doubleValue, nativeDuration, "settling-unscaled-original");
+}
 static void runCase(NSString *name) {
     caseName = name; cases++;
     if ([name isEqualToString:@"protected-bounds"]) protectedPath(@"bounds");
@@ -331,6 +368,7 @@ static void runCase(NSString *name) {
     else if ([name isEqualToString:@"nested-restore"]) nestedRestore();
     else if ([name isEqualToString:@"tls-isolation"]) tlsIsolation();
     else if ([name isEqualToString:@"late-keypath"]) lateKeypath();
+    else if ([name isEqualToString:@"spring-settling"]) springSettling();
     else [NSException raise:@"RTScrollUnknownCase" format:@"%@", name];
 }
 int main(int argc, const char **argv) {
@@ -347,7 +385,7 @@ int main(int argc, const char **argv) {
                 @"protected-bounds", @"protected-origin", @"protected-x", @"protected-y",
                 @"unrelated", @"conservative", @"disabled", @"unlisted", @"blacklisted",
                 @"springboard-disabled", @"blacklist-allowed", @"repeating", @"restore-exception",
-                @"nested-restore", @"tls-isolation", @"late-keypath"
+                @"nested-restore", @"tls-isolation", @"late-keypath", @"spring-settling"
             ];
             if (argc == 3 && strcmp(argv[1], "--case") == 0) runCase([NSString stringWithUTF8String:argv[2]]);
             else if (argc == 1) for (NSString *name in normalCases) runCase(name);

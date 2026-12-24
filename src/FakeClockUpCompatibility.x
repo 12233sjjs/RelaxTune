@@ -1,4 +1,4 @@
-// FakeClockUp derivative for RelaxTune 0.5.41 TEST (Apache-2.0).
+// FakeClockUp derivative for RelaxTune 0.5.43 TEST (Apache-2.0).
 // Original: novi / ichitaso; upstream 753f09310664a55b018b44459f3ee56beacacd81.
 // RelaxTune changes: scroll-offset timing exemption; finally-safe loop restore;
 // performance/saving/smart modes with thermal protection; saved FCU values preserved.
@@ -163,6 +163,10 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
 @property (nonatomic, strong) NSNumber *fcuOriginalDuration;
 @end
 
+@interface CASpringAnimation (FakeClockUp)
+@property (nonatomic, strong) NSNumber *fcuSpringScaled;
+@end
+
 // Exact equality recognizes only these finite double values. Signed zero,
 // NaNs, and every adjacent representable value fall through to ordinary boxing.
 static void RTFCUInitializeCommonOriginalDurations(void) {
@@ -191,19 +195,26 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
 }
 
 %hook CASpringAnimation
+%property (nonatomic, strong) NSNumber *fcuSpringScaled;
 - (void)setDamping:(CGFloat)damping {
     if (damping == 0.0) { %orig; return; }
     RTFCUConfig config = RTFCUReadConfig();
     if (!RTFCUConfigWantsTiming(config)) { %orig; return; }
-    %orig(RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)
-              ? damping / config.multiplier : damping);
+    if (RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
+        self.fcuSpringScaled = @YES;
+        damping /= config.multiplier;
+    }
+    %orig(damping);
 }
 - (void)setStiffness:(CGFloat)stiffness {
     if (stiffness == 0.0) { %orig; return; }
     RTFCUConfig config = RTFCUReadConfig();
     if (!RTFCUConfigWantsTiming(config)) { %orig; return; }
-    %orig(RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)
-              ? stiffness / (config.multiplier * config.multiplier) : stiffness);
+    if (RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
+        self.fcuSpringScaled = @YES;
+        stiffness /= (config.multiplier * config.multiplier);
+    }
+    %orig(stiffness);
 }
 - (void)setInitialVelocity:(CGFloat)velocity {
     if (RTFCUVelocityForward == (__bridge const void *)self) { %orig; return; }
@@ -212,6 +223,7 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
         RTFCUConfig config = RTFCUReadConfig();
         if (RTFCUConfigWantsTiming(config) &&
             RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
+            self.fcuSpringScaled = @YES;
             velocity = RTFCUTimeScaledVelocity(velocity, config.multiplier);
         }
     }
@@ -227,6 +239,7 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
         RTFCUConfig config = RTFCUReadConfig();
         if (RTFCUConfigWantsTiming(config) &&
             RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
+            self.fcuSpringScaled = @YES;
             velocity = RTFCUTimeScaledVelocity(velocity, config.multiplier);
         }
     }
@@ -249,8 +262,18 @@ static void RTFCUClearStaleDuration(CAAnimation *animation) {
         return;
     }
     if (RTFCUShouldTimeScale(self, YES, RTFCUEffectiveListedApps(config), isRestoring)) {
-        self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);
-        duration *= config.multiplier;
+        // A duration read from the already-rescaled spring's settlingDuration
+        // is accelerated by its physics parameters. Scaling it again cuts the
+        // settle short. Only a value observed from this animation qualifies.
+        BOOL durationAlreadyScaled = self.fcuSpringScaled != nil &&
+            duration == self.settlingDuration;
+        if (durationAlreadyScaled) {
+            self.fcuOriginalDuration =
+                RTFCUOriginalDurationNumber(duration / config.multiplier);
+        } else {
+            self.fcuOriginalDuration = RTFCUOriginalDurationNumber(duration);
+            duration *= config.multiplier;
+        }
     } else RTFCUClearStaleDuration(self);
     // Only bypass our own superclass forward, never another object or thread.
     const void *previous = RTFCUSpringForward;

@@ -26,13 +26,21 @@ static NSUInteger changedHooks(void) {
 static NSUInteger addedPropertyParts(void) {
     return (class_getInstanceMethod([CAAnimation class], @selector(fcuOriginalDuration)) != NULL) +
         (class_getInstanceMethod([CAAnimation class], @selector(setFcuOriginalDuration:)) != NULL) +
-        (class_getProperty([CAAnimation class], "fcuOriginalDuration") != NULL);
+        (class_getProperty([CAAnimation class], "fcuOriginalDuration") != NULL) +
+        (class_getInstanceMethod([CASpringAnimation class], @selector(fcuSpringScaled)) != NULL) +
+        (class_getInstanceMethod([CASpringAnimation class], @selector(setFcuSpringScaled:)) != NULL) +
+        (class_getProperty([CASpringAnimation class], "fcuSpringScaled") != NULL);
 }
 // 40 checks per state; the same checks run even for incorrectly admitted mutants.
 static void verifyState(BOOL hooksInstalled, BOOL admitted, BOOL allow, NSUInteger loads, NSUInteger files, NSUInteger thermalReads) {
     RTScrollExpectHooks = hooksInstalled;
     check(changedHooks() == (hooksInstalled ? 7u : 0u), "exact-installed-hook-count");
-    check(addedPropertyParts() == (hooksInstalled ? 3u : 0u), "exact-added-property-count");
+#ifdef RT_TEST_CURRENT_SNAPSHOT
+    NSUInteger expectedPropertyParts = hooksInstalled ? 6u : 0u;
+#else
+    NSUInteger expectedPropertyParts = hooksInstalled ? 3u : 0u;
+#endif
+    check(addedPropertyParts() == expectedPropertyParts, "exact-added-property-count");
     check(RTScrollDarwinCount == (admitted ? 3u : 0u), "exact-darwin-observer-count");
     BOOL names = RTScrollDarwinCount == 3 &&
         [(__bridge NSString *)RTScrollDarwinNames[2] isEqualToString:@"com.12233sjjs.relaxtune.power"] &&
