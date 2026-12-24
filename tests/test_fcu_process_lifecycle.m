@@ -122,6 +122,7 @@ int main(int argc, const char **argv) {
             NSUInteger loads = admitted ? 1 : 0, files = loads, thermal = admitted ? 2 : 0;
             verifyState(hooksInstalled, admitted, admitted && engineEnabled && !saving, loads, files, thermal);
             if (malformed) {
+                NSUInteger baselineLoads = RTScrollPreferenceSyncs, baselineFiles = RTScrollFileReads;
                 RTFCUConfig desktopConfig = RTFCUReadConfig();
                 BOOL savedSpringBoard = isSpringBoard;
                 NSString *savedBundleID = bundleID;
@@ -195,6 +196,8 @@ int main(int argc, const char **argv) {
                       "valid-preference-refresh-recovers");
                 preferences = (id)savedPreferences;
                 settingsChanged(NULL, NULL, CFSTR(Notify_Preferences), NULL, NULL);
+                loads += RTScrollPreferenceSyncs - baselineLoads;
+                files += RTScrollFileReads - baselineFiles;
             }
             // Both notifications and all manual mode transitions preserve admission.
             RTScrollPostDarwin(@"com.12233sjjs.relaxtune.network");
