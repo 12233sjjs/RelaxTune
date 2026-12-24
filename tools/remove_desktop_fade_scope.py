@@ -23,6 +23,9 @@ CHANGED = {
 def audit(root=ROOT):
     root = Path(root).resolve()
     control = (root / "control").read_text()
+    if any(line == "Version: 0.5.42" for line in control.splitlines()):
+        import fcu_continuity_scope
+        return fcu_continuity_scope.audit(root)
     if any(line == "Version: 0.5.41" for line in control.splitlines()):
         import fcu_continuity_scope
         return fcu_continuity_scope.audit(root)

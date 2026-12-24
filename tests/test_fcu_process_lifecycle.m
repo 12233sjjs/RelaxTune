@@ -97,6 +97,7 @@ int main(int argc, const char **argv) {
                 initial[@"isEnabled"] = @[@YES];
                 initial[@"disableSB"] = @{@"wrong": @YES};
                 initial[@"duration"] = [NSNull null];
+                initial[@"BalancedPower"] = @(NAN);
                 initial[@"whitelistMode"] = @[@YES];
                 initial[@"Enable-org.fixture"] = @[@YES];
             }
@@ -137,13 +138,63 @@ int main(int argc, const char **argv) {
                     rootsSafe = rootsSafe && rootConfig.enabled && rootConfig.listed &&
                         fabsf(rootConfig.multiplier - 0.65f) < 0.00001f;
                 }
-                preferences = savedPreferences;
-                check(desktopConfig.enabled && desktopConfig.listed &&
+                preferences = nil;
+                RTFCUConfig nilRootConfig = RTFCUReadConfig(); RTFCULoadEngine(&nilRootConfig);
+                rootsSafe = rootsSafe && nilRootConfig.enabled && nilRootConfig.listed &&
+                    fabsf(nilRootConfig.multiplier - 0.65f) < 0.00001f;
+                preferences = (id)savedPreferences;
+                BOOL durationsSafe = YES;
+                NSArray *badDurations = @[@(NAN), @(INFINITY), @(-INFINITY), @0, @-1, @0.0005, @20.1];
+                for (NSNumber *bad in badDurations) {
+                    NSMutableDictionary *candidate = [savedPreferences mutableCopy]; candidate[@"duration"] = bad;
+                    preferences = candidate;
+                    RTFCUConfig candidateConfig = RTFCUReadConfig(); RTFCULoadEngine(&candidateConfig);
+                    durationsSafe = durationsSafe && fabsf(candidateConfig.multiplier - 0.65f) < 0.00001f;
+                }
+                NSMutableDictionary *valid = [savedPreferences mutableCopy];
+                for (NSNumber *number in @[@0.001, @0.65, @1.0, @20.0]) {
+                    valid[@"duration"] = number; preferences = valid;
+                    RTFCUConfig validConfig = RTFCUReadConfig(); RTFCULoadEngine(&validConfig);
+                    float expected = number.floatValue < 0.65f ? 0.65f : number.floatValue;
+                    durationsSafe = durationsSafe && fabsf(validConfig.multiplier - expected) < 0.00001f;
+                }
+                preferences = (id)savedPreferences;
+                check(desktopConfig.enabled && desktopConfig.listed && !desktopConfig.saving && !desktopConfig.smart &&
                       fabsf(desktopConfig.multiplier - 0.65f) < 0.00001f &&
                       appConfig.enabled && !appConfig.listed &&
                       fabsf(appConfig.multiplier - 0.65f) < 0.00001f,
                       "malformed-pref-fallbacks");
                 check(rootsSafe, "malformed-root-fallbacks");
+                check(durationsSafe, "invalid-duration-fallbacks");
+                BOOL finiteLegacyModes = YES;
+                for (NSNumber *modeValue in @[@2.5, @-1]) {
+                    NSMutableDictionary *modePreferences = [savedPreferences mutableCopy];
+                    modePreferences[@"BalancedPower"] = modeValue; preferences = modePreferences;
+                    settingsChanged(NULL, NULL, CFSTR("com.12233sjjs.relaxtune.power"), NULL, NULL);
+                    finiteLegacyModes = finiteLegacyModes && RTFCUReadConfig().saving && !RTFCUReadConfig().smart;
+                }
+                preferences = (id)savedPreferences;
+                settingsChanged(NULL, NULL, CFSTR("com.12233sjjs.relaxtune.power"), NULL, NULL);
+                check(finiteLegacyModes && !RTFCUReadConfig().saving && !RTFCUReadConfig().smart,
+                      "finite-mode-legacy-bool-preserved-nonfinite-defaulted");
+                RTFCUConfig beforeThrow = RTFCUReadConfig();
+                RTScrollFixtureThrowFileRead = YES;
+                settingsChanged(NULL, NULL, CFSTR(Notify_Preferences), NULL, NULL);
+                RTScrollFixtureThrowFileRead = NO;
+                RTFCUConfig afterThrow = RTFCUReadConfig();
+                check(beforeThrow.enabled == afterThrow.enabled && beforeThrow.listed == afterThrow.listed &&
+                      beforeThrow.saving == afterThrow.saving && beforeThrow.smart == afterThrow.smart &&
+                      beforeThrow.multiplier == afterThrow.multiplier,
+                      "preference-exception-preserves-snapshot");
+                NSMutableDictionary *repaired = [savedPreferences mutableCopy];
+                repaired[@"isEnabled"] = @YES; repaired[@"disableSB"] = @NO;
+                repaired[@"duration"] = @1.0; repaired[@"whitelistMode"] = @YES;
+                preferences = repaired;
+                settingsChanged(NULL, NULL, CFSTR(Notify_Preferences), NULL, NULL);
+                check(fabsf(RTFCUReadConfig().multiplier - 1.0f) < 0.00001f,
+                      "valid-preference-refresh-recovers");
+                preferences = (id)savedPreferences;
+                settingsChanged(NULL, NULL, CFSTR(Notify_Preferences), NULL, NULL);
             }
             // Both notifications and all manual mode transitions preserve admission.
             RTScrollPostDarwin(@"com.12233sjjs.relaxtune.network");

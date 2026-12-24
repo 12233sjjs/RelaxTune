@@ -146,11 +146,15 @@ static void settingsChanged(CFNotificationCenterRef center, void *observer, CFSt
             CFPreferencesAppSynchronize(domain);
             id balanced = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("BalancedPower"), domain));
             BOOL numeric = [balanced isKindOfClass:NSNumber.class];
-            next.smart = numeric && [balanced isEqualToNumber:@2];
-            next.saving = numeric && !next.smart && [balanced boolValue];
+            BOOL finiteMode = numeric && isfinite([balanced doubleValue]);
+            next.smart = finiteMode && [balanced isEqualToNumber:@2];
+            next.saving = finiteMode && !next.smart && [balanced boolValue];
         }
         if (!modeOnly) RTFCULoadEngine(&next);
         atomic_store(&RTFCUSettings, next);
+    } @catch (NSException *exception) {
+        // Keep the last fully published snapshot if a preference bridge throws.
+        (void)exception;
     } @finally { [RTFCUWriterLock unlock]; }
     RTFCUEnsureHooksForCurrentConfig();
 }

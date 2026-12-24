@@ -367,9 +367,17 @@ def _check_source_020():
 def check_source():
     """Validate current removal and strict FCU continuity scope."""
     current_scope.audit(ROOT)
-    is_continuity = any(line in ("Version: 0.5.40", "Version: 0.5.41") for line in (ROOT / "control").read_text().splitlines())
-    base = "28b9efca668d6f639ee4866ad414184bb02a4bd6" if any(line == "Version: 0.5.41" for line in (ROOT / "control").read_text().splitlines()) else "fbc8135a93df8130dc224fd2aa47aef92df85953"
-    expected = {"src/FakeClockUpCompatibility.x", "src/FCUTransitionPolicy.h"} if is_continuity else set()
+    version = next(line for line in (ROOT / "control").read_text().splitlines() if line.startswith("Version:"))
+    is_continuity = version in ("Version: 0.5.40", "Version: 0.5.41", "Version: 0.5.42")
+    if version == "Version: 0.5.42":
+        base = "791086ab47ed6a4dbd6648806a8d834fb450ac0b"
+        expected = {"src/FakeClockUpCompatibility.x"}
+    elif version == "Version: 0.5.41":
+        base = "28b9efca668d6f639ee4866ad414184bb02a4bd6"
+        expected = {"src/FakeClockUpCompatibility.x"}
+    else:
+        base = "fbc8135a93df8130dc224fd2aa47aef92df85953" if is_continuity else "c98cdd0"
+        expected = {"src/FakeClockUpCompatibility.x", "src/FCUTransitionPolicy.h"} if is_continuity else set()
     for path in ("src/FakeClockUpCompatibility.x", "src/FCUTransitionPolicy.h",
                  "src/FakeClockUpScrollPolicy.h", "FakeClockUp.plist"):
         if path in expected:

@@ -114,8 +114,9 @@ static void preferenceToggle(void) {
         if (value == NSNull.null) [expected removeObjectForKey:@"BalancedPower"];
         else expected[@"BalancedPower"] = value;
         preferences = [expected copy]; RTScrollPostDarwin(@"com.12233sjjs.relaxtune.power");
-        BOOL smart = [value isEqual:@2];
-        BOOL saving = !smart && [value isKindOfClass:NSNumber.class] && [value boolValue];
+        BOOL finite = [value isKindOfClass:NSNumber.class] && isfinite([value doubleValue]);
+        BOOL smart = finite && [value isEqual:@2];
+        BOOL saving = finite && !smart && [value boolValue];
         RTFCUConfig config = RTFCUReadConfig();
         check(config.saving == saving && config.smart == smart, "saved-bool-or-segment-number-keeps-meaning");
         probe(!saving);

@@ -68,7 +68,7 @@ def controls(source, header):
         "startup-desktop", "thermal-read-before-registration-and-snapshot-after")
     add("missing-balanced-preference-observer", 'settingsChanged, CFSTR("com.12233sjjs.relaxtune.power")',
         'settingsChanged, CFSTR("RTMutantMissingMode")', "preferences", "saved-bool-or-segment-number-keeps-meaning")
-    provider = "numeric && !next.smart && [balanced boolValue]"
+    provider = "finiteMode && !next.smart && [balanced boolValue]"
     add("ignore-saved-true", provider, "NO", "startup-saved-true", "missing-invalid-default-normal-and-saved-bool-preserved")
     add("invert-old-bool", provider, "numeric && !next.smart && ![balanced boolValue]",
         "preferences", "saved-bool-or-segment-number-keeps-meaning")

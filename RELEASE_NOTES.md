@@ -1,3 +1,10 @@
+## 0.5.42 — preference fault isolation (test)
+
+- Catch Objective-C exceptions at the FCU preference-notification boundary; keep the last fully published immutable snapshot and always release the writer lock.
+- Treat non-finite `BalancedPower` NSNumber values as invalid/default-normal; preserve finite legacy bool conversion and exact smart value `2`.
+- Add invalid root/type/duration, notification exception, recovery-after-valid-refresh, and delayed-scroll-keyPath regression coverage.
+- Include a matching optional network package at the same version. Animation-group child traversal remains unchanged pending UIKit/device evidence; no device validation claim.
+
 ## 0.5.41 — FCU stability hardening (test)
 
 - Repair an FCU-scaled duration at `CALayer addAnimation:forKey:` when a scroll keyPath (`bounds`, `bounds.origin`, `bounds.origin.x/y`) was assigned after `duration`; this is a single commit-boundary check, not a frame callback.

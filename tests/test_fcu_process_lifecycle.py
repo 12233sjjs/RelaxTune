@@ -22,7 +22,7 @@ BASELINE = TESTS / "fcu_process_baseline.x"
 BASELINE_COMMIT = "8e1c6f05d108497f946fa7aff0090c9fbc613116"
 BASELINE_SHA = "141b431aedbbdae208a27a9c8b970eef90ac42bf7d50923646067df28311e212"
 CHECKS = 529  # 6 startup + 13 states * 40 + 2 immutability + 1 saved duration
-MALFORMED_EXTRA_CHECKS = 2
+MALFORMED_EXTRA_CHECKS = 6
 spec = importlib.util.spec_from_file_location("lifecycle_balanced", TESTS / "test_balanced_power.py")
 balanced = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(balanced)
@@ -212,7 +212,7 @@ def main():
                 "9eb0c4815dd6b430da4bd92785ed9e09e9ace8ef55f338dc12dd731f1b38c803",
                 "unexpected pinned .26 bounded-duration projection")
         require(hashlib.sha256((ROOT / "src/FakeClockUpCompatibility.x").read_bytes()).hexdigest() ==
-                "8db5a7f2e8ba82cdf223916eb993cb82d49abf0bbff2b58125e7aeb1607f18a7",
+                "3a1af440550d7e96735d460ad50e1f42768ecfd1b89aa12d7c26ecef17d61a9f",
                 "unexpected FCU source; current continuity branch must match its strict source pin")
         fixture = FIXTURE.read_text()
         for forbidden in ("RTFCUShouldTimeScale(", "_logos_method", "objc_getAssociatedObject("):

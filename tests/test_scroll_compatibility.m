@@ -101,6 +101,7 @@ static id RTScrollThermalToken;
 @implementation RTScrollFixture_SpringSubclass @end
 
 static NSDictionary *preferences;
+static BOOL RTScrollFixtureThrowFileRead;
 static CFPropertyListRef RTScrollCopyAppValue(CFStringRef key, CFStringRef domain) {
     RTScrollPreferenceReads++;
     if (!CFEqual(key, CFSTR("BalancedPower")) || !CFEqual(domain, CFSTR("com.12233sjjs.relaxtune")))
@@ -114,6 +115,8 @@ static id readPreferences(id cls, SEL selector, NSString *path) {
     (void)cls; (void)selector;
     if (![path isEqualToString:@"/RTScrollFixture/no-filesystem-preferences.plist"])
         [NSException raise:@"RTScrollUnexpectedRead" format:@"unexpected preferences path"];
+    if (RTScrollFixtureThrowFileRead)
+        [NSException raise:@"RTScrollExpectedPreferenceRead" format:@"fixture preference read failure"];
     return preferences;
 }
 static void check(BOOL okay, const char *name) {
