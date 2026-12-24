@@ -82,7 +82,7 @@ def mutations(source, policy):
         ("lost-finally", "@finally { isRestoring = previous; }", "@finally { (void)previous; }", "restore-exception", "after-exception-duration-scaled"),
         ("lost-nested-state", "@finally { isRestoring = previous; }", "@finally { isRestoring = NO; }", "nested-restore", "nested-previous-tls-preserved"),
         ("skip-repeat-restore", "if (original)", "if (NO)", "repeating", "repeat-native-duration"),
-        ("stale-protected-record", "animation.fcuOriginalDuration = nil;", "(void)animation;", "late-keypath", "protected-new-write-no-stale-restore"),
+        ("stale-protected-record", "anim.fcuOriginalDuration = nil;", "(void)anim;", "late-keypath", "protected-new-write-no-stale-restore"),
         ("global-restore-state", "static __thread BOOL isRestoring;", "static BOOL isRestoring;", "tls-isolation", "other-thread-duration-scaled"),
     ):
         result.append((name, replace_once(source, old, new), policy, case, assertion))

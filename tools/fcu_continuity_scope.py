@@ -36,7 +36,7 @@ CHANGED_042 = {
     ".github/workflows/build.yml", "RELEASE_NOTES.md", "control",
     "src/FakeClockUpCompatibility.x",
     "tests/test_fakeclockup_integration.py", "tests/test_fcu_process_lifecycle.m", "tests/test_fcu_process_lifecycle.py",
-    "tests/test_scroll_compatibility.m", "tests/test_balanced_power.py", "tests/test_balanced_power.m", "third_party/fakeclockup/compatibility-source.json",
+    "tests/test_scroll_compatibility.m", "tests/test_scroll_compatibility.py", "tests/test_balanced_power.py", "tests/test_balanced_power.m", "third_party/fakeclockup/compatibility-source.json",
     "layout/Library/ccSystem/FakeClockUp/compatibility-source.json",
     "tools/audio_cleanup_scope.py", "tools/fcu_continuity_scope.py", "tools/remove_desktop_fade_scope.py",
 }
